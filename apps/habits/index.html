@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+  <title>Habits</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./base.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Habits</h1>
+      <p id="count" class="muted"></p>
+    </div>
+    <button type="button" id="sync" class="pill" aria-label="Sync status and settings"></button>
+  </header>
+
+  <main>
+    <ul id="habits" class="list"></ul>
+    <p id="empty" class="empty" hidden>No habits yet. Add one below.</p>
+  </main>
+
+  <form id="add" class="composer">
+    <input name="name" placeholder="New habit" autocomplete="off" enterkeyhint="done" aria-label="New habit">
+    <button type="submit" class="primary">Add</button>
+  </form>
+
+  <dialog id="editor" class="sheet" aria-label="Habit">
+    <header><h2>Habit</h2><button type="button" class="quiet" id="edit-close">Done</button></header>
+    <label>Name <input id="edit-name" autocomplete="off"></label>
+    <div id="conflict" class="conflict" hidden></div>
+    <label>Times a day <input id="edit-goal" type="number" min="1" max="100" inputmode="numeric"></label>
+    <footer><button type="button" id="up">Move up</button><button type="button" id="down">Move down</button></footer>
+    <button type="button" class="danger" id="edit-delete">Delete habit</button>
+  </dialog>
+</body>
+</html>

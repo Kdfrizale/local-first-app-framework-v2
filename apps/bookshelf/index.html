@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <!-- Data goes only to GitHub; Open Library receives the ISBN you look up. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://covers.openlibrary.org https://archive.org https://*.archive.org; media-src 'self' blob: mediastream:; connect-src 'self' https://api.github.com https://openlibrary.org; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+  <title>Bookshelf</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./base.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Bookshelf</h1>
+      <p id="count" class="muted"></p>
+    </div>
+    <button type="button" id="sync" class="pill" aria-label="Sync status and settings"></button>
+  </header>
+
+  <main>
+    <div class="stats">
+      <button type="button" id="stat-all"><b>0</b> Total</button>
+      <button type="button" id="stat-read"><b>0</b> Read</button>
+      <button type="button" id="stat-unread"><b>0</b> Unread</button>
+    </div>
+    <input id="search" type="search" placeholder="Search title, author, #tag or genre" aria-label="Search">
+    <div class="tools">
+      <label class="sort">Sort <select id="sort"></select></label>
+      <button type="button" id="select">Select</button>
+      <button type="button" id="import">Import</button>
+      <input id="import-file" type="file" accept=".csv,text/csv" hidden>
+    </div>
+    <div id="filters" class="chips"></div>
+    <div id="by-tags" class="chips scroll" aria-label="Filter by tag"></div>
+    <div id="by-genres" class="chips scroll" aria-label="Filter by genre"></div>
+    <ul id="books" class="shelf"></ul>
+    <p id="empty" class="empty" hidden></p>
+  </main>
+
+  <div class="composer" id="composer">
+    <button type="button" id="scan" class="primary grow">Scan a book</button>
+    <button type="button" id="check">Do I own it?</button>
+    <button type="button" id="manual">By hand</button>
+  </div>
+
+  <div class="composer bulk" id="bulk" hidden>
+    <div class="bulk-top">
+      <b id="bulk-count"></b>
+      <button type="button" id="bulk-all">Select all</button>
+      <button type="button" id="bulk-done" class="primary">Done</button>
+    </div>
+    <div class="bulk-actions" role="group" aria-label="Change the selected books">
+      <button type="button" data-status="read">Read</button>
+      <button type="button" data-status="reading">Reading</button>
+      <button type="button" data-status="want">Want to read</button>
+      <button type="button" id="bulk-tags">Tags</button>
+      <button type="button" data-owned="yes">I own</button>
+      <button type="button" data-owned="no">Don’t own</button>
+      <button type="button" id="bulk-remove" class="danger">Remove</button>
+    </div>
+  </div>
+
+  <dialog id="tagger" class="sheet" aria-label="Tag the selected books">
+    <header><h2 id="tagger-title">Tags</h2><button type="button" class="quiet" id="tagger-close">Cancel</button></header>
+    <form id="bulk-add" class="isbn-form"><input name="tag" placeholder="Tag to add" aria-label="Tag to add" autocomplete="off" enterkeyhint="done"><button type="submit" class="primary">Add</button></form>
+    <div id="bulk-ideas" class="chips"></div>
+    <p id="bulk-remove-label" class="muted">Take a tag off:</p>
+    <div id="bulk-untag" class="chips"></div>
+  </dialog>
+
+  <dialog id="confirm" class="sheet" aria-label="Remove books">
+    <header><h2 id="confirm-title"></h2></header>
+    <p class="muted">You can undo this right afterwards.</p>
+    <footer><button type="button" id="confirm-no">Keep them</button><button type="button" id="confirm-yes" class="danger">Remove</button></footer>
+  </dialog>
+
+  <dialog id="importer" class="sheet" aria-label="Import from Goodreads">
+    <header><h2>Import from Goodreads</h2><button type="button" class="quiet" id="import-close">Cancel</button></header>
+    <p id="import-summary"></p>
+    <label class="tick"><input type="checkbox" id="import-own" class="check"> I own all of these books</label>
+    <p class="muted">Goodreads does not say which books you own. Leave this off and they come in as not owned; scanning one marks it as yours.</p>
+    <button type="button" id="import-go" class="primary">Import</button>
+  </dialog>
+
+  <dialog id="editor" class="sheet" aria-label="Book">
+    <header><h2>Book</h2><button type="button" class="quiet" id="edit-close">Done</button></header>
+    <div class="book-head"><div id="edit-cover"></div><p id="edit-meta" class="muted"></p></div>
+    <label>Title <input id="edit-title" autocomplete="off"></label>
+    <div id="conflict" class="conflict" hidden></div>
+    <label>Author <input id="edit-author" autocomplete="off"></label>
+    <div id="edit-status" class="chips"></div>
+    <div id="edit-owned" class="chips"></div>
+    <div id="edit-rating" class="stars"></div>
+    <div id="edit-genres" class="chips" aria-label="Genres"></div>
+    <div id="edit-tags" class="chips" aria-label="Tags"></div>
+    <form id="add-tag" class="isbn-form"><input name="tag" placeholder="Add a tag, like lent out" aria-label="New tag" autocomplete="off" enterkeyhint="done"><button type="submit">Add</button></form>
+    <div id="tag-ideas" class="chips"></div>
+    <label>Notes <textarea id="edit-notes" rows="4"></textarea></label>
+    <button type="button" id="refresh">Look up details again</button>
+    <button type="button" class="danger" id="edit-delete">Remove book</button>
+  </dialog>
+</body>
+</html>
