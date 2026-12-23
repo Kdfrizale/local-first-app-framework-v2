@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { tick, decode, maxTs } from '../framework/lib/clock.js';
 import { mergeRecord, latestTs, serializeShard, parseShard, shardOf, gitBlobSha, stableStringify, CorruptShardError } from '../framework/lib/merge.js';
 import { writeRegister, alternatives, valueOf, asText, mergeText, docFrom, docText, encodeDoc, spliceDoc, keyBetween } from '../framework/lib/crdt.js';
 import { pushDue, backoff, DEFAULT_TIMING } from '../framework/lib/scheduler.js';
+import { createGitHub, cleanToken, parseRepo } from '../framework/lib/github.js';
 import { toIsbn13, isIsbn13, fromScanner } from '../apps/bookshelf/isbn.js';
 import * as ean from '../apps/bookshelf/vendor/ean13.js';
 import { dayKey, lastDays, streak } from '../apps/habits/dates.js';
@@ -305,4 +310,32 @@ test('the same book is recognised across editions, different books are not', () 
   assert.equal(works.find('Star Wars: Dark Force Rising', 'Timothy Zahn'), undefined);
   assert.equal(works.find('Clean Code', 'Someone Different'), undefined);
   assert.equal(works.find('Cien Anos de Soledad (Spanish Edition)', 'Gabriel Garcia Marquez')?.id, 'c');
+});
+
+test('the build refuses two apps with one id', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const copy = mkdtempSync(join(tmpdir(), 'lf-ids-'));
+  for (const part of ['framework', 'apps', 'site', 'scripts', 'package.json']) cpSync(join(root, part), join(copy, part), { recursive: true });
+  const build = () => execFileSync(process.execPath, [join(copy, 'scripts/build.mjs'), join(copy, 'dist')], { stdio: 'pipe' });
+  build();
+  cpSync(join(copy, 'apps/lists'), join(copy, 'apps/groceries'), { recursive: true });
+  assert.throws(build, /both use the id "lists"/);
+  assert.ok(existsSync(join(copy, 'dist/lists/index.html')), 'the last good build is left alone');
+});
+
+test('a pasted repository address or token is tidied, or refused with a reason', () => {
+  for (const input of [
+    'Octo-Cat/app-data', ' Octo-Cat/app-data/ ', 'https://github.com/Octo-Cat/app-data', 'https://github.com/Octo-Cat/app-data.git',
+    'github.com/Octo-Cat/app-data/tree/main?tab=readme', 'git@github.com:Octo-Cat/app-data.git', '\u200bOcto-Cat/app-data\n',
+  ]) assert.equal(parseRepo(input), 'Octo-Cat/app-data', input);
+  for (const input of ['app-data', 'a/b/c', 'https://example.com/a/b', 'owner/..', '']) assert.throws(() => parseRepo(input), /owner\/name/, input);
+  assert.equal(cleanToken(' \u201cgithub_pat_AB\u200bC_12\u00a0\n\u201d'), 'github_pat_ABC_12');
+  assert.throws(() => cleanToken('github_pat_abc\u2026'), /no GitHub token contains/);
+  assert.throws(() => cleanToken('  '), /Paste your token/);
+});
+
+test('when GitHub cannot be reached the reason is kept and the token is not', async () => {
+  const token = 'github_pat_SECRET123';
+  const gh = createGitHub({ token, repo: 'a/b', fetch: async () => { throw new TypeError(`Bearer ${token} is an invalid header value`); } });
+  await assert.rejects(gh.getRepo(), (error) => error.kind === 'offline' && /invalid header value/.test(error.message) && !error.message.includes('SECRET'));
 });

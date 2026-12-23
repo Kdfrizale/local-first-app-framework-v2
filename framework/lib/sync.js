@@ -1,7 +1,7 @@
 // One sync cycle: pull (merge what changed remotely), then push (one commit with
 // only the shards that differ). Every step is safe to repeat.
 
-import { createGitHub, GitHubError } from './github.js';
+import { createGitHub, GitHubError, cleanToken, parseRepo } from './github.js';
 import { gitBlobSha, parseShard, serializeShard, CorruptShardError } from './merge.js';
 
 export class UpdateRequiredError extends Error {
@@ -137,7 +137,11 @@ export function createSyncEngine(store, { makeClient = createGitHub, sleep = (ms
       } catch (error) {
         if (attempt >= 5) throw error;
         if (error.kind === 'empty') {
-          await gh.initialise();
+          // Another app sharing this repository may set it up at the same moment.
+          await gh.initialise().catch((e) => {
+            if (e.status !== 409 && e.status !== 422) throw e;
+          });
+          await sleep(500 * attempt); // GitHub can take a moment to show the new branch
         } else if (error.kind === 'conflict') {
           // Another device pushed first: merge its commit, then try again.
           state = { ...state, etag: null };
@@ -149,14 +153,35 @@ export function createSyncEngine(store, { makeClient = createGitHub, sleep = (ms
     }
   }
 
+  /** Why connecting failed, in words that say what to do. */
+  async function explain(error, gh, repo) {
+    if (error.kind === 'missing') {
+      return `GitHub cannot find ${repo} with this token (404). Check the spelling, and that the token’s “Only select repositories” includes it.`;
+    }
+    if (error.kind === 'offline' && globalThis.navigator?.onLine !== false) {
+      const hint = (await gh.reachable?.())
+        ? 'api.github.com does answer from here, so this request itself was blocked.'
+        : 'api.github.com cannot be reached from this device or network. An ad blocker, VPN or private DNS can cause that.';
+      return `${error.message} ${hint}`;
+    }
+    return [error.message, error.detail].filter(Boolean).join(' ');
+  }
+
   return {
     /** Run one cycle. Only one tab of the app syncs at a time. */
     run: () => navigator.locks.request(`lf-sync-${config.id}`, cycle),
 
     /** Check a token and repository before saving them. */
-    async connect({ token, repo }) {
+    async connect(input) {
+      const token = cleanToken(input.token);
+      const repo = parseRepo(input.repo);
       const gh = makeClient({ token, repo });
-      const info = await gh.getRepo();
+      let info;
+      try {
+        info = await gh.getRepo();
+      } catch (error) {
+        throw new GitHubError(error.kind ?? 'other', await explain(error, gh, repo), error);
+      }
       if (!info.private) {
         throw new GitHubError('other', 'That repository is public. Use a private one so your data stays yours.');
       }

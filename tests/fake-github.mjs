@@ -43,6 +43,7 @@ export function fakeGitHub({ token = 'good-token', repo = 'me/data', isPrivate =
       return [200, { full_name: repo, private: isPrivate, default_branch: 'main', permissions: { push: true } }];
     }
     if (method === 'PUT' && rest === '/contents/README.md') {
+      if (head) return [422, { message: 'Invalid request. "sha" wasn\'t supplied.' }];
       head = putCommit(putTree({ 'README.md': putBlob(Buffer.from(body.content, 'base64').toString()) }), null, body.message);
       return [201, {}];
     }
@@ -86,6 +87,18 @@ export function fakeGitHub({ token = 'good-token', repo = 'me/data', isPrivate =
       const [status, data, extra] = route(method, pathname, headers, body ? JSON.parse(body) : undefined);
       log.push(`${method} ${pathname.replace(`/repos/${repo}`, '') || '/'} ${status}`);
       return { status, body: data == null ? '' : JSON.stringify(data), headers: extra ?? {} };
+    },
+    /** Every commit, oldest first, with the paths it added, changed or removed. */
+    history() {
+      const out = [];
+      for (let c = head; c; c = commits.get(c).parent) {
+        const { tree, parent, message } = commits.get(c);
+        const now = trees.get(tree);
+        const before = parent ? trees.get(commits.get(parent).tree) : {};
+        const changed = [...new Set([...Object.keys(now), ...Object.keys(before)])].filter((p) => now[p] !== before[p]);
+        out.unshift({ message, changed });
+      }
+      return out;
     },
     get commitCount() {
       let count = 0;

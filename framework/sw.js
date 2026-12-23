@@ -18,7 +18,10 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const name of await caches.keys()) {
-      if (name.startsWith(PREFIX) && name !== CACHE && name !== IMAGES) await caches.delete(name);
+      // Old builds of this app only. The exact shape matters: the app "book" must
+      // not mistake the cache of an app called "book-club" for its own.
+      const oldBuild = name.startsWith(PREFIX) && /^[0-9a-f]{12}$/.test(name.slice(PREFIX.length));
+      if (oldBuild && name !== CACHE) await caches.delete(name);
     }
     await self.clients.claim();
   })());

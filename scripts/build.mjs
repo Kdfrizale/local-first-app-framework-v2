@@ -15,12 +15,26 @@ const filesIn = (dir) =>
     .map((e) => relative(dir, join(e.parentPath, e.name)).replaceAll('\\', '/'))
     .sort();
 
-rmSync(dist, { recursive: true, force: true });
-cpSync(join(root, 'site'), dist, { recursive: true });
-
+// An app's id names its folder in the data repository, its database on the device
+// and its offline cache. Two apps with one id would overwrite each other, so check
+// them all before touching dist/.
+const apps = [];
 for (const name of readdirSync(join(root, 'apps'))) {
   const source = join(root, 'apps', name);
   if (!existsSync(join(source, 'app.config.js'))) continue;
+  const appId = (await import(pathToFileURL(join(source, 'app.config.js')))).default.id;
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(appId ?? '')) {
+    throw new Error(`apps/${name}: the id "${appId}" must be lowercase letters, numbers and dashes.`);
+  }
+  const twin = apps.find((app) => app.appId === appId);
+  if (twin) throw new Error(`apps/${twin.name} and apps/${name} both use the id "${appId}". Every app needs its own.`);
+  apps.push({ name, source, appId });
+}
+
+rmSync(dist, { recursive: true, force: true });
+cpSync(join(root, 'site'), dist, { recursive: true });
+
+for (const { name, source, appId } of apps) {
   const out = join(dist, name);
   cpSync(join(root, 'framework'), out, { recursive: true });
   cpSync(source, out, { recursive: true });
@@ -30,7 +44,6 @@ for (const name of readdirSync(join(root, 'apps'))) {
   for (const file of [...files, 'sw.js']) hash.update(file).update(readFileSync(join(out, file)));
   const build = hash.digest('hex').slice(0, 12);
 
-  const appId = (await import(pathToFileURL(join(source, 'app.config.js')))).default.id;
   const sw = readFileSync(join(out, 'sw.js'), 'utf8')
     .replace("'__APP__'", JSON.stringify(appId))
     .replace("'__BUILD__'", JSON.stringify(build))

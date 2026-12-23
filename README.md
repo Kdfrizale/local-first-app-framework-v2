@@ -43,6 +43,23 @@ Library; scanning uses a fake camera):
 3. Paste both. Repeat on your other devices, and once in each app: the same
    repository and token work for all of them.
 
+### One data repository for all your apps
+
+Each app writes only inside a folder named after its `id`, so as many apps as you
+like can share the repository:
+
+    your-data-repo/
+      README.md
+      lists/      meta.json, data/items/00.json …
+      bookshelf/  meta.json, data/books/00.json …
+      habits/     meta.json, data/habits/00.json …
+
+Apps committing at the same moment retry, so none overwrites another. Give every
+app its own `id` (the build stops on a repeat), including apps you publish from
+other repositories under the same `github.io` address, because they share the
+device's storage too. Do not rename an `id` once you have data: the app would
+start an empty folder.
+
 ## Scanning books
 
 **Hardware scanner (Bluetooth or USB).** Pair it in keyboard (HID) mode. Then just
@@ -142,4 +159,3 @@ device runs it on its own copy.
 - Sync runs while the app is open.
 - Tested with Chromium and a stand-in for GitHub's API. Not yet run against real
   GitHub, a real camera, a real barcode scanner or iOS Safari.
-# local-first-app-framework-v2

@@ -358,6 +358,138 @@ await step('2,000 items: first sync, cold start and one edit stay fast', async (
   await b.context.close();
 });
 
+// One phone, two apps from the same site, one data repository. Both pages live in
+// one browser context, so they share storage the way two installed apps do.
+async function twoApps(hub) {
+  const lists = await device('one-phone', hub);
+  const page = await lists.context.newPage();
+  page.on('pageerror', (e) => problems.push(`shelf: ${e.message}`));
+  await page.goto(url.replace('/lists/', '/bookshelf/'));
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  return { lists, shelf: { page, context: lists.context } };
+}
+const addBook = async ({ page }, title) => {
+  await page.click('#manual');
+  await page.fill('#edit-title', title);
+  await page.click('#edit-close');
+  await page.locator('#books .title', { hasText: title }).waitFor();
+};
+/** Hold the first request of this method from a page until `release` is called. */
+async function hold({ page }, method) {
+  let release, arrived;
+  const gate = new Promise((r) => (release = r));
+  const waiting = new Promise((r) => (arrived = r));
+  let held = false;
+  await page.route('https://api.github.com/**', async (route) => {
+    if (route.request().method() === method && !held) {
+      held = true;
+      arrived();
+      await gate;
+    }
+    await route.fallback();
+  });
+  return { waiting, release };
+}
+/** Every commit an app made stays inside that app's own folder. */
+function assertOwnFolders(hub) {
+  for (const { message, changed } of hub.history()) {
+    const app = message.match(/^sync: ([a-z-]+) from/)?.[1];
+    if (app) for (const path of changed) assert.ok(path.startsWith(`${app}/`), `${app} changed ${path}`);
+  }
+}
+
+await step('two apps share one repository: a folder each, even when they commit at the same moment', async () => {
+  const hub = fakeGitHub();
+  const { lists, shelf } = await twoApps(hub);
+  for (const app of [lists, shelf]) {
+    await connect(app);
+    await pill(app, 'Synced');
+    await closeSheet(app);
+  }
+  // The list's commit is built first but lands second, after the bookshelf's.
+  const slow = await hold(lists, 'PATCH');
+  await add(lists, 'Oat milk');
+  await slow.waiting;
+  await addBook(shelf, 'Persuasion');
+  await until(() => Object.values(hub.files()).some((f) => f.includes('Persuasion')), 'bookshelf pushed');
+  slow.release();
+  await until(() => Object.values(hub.files()).some((f) => f.includes('Oat milk')), 'list pushed after retrying');
+  assert.ok(hub.log.some((line) => line.startsWith('PATCH') && line.endsWith('422')), 'the two commits really did collide');
+
+  // Then both at once, repeatedly.
+  for (let i = 0; i < 4; i++) await Promise.all([add(lists, `Item ${i}`), addBook(shelf, `Book ${i}`)]);
+  const has = (folder, word) => Object.entries(hub.files()).some(([path, text]) => path.startsWith(folder) && text.includes(word));
+  await until(() => [0, 1, 2, 3].every((i) => has('lists/', `Item ${i}`) && has('bookshelf/', `Book ${i}`)), 'everything pushed', 30_000);
+
+  const files = hub.files();
+  assert.ok(has('lists/', 'Oat milk') && has('bookshelf/', 'Persuasion'), 'nothing lost in the collision');
+  assert.deepEqual(Object.keys(files).filter((p) => !/^(lists\/|bookshelf\/|README\.md$)/.test(p)), []);
+  for (const [path, text] of Object.entries(files)) {
+    if (path.startsWith('lists/')) assert.doesNotMatch(text, /Persuasion|Book \d/);
+    if (path.startsWith('bookshelf/')) assert.doesNotMatch(text, /Oat milk|Item \d/);
+  }
+  assertOwnFolders(hub);
+  // On the phone each app keeps its own data too, and both still open offline.
+  await lists.setOffline(true);
+  await lists.page.reload();
+  await shelf.page.reload();
+  await lists.page.locator('.title', { hasText: 'Oat milk' }).waitFor();
+  await shelf.page.locator('#books .title', { hasText: 'Persuasion' }).waitFor();
+  assert.equal(await lists.page.locator('.title', { hasText: 'Persuasion' }).count(), 0);
+  await lists.context.close();
+});
+
+await step('two apps meeting a brand new, empty repository at once both get through', async () => {
+  const hub = fakeGitHub({ empty: true });
+  const { lists, shelf } = await twoApps(hub);
+  const first = await hold(lists, 'PUT');
+  const second = await hold(shelf, 'PUT');
+  await connect(lists);
+  await connect(shelf);
+  await Promise.all([first.waiting, second.waiting]); // both found it empty
+  first.release();
+  await pill(lists, 'Synced');
+  second.release();
+  await pill(shelf, 'Synced');
+  assert.ok(hub.log.includes('PUT /contents/README.md 422'));
+  await closeSheet(lists);
+  await closeSheet(shelf);
+  await add(lists, 'Eggs');
+  await addBook(shelf, 'Emma');
+  await until(() => ['Eggs', 'Emma'].every((w) => Object.values(hub.files()).some((f) => f.includes(w))), 'both pushed');
+  assertOwnFolders(hub);
+  await lists.context.close();
+});
+
+await step('connecting takes a pasted address and token, and says why when it cannot', async () => {
+  const hub = fakeGitHub();
+  const d = await device('paste', hub);
+  const message = () => d.page.locator('dialog[aria-label=Sync] .error');
+  const submit = async (repo, token) => {
+    await d.page.fill('input[name=repo]', repo);
+    await d.page.fill('input[name=token]', token);
+    await d.page.click('dialog[aria-label=Sync] button[type=submit]');
+  };
+  await d.page.click('#sync');
+  await submit('me/data', 'good-token\u2026');
+  await message().filter({ hasText: 'no GitHub token contains' }).waitFor();
+  assert.equal(hub.log.length, 0, 'nothing was sent');
+  await submit('me/other', 'good-token');
+  await message().filter({ hasText: 'cannot find me/other' }).waitFor();
+  await submit('me/data', 'wrong-token');
+  await message().filter({ hasText: 'GitHub answered 401: Bad credentials' }).waitFor();
+  // The request never leaves: the browser's reason is shown, without the token.
+  await d.page.route('https://api.github.com/**', (route) => route.abort('blockedbyclient'));
+  await submit('me/data', 'good-token');
+  await message().filter({ hasText: /Could not reach GitHub \(TypeError: .*\)\. api\.github\.com cannot be reached/ }).waitFor();
+  assert.doesNotMatch(await message().textContent(), /good-token/);
+  await d.page.unroute('https://api.github.com/**');
+  await submit('https://github.com/me/data.git', ' good\u200b-token ');
+  await pill(d, 'Synced');
+  await d.page.locator('dialog[aria-label=Sync] strong', { hasText: 'me/data' }).waitFor();
+  await d.context.close();
+});
+
 await step('a new version is offered and applied without losing data', async () => {
   // Release a changed copy of the project, the same way a real push would.
   const next = mkdtempSync(join(tmpdir(), 'lf-next-'));

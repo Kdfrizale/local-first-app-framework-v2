@@ -28,7 +28,7 @@ export function mountSyncUI({ store, engine, scheduler, pill }) {
 
   const statusLine = h('p', { class: 'muted', role: 'status' });
   const error = h('p', { class: 'error', role: 'alert' });
-  const repo = h('input', { name: 'repo', placeholder: 'your-name/my-app-data', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', required: true });
+  const repo = h('input', { name: 'repo', placeholder: 'owner/name or its github.com address', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', required: true });
   const token = h('input', { name: 'token', type: 'password', placeholder: 'github_pat_…', autocomplete: 'off', required: true });
   const connectButton = h('button', { class: 'primary', type: 'submit' }, 'Connect');
 
@@ -42,7 +42,7 @@ export function mountSyncUI({ store, engine, scheduler, pill }) {
       error.textContent = '';
       connectButton.disabled = true;
       try {
-        await engine.connect({ token: token.value.trim(), repo: repo.value.trim() });
+        await engine.connect({ token: token.value, repo: repo.value });
         token.value = '';
         await keepStorage();
         await render();
@@ -127,7 +127,9 @@ export function mountSyncUI({ store, engine, scheduler, pill }) {
     pill.dataset.tone = tone;
     label.textContent = text;
     statusLine.textContent = status.lastSync ? `Last synced ${ago(status.lastSync)}.` : 'Everything is saved on this device.';
-    error.textContent = status.state === 'attention' || status.state === 'waiting' ? status.message : '';
+    // "Offline" while the device says it is online needs its reason shown.
+    const explainable = status.state === 'attention' || status.state === 'waiting' || (status.state === 'offline' && navigator.onLine);
+    error.textContent = explainable ? status.message : '';
   });
 
   pill.addEventListener('click', async () => {

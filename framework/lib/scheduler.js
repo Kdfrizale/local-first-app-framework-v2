@@ -83,7 +83,7 @@ export function createScheduler(store, engine, timing = store.config.timing) {
     const blocked = error.name === 'UpdateRequiredError' || error.name === 'CorruptShardError';
     if (kind === 'auth' || kind === 'missing' || blocked) {
       halted = !blocked;
-      return set({ state: 'attention', message: error.message });
+      return set({ state: 'attention', message: [error.message, error.detail].filter(Boolean).join(' ') });
     }
     failures++;
     const retryAt = error.retryAt || Date.now() + backoff(failures);
