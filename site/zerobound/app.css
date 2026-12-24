@@ -1,0 +1,4 @@
+/* only in the installed app: keep clear of notches and the gesture bar, and no pull-to-refresh mid-fight */
+html { background: var(--board); overscroll-behavior: none; }
+body { overscroll-behavior: none; }
+#app { padding: calc(10px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px)); }
