@@ -138,6 +138,20 @@ const Covers = (() => {
       ${[[188, '#2d474d', 0], [204, '#1d333a', 26], [224, '#0f2027', 8]].map(([y, c, dx]) => path(`M-60 ${y}${times(8, () => `q18-16 36-3q6-12 20-6 -8 2 -8 10 8-4 16 0`)}V250H-60Z`, c, `transform="translate(${dx} 0)"`)).join('')}
       ${(() => { const r = rand(3); return times(120, () => { const x = r() * 440, y = r() * 240; return line(`M${x.toFixed(0)} ${y.toFixed(0)}l-8 20`, '#cfe0dc', .7, `opacity="${(.12 + r() * .25).toFixed(2)}"`); }); })()}`),
 
+    'tomorrows-edition': () => wrap([[0, '#0b0f16'], [1, '#27242a']], glow('lamp', '#ffd27a', .8) + grad('paper', [[0, '#efe4c2'], [1, '#bfae82']]), `
+      ${path('M20 40h70v-18h16v18h34v150H20Z', '#10141b')}${path('M268 56l52-30 52 30v134H268Z', '#10141b')}
+      ${times(3, r => times(3, c => rect(34 + c * 34, 58 + r * 34, 16, 22, r === 1 && c === 2 ? '#e9b451' : '#1d2530')))}${times(3, r => times(2, c => rect(288 + c * 40, 76 + r * 34, 18, 22, '#1d2530')))}
+      ${line('M346 190V52', '#05070a', 5)}${path('M334 52h24l-4-22h-16Z', '#ffd27a')}${path('M330 30l16-10 16 10Z', '#05070a')}${dot(346, 42, 58, 'url(#lamp)', 'class="flicker"')}
+      ${path('M0 188h400v62H0Z', '#171519')}${line('M0 202h400M0 224h400M60 188l-24 62M180 188l-6 62M300 188l18 62', '#2b272e', 1.4)}
+      <g transform="rotate(-9 196 150)">${rect(108, 62, 184, 176, '#0006')}${rect(100, 54, 184, 176, 'url(#paper)')}
+        <text x="192" y="78" font-family="Georgia,serif" font-size="17" text-anchor="middle" fill="#1b140c">The Evening Sentinel</text>
+        ${line('M110 86h164M110 90h164', '#1b140c', 1)}<text x="192" y="101" font-family="Georgia,serif" font-size="7" letter-spacing="2" text-anchor="middle" fill="#7a1d14">TOMORROW'S EDITION</text>
+        ${rect(114, 108, 156, 13, '#1b140c')}${rect(130, 125, 124, 9, '#1b140c')}
+        ${times(3, k => times(11, r => line(`M${114 + k * 55} ${144 + r * 7}h${r % 4 === 3 ? 30 : 46}`, '#6d5c3e', 1.6)))}
+        ${rect(169, 141, 46, 40, '#3a2d1b')}${dot(192, 154, 8, '#8c7a55')}${path('M178 181q2-18 14-18t14 18Z', '#8c7a55')}
+      </g>
+      ${(() => { const r = rand(13); return times(70, () => { const x = r() * 420, y = r() * 250; return line(`M${x.toFixed(0)} ${y.toFixed(0)}l-5 14`, '#c5d3e0', .6, `opacity="${(.1 + r() * .22).toFixed(2)}"`); }); })()}`),
+
     'black-cargo': () => wrap([[0, '#061012'], [.55, '#153a3a'], [1, '#0a1b1d']], glow('leak', '#7dffc4', .8), `
       ${dot(78, 56, 26, '#cfe6d4', 'opacity=".75"')}${dot(90, 50, 24, '#0c2022')}
       ${path('M0 140q30-34 66-30t40 22q-20-12-30 2 24-2 30 22 28-32 70-20t66 4q34-20 70-4t46-8q14-20 42-18v80H0Z', '#1d4a48')}
@@ -165,7 +179,8 @@ const Covers = (() => {
     'vellmouth-3': ['Out on the spring tide', ['Sea', 'Family', 'Boat']],
     'last-lamp': ['A street where the lamps have gone out', ['City', 'Darkness', 'Missing person']],
     'waterline': ['Sabotage on a night crossing', ['Ship', 'Sea', 'Sabotage']],
-    'black-cargo': ['Something in the hold must go overboard', ['Ship', 'Sea', 'Cargo']]
+    'black-cargo': ['Something in the hold must go overboard', ['Ship', 'Sea', 'Cargo']],
+    'tomorrows-edition': ['Tonight\'s paper reports your deaths', ['Newspaper', 'City', 'Murder']]
   };
 
   const made = {};

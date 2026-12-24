@@ -170,6 +170,7 @@
       round: 1, phase: 'intro', queue: [], revealed: [], tokens: [], flags: {}, items: [], monsters: [],
       progress: {}, guesses: {}, asked: {}, chat: {}, log: [], uid: 0, fallenRound: null, usedEvents: [], checked: [],
       ended: null, objective: sc.start.objective, bossDownRound: null,
+      past: opts.past || [], printed: null,
       rev: sc.rev || 1, noise: 0, fired: [], supplies: sc.supplies ? sc.supplies.base + sc.supplies.perHero * n : 0, gone: []
     };
     // A later night of a campaign starts from what the last one left behind.
@@ -253,6 +254,13 @@
       if (f.flip) E.flip(sc, st, f.flip[0], f.flip[1], out);
       if (f.check) out.push({ t: 'check', check: f.check, title: f.check.title || title, text: f.check.text });
       if (f.choice) out.push({ t: 'choice', id: f.choice });
+      if (f.edition) out.push({ t: 'edition' });
+      // Time gained: the end of the night moves back, and so does its last warning.
+      if (f.delay) { st.limit += f.delay; if (st.clockAt) st.clockAt = st.clockAt.map((a, i) => (sc.clock[i].at < 0 ? a + f.delay : a)); }
+      // Old front pages, one for each other story this shelf remembers finishing.
+      if (f.morgue) out.push({ t: 'text', title: 'Back numbers', body: st.past.length
+        ? `You turn over the bundles and find that the paper has been following you. ${st.past.map(p => `${p.title.toUpperCase()}: "${p.ending.toUpperCase()}."`).join(' ')} Each one is dated the day before it happened.`
+        : 'A year of front pages, each dated the day before the thing it reports. The last is about tonight. The one before it is about a reporter named Crale, found at her desk.' });
     }
     return out;
   };
@@ -327,6 +335,19 @@
         if (v.out || !v.madness) { st.queue.shift(); continue; }
         return;
       }
+      // The last page: a fallen investigator writes nothing.
+      if (c.t === 'line' && st.inv[c.who].out) { st.queue.shift(); continue; }
+      // Only one line prints: the writer who found out the most, with the notebook counting one more. Ties are drawn.
+      if (c.t === 'press' && c.who === undefined) {
+        const wrote = E.alive(st).filter(i => st.inv[i].line);
+        if (!wrote.length) { st.queue.shift(); continue; }
+        const weight = i => st.inv[i].clues + (st.items.includes(sc.edition.favour) && st.holder[sc.edition.favour] === i ? 1 : 0);
+        const best = Math.max(...wrote.map(weight));
+        c.who = pick(wrote.filter(i => weight(i) === best));
+        const line = st.inv[c.who].line, def = sc.edition.lines.find(l => l.id === line.id);
+        st.printed = { who: c.who, id: def.id, name: def.name ? line.name : null, words: line.words || '', ok: (def.need || []).every(x => E.cond(st, x)) };
+        return;
+      }
       if (c.t === 'tally' && !c.changes) {
         c.changes = Object.keys(sc.stations).map(k => {
           const before = st.progress[k] || 0;
@@ -384,15 +405,16 @@
     st.queue = q;
   };
 
+  const clueNotice = (v, i, n) => ({ t: 'notice', who: i, tone: 'clue', title: n > 1 ? `${v.name} gains ${n} Clues` : `${v.name} gains a Clue`, body: n > 1 ? `Give them ${n} Clue tokens.` : 'Give them a Clue token.' });
   // Apply a group test (events and the clock). results: [{i, s}]
   const applyCheck = function (st, check, results) {
     const out = [];
     for (const { i, s } of results || []) {
       const v = st.inv[i];
       if (!v || v.out) continue;
-      if (!check.skill) { if (check.gain) { E.addClues(st, i, check.gain); out.push({ t: 'notice', who: i, tone: 'clue', title: `${v.name} gains a Clue`, body: 'Give them a Clue token.' }); } continue; }
+      if (!check.skill) { if (check.gain) { E.addClues(st, i, check.gain); out.push(clueNotice(v, i, check.gain)); } continue; }
       if (s > 0) {
-        if (check.gain) { E.addClues(st, i, check.gain); out.push({ t: 'notice', who: i, tone: 'clue', title: `${v.name} gains a Clue`, body: 'Give them a Clue token.' }); }
+        if (check.gain) { E.addClues(st, i, check.gain); out.push(clueNotice(v, i, check.gain)); }
       } else {
         if (check.actions) { v.lose += check.actions; out.push({ t: 'notice', who: i, tone: 'horror', title: `${v.name} is shaken`, body: 'They have one action fewer next turn.' }); }
         out.push(...E.harm(st, i, { damage: check.damage, horror: check.horror }));
@@ -435,6 +457,14 @@
       }
       case 'tally': if (E.stationsDone(sc, st)) return finish(sc, st, sc.win); break;
       case 'agenda': case 'deal': case 'madness': break;
+      case 'edition': out = [...E.alive(st).map(i => ({ t: 'line', who: i })), { t: 'press' }]; break;
+      case 'line': {
+        // arg: { id, name, words }, chosen in private
+        if (arg && sc.edition.lines.some(l => l.id === arg.id)) st.inv[c.who].line = { id: arg.id, name: arg.name, words: String(arg.words || '').slice(0, 90) };
+        else return;
+        break;
+      }
+      case 'press': return finish(sc, st, st.printed.ok ? sc.edition.lines.find(l => l.id === st.printed.id).to : sc.edition.fail);
       case 'moment': {
         // arg: index of the choice made in private
         const m = sc.moments[c.id], v = st.inv[c.who], opt = v.secret && m[v.secret.role][arg];
@@ -616,6 +646,8 @@
     if (kind === 'holds') return st.items.includes(arg) && st.holder[arg] === i;
     if (kind === 'did') return (v.sought || []).includes(arg);
     if (kind === 'left') return !(st.taken || []).includes(arg) && !(st.gone || []).includes(sc.tokenDefs[arg].tile);
+    if (kind === 'printed') return !!st.printed && st.printed.who === i;
+    if (kind === 'named') return !!st.printed && st.printed.ok && st.printed.name === i;
     if (kind === 'done') return (st.progress[arg] || 0) >= E.total(st, sc.stations[arg].need);
     const clues = /^clues>=(\d+)$/.exec(c);
     if (clues) return v.clues >= Number(clues[1]);

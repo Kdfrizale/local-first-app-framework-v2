@@ -228,6 +228,12 @@ button.die { filter: drop-shadow(0 0 6px #8fd0c0); }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .symnow { width: 128px !important; height: 128px; align-self: center; border: 1px solid var(--brass); border-radius: 8px; }
 
+/* the printed last page */
+.frontpage { background: var(--stain), linear-gradient(var(--paper), var(--paper-2)); color: var(--brown); padding: 14px; box-shadow: 0 6px 18px #000a; border-top: 6px double #2a1d10; border-bottom: 6px double #2a1d10; }
+.frontpage h1 { color: #1b140c; text-shadow: none; font-size: 1.9rem; margin: 8px 0; } .frontpage h1::after { display: none; }
+.frontpage small { color: #5b4a30; } .frontpage p { margin: 0 0 8px; font-style: italic; }
+.words-in { display: flex; flex-direction: column; gap: 6px; text-align: left; } .words-in input { width: 100%; }
+
 /* rings, dice and pads draw their own edges */
 .rail button, .top .obj, button.die, button.lens, button.slot { box-shadow: none; }
 

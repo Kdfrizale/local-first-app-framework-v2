@@ -26,7 +26,7 @@
 
   // ---------- sound (all of it made in audio.js) ----------
   // Private screens stay silent, so nobody can hear what another player is doing.
-  const secretScreen = () => screen === 'game' && (!!draft.priv || panel === 'secret' || ['agenda', 'moment', 'madness'].includes(st && st.queue[0] && st.queue[0].t));
+  const secretScreen = () => screen === 'game' && (!!draft.priv || panel === 'secret' || ['agenda', 'moment', 'madness', 'line'].includes(st && st.queue[0] && st.queue[0].t));
   const sound = name => { if (!secretScreen()) Sound.fx(name); };
   const levels = () => Sound.volume({ on: prefs.sound, music: prefs.music, fx: prefs.fx });
   // ---------- the narrator (recorded clips in voice/) ----------
@@ -322,7 +322,7 @@
   }
 
   const stakes = c => [c.damage && `suffer ${c.damage} Damage`, c.horror && `suffer ${c.horror} Horror`, c.actions && 'lose an action'].filter(Boolean).join(' and ');
-  const checkSpec = c => ({ who: c.who, pick: c.pick, skill: c.skill, stakes: [stakes(c) && `With no successes, ${stakes(c)}`, c.gain && 'A success gains a Clue'].filter(Boolean).join('. ') });
+  const checkSpec = c => ({ who: c.who, pick: c.pick, skill: c.skill, stakes: [stakes(c) && `With no successes, ${stakes(c)}`, c.gain && (c.gain > 1 ? `A success gains ${c.gain} Clues` : 'A success gains a Clue')].filter(Boolean).join('. ') });
   const phaseSteps = k => `<div class="steps4">${['Tide', 'Event', 'Monsters', 'Horror'].map((n, i) => `<span class="${i === k ? 'on' : i < k ? 'done' : ''}">${n}</span>`).join('')}</div>`;
 
   // ---------- cards ----------
@@ -443,6 +443,9 @@
       case 'deal': return head('Not everyone here is what they seem') + story('Some of you may have family under the sea.') + rule('You will each take one Agenda card in turn, and look at its back where nobody else can see. Ignore any goal printed on the card. This story gives its own, here on the screen.') + nextBtn('Begin, one at a time');
       case 'agenda': return agendaCard(c);
       case 'madness': return madnessCard(c);
+      case 'edition': return head('The last page', 'Stop press') + story(sc.edition.text) + rule('One at a time, each investigator takes the phone, chooses a line and may add a few words of their own. Nobody else looks.') + nextBtn('Start writing');
+      case 'line': return lineCard(c);
+      case 'press': return pressCard(c);
       case 'moment': return momentCard(c);
       case 'station': return stationCard(c);
       case 'tally': return tallyCard(c);
@@ -511,6 +514,25 @@
     const i = c.who, p = priv(i), v = st.inv[i];
     if (p.step === 'pass') return `<div class="banner private">${Art.investigator(v.name, i)}<h1>Something has changed in ${first(v.name)}</h1><p>Pass the phone to ${first(v.name)}. Everyone else, eyes away from the screen.</p><div class="row end">${btn('pready', `I am ${first(v.name)}, and only I can see`, 'go big')}</div></div>`;
     return `<div class="banner private"><p class="kicker">${first(v.name)} only</p>${secretGoal(i)}<p>Keep it to yourself. You can read it again from the Menu. Do not draw an Insane card.</p><div class="row end">${btn('pdone', 'Hide it and pass back', 'go big')}</div></div>`;
+  }
+
+  // ---------- the last page ----------
+  const lineText = (l, i, name) => l.text.replace('{me}', first(st.inv[i].name).toUpperCase()).replace('{name}', name === undefined || name === null ? '…' : first(st.inv[name].name).toUpperCase());
+  function lineCard(c) {
+    const i = c.who, p = priv(i), v = st.inv[i];
+    if (p.step === 'pass') return passScreen(i);
+    const lines = sc.edition.lines.filter(l => Engine.cond(st, l.if)), chosen = lines.find(l => l.id === p.line);
+    const names = chosen && chosen.name ? `<p><b>Who?</b></p>${who(st.inv.map((_, k) => k), p.named ?? [], 'lname', () => '')}` : '';
+    return `<div class="banner private"><p class="kicker">${first(v.name)} only</p><h2>Write tomorrow's page</h2>
+      <p>You hold ${v.clues} Clue${v.clues === 1 ? '' : 's'}. Only one line will print.</p>
+      <div class="choices">${lines.map(l => btn('lpick', `<b>${esc(lineText(l, i, p.named))}</b><small>${esc(l.note)}</small>`, p.line === l.id ? 'go' : '', l.id)).join('')}</div>${names}
+      <label class="words-in">A few words of your own, if you like<input type="text" id="lwords" maxlength="90" autocomplete="off" value="${esc(p.words || '')}"></label>
+      <div class="row end">${btn('lsave', 'Set it and pass on', 'go big', '', chosen && (!chosen.name || p.named !== undefined) ? '' : 'disabled')}</div></div>`;
+  }
+  function pressCard(c) {
+    const out = st.printed, def = sc.edition.lines.find(l => l.id === out.id);
+    return `<div class="banner"><p class="kicker">Tomorrow's edition</p><div class="frontpage"><small>Late final · one line</small><h1>${esc(lineText(def, out.who, out.name))}</h1>${out.words ? `<p>${esc(out.words)}</p>` : ''}<small>Set by ${esc(first(st.inv[out.who].name))}</small></div>
+      <p>${out.ok ? 'The rollers take it.' : 'The rollers stick on it. It is not true, and the press sets its own story instead.'}</p>${nextBtn('Read on')}</div>`;
   }
 
   function momentCard(c) {
@@ -602,7 +624,10 @@
     // Where a person goes once the app knows it is them.
     const inside = () => (card() && card().t === 'station' ? 'roll' : card() && card().t === 'moment' ? 'choose' : 'show');
     return {
-      pready: () => { const c = card(), v = st.inv[c.who]; if (c.t === 'madness') return step('show'); if (c.t === 'moment' && sc.moments[c.id].visions) return step('see'); step(c.t === 'agenda' ? 'role' : v.secret.sign ? 'check' : 'sign'); },
+      lpick: v => { draft.priv.line = v; render(); },
+      lname: v => { draft.priv.named = Number(v); render(); },
+      lsave: () => { const p = draft.priv; act(() => Engine.resolve(sc, st, { id: p.line, name: p.named, words: (p.words || '').trim() })); history = []; },
+      pready: () => { const c = card(), v = st.inv[c.who]; if (c.t === 'madness' || c.t === 'line') return step('show'); if (c.t === 'moment' && sc.moments[c.id].visions) return step('see'); step(c.t === 'agenda' ? 'role' : v.secret.sign ? 'check' : 'sign'); },
       pwork: () => { const c = card(); priv(c.who, 'check'); render(); },
       psee: v => { priv(Number(v), st.secrets ? 'check' : 'show'); render(); },
       swho: v => { draft.secretWho = Number(v); render(); },
@@ -735,7 +760,7 @@
     const c = card(), inv = st.phase === 'investigator' && !c;
     const content = c ? cardHTML(c) : panel ? panelHTML() : '';
     // Private screens take the whole phone so nothing else shows round the edges.
-    const full = c ? ['talk', 'mythos', 'end', 'agenda', 'moment', 'madness'].includes(c.t) || (c.t === 'station' && !!draft.priv) : panel === 'secret';
+    const full = c ? ['talk', 'mythos', 'end', 'agenda', 'moment', 'madness', 'edition', 'line', 'press'].includes(c.t) || (c.t === 'station' && !!draft.priv) : panel === 'secret';
     const sel = st.actor ?? 0;
     const gauge = (name, have, need, cls = '') => `<span class="${cls}">${name}<b>${have}${need ? `/${need}` : ''}</b>${need ? `<i><em style="width:${(100 * have) / need}%"></em></i>` : ''}</span>`;
     const meters = Object.entries(sc.stations || {}).map(([k, s]) => { const need = Engine.total(st, s.need); return gauge(s.name, Math.min(need, st.progress[k] || 0), need); })
@@ -867,7 +892,7 @@
 
   // Every change to the game goes through here so it can be undone and saved.
   const remember = () => { history.push(JSON.stringify(st)); if (history.length > 40) history.shift(); };
-  const cardKey = c => c && JSON.stringify([c.t, c.card, c.id, c.uid, c.tile, c.title, c.type, c.who_, c.token, c.t === 'agenda' || c.t === 'moment' || c.t === 'madness' ? c.who : 0]);
+  const cardKey = c => c && JSON.stringify([c.t, c.card, c.id, c.uid, c.tile, c.title, c.type, c.who_, c.token, ['agenda', 'moment', 'madness', 'line'].includes(c.t) ? c.who : 0]);
   function act(fn) {
     remember();
     const before = cardKey(card());
@@ -901,7 +926,9 @@
     players: v => { prefs.players = Number(v); save(); render(); },
     difficulty: v => { prefs.difficulty = v; save(); render(); },
     rost: v => { const [i, key, d] = v.split('|'), r = roster(Number(i)); if (key === 'health' || key === 'sanity') r[key] = Math.min(15, Math.max(3, r[key] + Number(d))); else r.skills[key] = Math.min(7, Math.max(1, r.skills[key] + Number(d))); prefs.roster[i] = r; draft.open = Number(i); save(); render(); },
-    start: () => { sc = SCENARIOS.find(x => x.id === draft.sid); const carry = carried(sc), n = carry ? carry.inv.length : prefs.players; st = Engine.newGame(sc, { players: n, carry, difficulty: prefs.difficulty, figures: prefs.figures, investigators: Array.from({ length: n }, (_, i) => roster(i)) }); st.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); history = []; view = null; laid = new Set(); draft = {}; panel = null; screen = 'game'; sound('door'); save(); render(); },
+    start: () => { sc = SCENARIOS.find(x => x.id === draft.sid); const carry = carried(sc), n = carry ? carry.inv.length : prefs.players; st = Engine.newGame(sc, { players: n, carry, difficulty: prefs.difficulty, figures: prefs.figures,
+      // The other stories this shelf has finished, for a story that looks back over them.
+      past: SCENARIOS.filter(x => x.id !== sc.id && played(x.id).endings.length).map(x => ({ title: x.title, ending: x.endings[played(x.id).endings[played(x.id).endings.length - 1]]?.title })).filter(x => x.ending).slice(-4), investigators: Array.from({ length: n }, (_, i) => roster(i)) }); st.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); history = []; view = null; laid = new Set(); draft = {}; panel = null; screen = 'game'; sound('door'); save(); render(); },
     resume: () => { screen = 'game'; view = null; laid = null; draft = {}; render(); },
     madsay: v => { const [i, yes] = v.split('|'); st.inv[Number(i)].answer = Number(yes); save(); render(); },
     finish: () => {
@@ -1005,6 +1032,8 @@
   levels();
   $app.addEventListener('input', e => {
     // Only the list is redrawn while typing, so the search box keeps the keyboard.
+    // Kept as typed, so choosing another line does not wipe the words.
+    if (e.target.id === 'lwords') { if (draft.priv) draft.priv.words = e.target.value; return; }
     if (e.target.id === 'search') { filter.q = e.target.value; document.getElementById('stories').innerHTML = storyList(); return; }
     const k = e.target.dataset.snd;
     if (!k || k === 'on') return;
