@@ -4,6 +4,14 @@ For an AI agent (or a person) adding a lesson to the Lessons app. One lesson is 
 self-contained HTML file** named `<id>.lesson.html`. It reads fine in any browser.
 A JSON manifest inside it lists the parts the app treats separately.
 
+A lesson is finished only when it has all of these, and the validator passes:
+
+1. `created`, `subject` and `course` in the manifest (see [The date](#the-date) and
+   [Subjects and courses](#subjects-and-courses)).
+2. A complete `glance` block: it is what the person sees before reading a word
+   (see [At a glance](#at-a-glance)). Without it the lesson looks empty in the app.
+3. Widgets, cards and questions, written as described below.
+
 ## Skeleton
 
 ```html
@@ -18,11 +26,24 @@ A JSON manifest inside it lists the parts the app treats separately.
   "format": 1,
   "id": "sd-08-case-studies",
   "title": "Architecture case studies",
+  "subject": "Computing",
   "course": "System design",
   "order": 8,
   "summary": "One or two sentences. Shown in the catalog and searched.",
   "tags": ["microservices", "segment"],
   "created": "2026-12-24T11:24-05:00",
+  "glance": {
+    "idea": "A split pays off only when what it saves beats what running it costs.",
+    "topics": ["Microservices", "Cost", "Ownership"],
+    "stats": [ { "value": "11,600", "label": "events a second, from 1 billion a day" } ],
+    "picture": { "type": "bars", "title": "Where the money goes",
+      "rows": [ { "label": "Compute", "value": 60, "show": "60%" }, { "label": "Network", "value": 25, "show": "25%" } ] },
+    "parts": [
+      { "title": "When to split", "gist": "Split when teams or load differ, not for tidiness.",
+        "points": ["One or two sentences each."], "widgets": ["split-cost"] }
+    ],
+    "examples": [ { "who": "Company", "what": "What they did.", "result": "What came of it." } ]
+  },
   "widgets": [
     { "id": "split-cost", "title": "When does a split pay off?",
       "about": "What the widget lets you try, in the words someone would search for.",
@@ -62,6 +83,52 @@ like `"2026-12-24T11:24-05:00"`. The app's timeline and "Latest lesson" sort by 
 so read the clock rather than guessing. When you edit a lesson later, leave
 `created` as it is. A bare `"2026-12-24"` also works, but lessons from the same
 day may then be out of order.
+
+## Subjects and courses
+
+The app files lessons by itself, from two fields. There are no folders to make.
+
+- `subject` is the shelf: what the person would say they are learning, like
+  `"Geography"` or `"Computing"`. It becomes a button above the lesson list.
+- `course` is a numbered series inside a subject, like `"Networking"`; `order` is the
+  place in it. A subject with one course shows no extra level. A lesson that is not
+  part of a series uses the subject's name as its course.
+
+Before choosing, **read the `subject` of the lessons already there and reuse one**,
+spelled exactly the same. Make a new subject only when none fits, or use the one the
+person asks for. Keep subjects broad and few. Never nest them (`"A/B"`). To rename
+or merge subjects, change the field in each of those lessons.
+
+## At a glance
+
+`glance` is the lesson's front page: a list card and a screen that shows the main
+points first and opens for more. Write it last, from the finished lesson.
+**Every fact and number in it must already be in the lesson.** Plain text only,
+no HTML; `` `code` `` is allowed in `points`.
+
+| Field | What to write |
+| --- | --- |
+| `idea` | The lesson in one sentence, at most 160 characters. Say the point, not the topic. |
+| `topics` | 2 to 5 names of what is covered, at most 28 characters each. |
+| `stats` | 1 to 4 `{ "value", "label" }`: numbers or short rules worth remembering. Value at most 12 characters, label 70. The first one also shows in the list. |
+| `picture` | One diagram, or leave it out. See below. |
+| `parts` | What is inside, in reading order: `{ "title", "gist", "points", "widgets" }`. Title at most 45 characters, gist one sentence of at most 120, up to 5 points of at most 220. **Every widget id goes in exactly one part.** |
+| `examples` | Real systems or uses: `{ "who", "what", "result" }`. Leave out rather than invent. |
+| `footnote` | Where the numbers come from, or what they assume. Optional. |
+| `warning` | A safety warning the person must see first. Optional. |
+
+`picture` is `{ "type", "title", "note", … }`, with fields by type:
+
+| `type` | Fields | Use it for |
+| --- | --- | --- |
+| `flow` | `nodes: [{ "label", "note" }]`, 2 to 4 | steps in a line |
+| `fan` | `from: "…"`, `to: ["…"]` | one thing going to many |
+| `loop` | `steps: ["…","…","…","…"]`, exactly 4 | a cycle |
+| `stack` | `layers: [{ "label", "note" }]` | layers, top first |
+| `grid` | `cells: [{ "label", "note" }]` | a few kinds side by side |
+| `bars` | `rows: [{ "label", "value": 60, "show": "60%" }]` | comparing sizes |
+| `table` | `head: ["…"]`, `rows: [["…"]]` | comparing on two or three points |
+| `moves` | `rows: [{ "label", "moves": "R U R′ U′" }]` | a sequence, one tile per step |
 
 ## Rules for the page
 
@@ -119,9 +186,12 @@ never changes those files. Do not edit `data/` or `meta.json`.
 
 ## Check before you commit
 
-`node scripts/validate-lesson.mjs my.lesson.html`, from the app repository. A file
-with errors is not shown; the app lists it under Settings with the reason. Two files
-with the same `id` count as an error.
+`node scripts/validate-lesson.mjs my.lesson.html`, from the app repository
+(https://github.com/Kdfrizale/local-first-app-framework-v2). Fix
+everything it reports as an error or as missing, and shorten what it warns is long.
+A file with errors is not shown; the app lists it under Settings with the reason.
+Two files with the same `id` count as an error. When you change a lesson's content,
+update its `glance` too.
 
 ## What to read about the person
 

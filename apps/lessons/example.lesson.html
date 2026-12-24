@@ -9,11 +9,26 @@
  "format": 1,
  "id": "how-memory-fades",
  "title": "How memory fades and how to stop it",
+ "subject": "Learning how to learn",
  "course": "Learning how to learn",
  "order": 1,
  "created": "2026-12-24T09:00-05:00",
  "summary": "Why recalling beats rereading, why gaps between reviews matter, and how this app schedules them.",
  "tags": ["memory", "spacing", "retrieval practice", "forgetting curve"],
+ "glance": {
+  "idea": "Recalling something after a gap makes it last; rereading it only makes it feel familiar.",
+  "topics": ["Forgetting curve", "Practice testing", "Spacing"],
+  "stats": [
+   { "value": "10", "label": "study methods compared in a 2013 review" },
+   { "value": "2", "label": "of them rated highly useful: testing yourself and spacing it out" }
+  ],
+  "picture": { "type": "loop", "title": "How a memory gets stronger", "steps": ["Learn it", "Forget a little", "Recall it", "It lasts longer"] },
+  "parts": [
+   { "title": "Recall, don’t reread", "gist": "Testing yourself beats reading it again or highlighting it.",
+     "points": ["Practice testing and spreading practice over time rated highly useful.", "Rereading and highlighting rated low."] },
+   { "title": "Leave a gap", "gist": "Each recall after some forgetting lets the next gap be longer.", "widgets": ["forgetting-curve"] }
+  ]
+ },
  "widgets": [
   { "id": "forgetting-curve", "title": "The forgetting curve, with reviews", "about": "Add reviews and watch each one flatten the curve.", "tags": ["spacing", "forgetting"] }
  ],
@@ -29,8 +44,8 @@
 }
 </script>
 <style>
-:root{color-scheme:light dark;--ink:#1a1f1c;--bg:#fbfbf8;--mut:#5d6963;--acc:#1c6b57;--mem:#b5761a;--line:#d8ddd5}
-@media (prefers-color-scheme:dark){:root{--ink:#e6ece8;--bg:#141917;--mut:#9aa8a1;--acc:#62c6a8;--mem:#e2a84e;--line:#2b3531}}
+:root{color-scheme:light dark;--ink:#1a1f1c;--bg:#fbfbf8;--mut:#5d6963;--acc:#2b55d9;--mem:#b5761a;--line:#d8ddd5}
+@media (prefers-color-scheme:dark){:root{--ink:#e6ece8;--bg:#141917;--mut:#9aa8a1;--acc:#8aa6ff;--mem:#e2a84e;--line:#2b3531}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 system-ui,sans-serif}
 main{max-width:680px;margin:auto;padding:20px 16px 40px}h1,h2{font-family:Georgia,serif;line-height:1.2}
 .w{border:1px solid var(--line);border-radius:14px;padding:14px}input{width:100%;accent-color:var(--acc)}

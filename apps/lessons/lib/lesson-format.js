@@ -4,6 +4,7 @@
 // Pure functions: used by the app and by scripts/validate-lesson.mjs.
 
 import { readDate } from './dates.js';
+import { checkGlance } from './glance.js';
 
 export const FORMAT = 1;
 const MANIFEST = /<script type="application\/json" id="lesson-manifest">([\s\S]*?)<\/script>/i;
@@ -30,7 +31,11 @@ export const replaceManifest = (html, manifest) => String(html).replace(MANIFEST
 export const markedWidgets = (html) =>
   [...String(html).replace(/<script[\s\S]*?<\/script>/gi, '').matchAll(/\sdata-widget="([^"]+)"/g)].map((m) => m[1]);
 
-/** Returns { manifest, errors, warnings }. A lesson with errors is not imported. */
+/**
+ * Returns { manifest, errors, warnings, gaps }. A lesson with errors is not shown.
+ * Gaps are things an author still has to write: the app copes without them, but
+ * the checker does not let a new lesson through with any.
+ */
 export function checkLesson(html) {
   const errors = [];
   const warnings = [];
@@ -38,7 +43,7 @@ export function checkLesson(html) {
   try {
     m = readManifest(html);
   } catch (error) {
-    return { manifest: null, errors: [error.message], warnings };
+    return { manifest: null, errors: [error.message], warnings, gaps: [] };
   }
   const text = (v) => typeof v === 'string' && v.trim().length > 0;
   if (m.format !== FORMAT) errors.push(`"format" must be ${FORMAT}.`);
@@ -46,8 +51,9 @@ export function checkLesson(html) {
   if (!text(m.title)) errors.push('"title" is missing.');
   if (!text(m.course)) errors.push('"course" is missing.');
   if (!text(m.summary)) warnings.push('"summary" is missing; the catalog and search use it.');
-  if (m.created === undefined) warnings.push('"created" is missing. Set it to when you made the lesson, like "2026-12-24T11:24-05:00"; the timeline sorts by it.');
-  else if (!readDate(m.created)) warnings.push('"created" cannot be read as a date. Write it like "2026-12-24T11:24-05:00".');
+  const gaps = [];
+  if (m.created === undefined) gaps.push('"created" is missing. Set it to when you made the lesson, like "2026-12-24T11:24-05:00"; the timeline sorts by it.');
+  else if (!readDate(m.created)) gaps.push('"created" cannot be read as a date. Write it like "2026-12-24T11:24-05:00".');
 
   const ids = (list, name) => {
     const seen = new Set();
@@ -59,7 +65,7 @@ export function checkLesson(html) {
     return seen;
   };
   for (const key of ['widgets', 'cards', 'questions']) {
-    if (m[key] !== undefined && !Array.isArray(m[key])) return { manifest: m, errors: [...errors, `"${key}" must be a list.`], warnings };
+    if (m[key] !== undefined && !Array.isArray(m[key])) return { manifest: m, errors: [...errors, `"${key}" must be a list.`], warnings, gaps };
   }
   const widgets = ids(m.widgets ?? [], 'widget');
   ids(m.cards ?? [], 'card');
@@ -93,5 +99,6 @@ export function checkLesson(html) {
   if (/<script[^>]+\ssrc=/i.test(html) || /<link[^>]+href=["']https?:/i.test(html) || /@import\s+url\(\s*["']?https?:/i.test(html)) {
     warnings.push('The page loads files from the network. The app blocks them, so it must work without them.');
   }
-  return { manifest: m, errors, warnings };
+  const glance = checkGlance(m);
+  return { manifest: m, errors, warnings: [...warnings, ...glance.long], gaps: [...gaps, ...glance.missing] };
 }

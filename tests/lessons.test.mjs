@@ -11,14 +11,16 @@ import config from '../apps/lessons/app.config.js';
 import { createIndex } from '../apps/lessons/lib/search.js';
 import { frameDoc, widgetFile } from '../apps/lessons/lib/frame.js';
 import { lessonDate, readDate, byNewest, byOldest } from '../apps/lessons/lib/dates.js';
+import { glanceOf, subjectOf, PICTURES } from '../apps/lessons/lib/glance.js';
 
 const example = readFileSync(new URL('../apps/lessons/example.lesson.html', import.meta.url), 'utf8');
 const manifest = readManifest(example);
 
 test('the example lesson follows its own format', () => {
-  const { errors, warnings } = checkLesson(example);
+  const { errors, warnings, gaps } = checkLesson(example);
   assert.deepEqual(errors, []);
   assert.deepEqual(warnings, []);
+  assert.deepEqual(gaps, []);
 });
 
 test('a broken lesson is refused with reasons', () => {
@@ -132,7 +134,7 @@ test('lessons sort by when they were made, and say so when the date is missing',
   assert.equal(lessonDate(undefined, arrived).at, arrived);
   assert.equal(readDate('2026-02-30'), null);
   assert.equal(readDate('last Tuesday'), null);
-  assert.match(checkLesson(replaceManifest(example, { ...manifest, created: undefined })).warnings.join(), /"created" is missing/);
+  assert.match(checkLesson(replaceManifest(example, { ...manifest, created: undefined })).gaps.join(), /"created" is missing/);
 });
 
 test('a lesson added later is stamped with when it arrived', async () => {
@@ -152,4 +154,37 @@ test('a lesson added later is stamped with when it arrived', async () => {
   const { entries } = await cached(store);
   assert.equal(entries['lessons/lessons/a.lesson.html'].seen, undefined);
   assert.ok(entries['lessons/lessons/b.lesson.html'].seen > 0);
+});
+
+test('a lesson without its subject or front page is shown, but not finished', () => {
+  const bare = replaceManifest(example, { ...manifest, subject: undefined, glance: undefined });
+  const { errors, gaps } = checkLesson(bare);
+  assert.deepEqual(errors, []);
+  assert.match(gaps.join(), /"subject" is missing/);
+  assert.match(gaps.join(), /"glance" is missing/);
+  const seen = glanceOf(readManifest(bare));
+  assert.equal(seen.idea, manifest.summary);
+  assert.deepEqual(seen.loose, ['forgetting-curve']);
+  assert.equal(subjectOf(readManifest(bare)), manifest.course);
+});
+
+test('every widget needs a part, and a picture must be drawable', () => {
+  const glance = { ...manifest.glance, parts: [{ title: 'One', gist: 'g', widgets: ['nope'] }], picture: { type: 'loop', steps: ['a'] } };
+  const gaps = checkLesson(replaceManifest(example, { ...manifest, glance })).gaps.join(' ');
+  assert.match(gaps, /unknown widget "nope"/);
+  assert.match(gaps, /"forgetting-curve" is not in any part/);
+  assert.match(gaps, /cannot be drawn/);
+});
+
+test('odd input in the front page never breaks a lesson', () => {
+  for (const type of [...PICTURES, 'other']) {
+    const seen = glanceOf({ glance: { topics: 'x', stats: [null, 3], parts: [null, { title: 1 }], examples: {}, picture: { type, rows: [null], nodes: 'no', steps: 7, head: null } }, widgets: null });
+    assert.equal(seen.picture, null, type);
+    assert.equal(seen.parts.length, 1);
+  }
+});
+
+test('the format notes name every picture type the app can draw', () => {
+  const notes = readFileSync(new URL('../apps/lessons/LESSON-FORMAT.md', import.meta.url), 'utf8');
+  for (const type of PICTURES) assert.ok(notes.includes(`| \`${type}\` |`), type);
 });

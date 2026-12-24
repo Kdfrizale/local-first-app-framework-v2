@@ -6,10 +6,12 @@ import { checkLesson } from '../apps/lessons/lib/lesson-format.js';
 let failed = !process.argv[2];
 if (failed) console.log('Usage: node scripts/validate-lesson.mjs <file.lesson.html> …');
 for (const file of process.argv.slice(2)) {
-  const { manifest, errors, warnings } = checkLesson(readFileSync(file, 'utf8'));
-  failed ||= errors.length > 0;
-  console.log(`${errors.length ? 'FAIL' : 'ok  '} ${file}${manifest ? `: ${manifest.widgets?.length ?? 0} widgets, ${manifest.cards?.length ?? 0} cards, ${manifest.questions?.length ?? 0} questions` : ''}`);
+  const { manifest, errors, warnings, gaps } = checkLesson(readFileSync(file, 'utf8'));
+  const bad = errors.length + gaps.length > 0;
+  failed ||= bad;
+  console.log(`${bad ? 'FAIL' : 'ok  '} ${file}${manifest ? `: ${manifest.widgets?.length ?? 0} widgets, ${manifest.cards?.length ?? 0} cards, ${manifest.questions?.length ?? 0} questions` : ''}`);
   for (const e of errors) console.log(`     error: ${e}`);
+  for (const g of gaps) console.log(`     missing: ${g}`);
   for (const w of warnings) console.log(`     warning: ${w}`);
 }
 process.exit(failed ? 1 : 0);
