@@ -140,7 +140,7 @@ addEventListener('message', (event) => {
   const height = event.data?.lessonHeight;
   if (!Number.isFinite(height)) return;
   for (const frame of document.querySelectorAll('iframe.auto')) {
-    if (frame.contentWindow === event.source) frame.style.height = `${Math.min(height, 6000)}px`;
+    if (frame.contentWindow === event.source) frame.style.height = `${Math.min(height, 6000) + 2}px`; // its own border
   }
 });
 
