@@ -10,6 +10,7 @@ How sync works: [DESIGN.md](DESIGN.md).
 | Example app | What it shows |
 | --- | --- |
 | `apps/bookshelf` | ISBN barcode scanning, covers and genres, tags and search, bulk edits, CSV import, offline catch-up, text notes, title conflicts |
+| `apps/flip7` | score keeper for the card game Flip 7: tap the cards or type a total, round history, saved players |
 | `apps/garden` | weather and frost dates from Open-Meteo, planting calendar, soil water estimate, bed layout, photos, a daily phone reminder through GitHub Actions |
 | `apps/goals` | lead and lag measures, hand-drawn SVG charts with pace lines and a shared cursor, tallies that add up across devices |
 | `apps/habits` | counters that add up across devices, reordering by position |
