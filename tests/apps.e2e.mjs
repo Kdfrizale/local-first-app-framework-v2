@@ -77,6 +77,68 @@ await step('scanning with the camera (bundled reader, as on iPhone) adds the boo
   await book(phone, 'Clean Code').locator('img').waitFor();
 });
 
+await step('the camera that can focus is chosen, zoomed a little, and can be refocused or switched', async () => {
+  // Two back cameras: the browser hands out the one that cannot focus first.
+  const d = await reader('lenses', fakeGitHub(), (context) => context.addInitScript(() => {
+    localStorage.length; // same origin as the app
+    window.applied = [];
+    window.opened = [];
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    const lenses = { wide: ['manual'], main: ['continuous', 'single-shot'] };
+    navigator.mediaDevices.enumerateDevices = async () => [
+      { kind: 'videoinput', deviceId: 'wide', label: 'camera2 2, facing back' },
+      { kind: 'videoinput', deviceId: 'main', label: 'camera2 0, facing back' },
+      { kind: 'videoinput', deviceId: 'selfie', label: 'camera2 1, facing front' },
+    ];
+    navigator.mediaDevices.getUserMedia = async ({ video }) => {
+      const id = video.deviceId?.exact ?? 'wide';
+      window.opened.push(id);
+      const media = await real({ video: true });
+      const track = media.getVideoTracks()[0];
+      track.getCapabilities = () => ({ focusMode: lenses[id], zoom: { min: 1, max: 8 }, torch: true });
+      track.getSettings = () => ({ deviceId: id });
+      track.applyConstraints = async (c) => void window.applied.push({ id, ...Object.assign({}, ...c.advanced) });
+      return media;
+    };
+    window.BarcodeDetector = class {
+      static async getSupportedFormats() { return ['ean_13']; }
+      async detect() { return []; }
+    };
+  }));
+  const last = () => d.page.evaluate(() => window.applied.at(-1));
+  await openScanner(d);
+  await d.page.locator('.camera-tools').waitFor();
+  assert.deepEqual(await d.page.evaluate(() => window.opened), ['wide', 'main']);
+  assert.deepEqual(await last(), { id: 'main', focusMode: 'continuous', zoom: 2, torch: false });
+  await d.page.getByRole('button', { name: 'Zoom out' }).click();
+  await d.page.getByRole('button', { name: 'Zoom in' }).waitFor();
+  assert.equal((await last()).zoom, 1);
+  await d.page.getByRole('button', { name: 'Light' }).click();
+  assert.equal((await last()).torch, true);
+  await d.page.click('.scanner .viewport');
+  await until(async () => (await d.page.evaluate(() => window.applied.some((a) => a.focusMode === 'single-shot'))) && (await last()).focusMode === 'continuous', 'refocused');
+  await d.page.locator('.advice', { hasText: 'tap the picture to focus' }).waitFor({ timeout: 8000 });
+  await d.page.getByRole('button', { name: 'Switch camera' }).click();
+  await until(async () => (await d.page.evaluate(() => window.opened.at(-1))) === 'wide', 'switched');
+  await closeScanner(d);
+  await openScanner(d);
+  await d.page.locator('.camera-tools').waitFor();
+  assert.equal(await d.page.evaluate(() => window.opened.at(-1)), 'wide', 'your choice is remembered');
+  assert.equal(await d.page.locator('.camera-tools button', { hasText: 'Zoom in' }).count(), 1, 'and so is the zoom');
+  await d.context.close();
+});
+
+await step('a lookup that fails says so and is tried again within seconds', async () => {
+  const d = await reader('flaky-library', fakeGitHub());
+  let fail = 1;
+  await d.context.route('https://openlibrary.org/**', (route) => (fail-- > 0 ? route.abort('failed') : route.fallback()));
+  await openScanner(d);
+  await typeIsbn(d, CAMERA);
+  await d.page.locator('.scanned li', { hasText: 'Open Library did not answer' }).waitFor({ timeout: 3000 });
+  await d.page.locator('.scanned li .title', { hasText: 'Clean Code' }).waitFor({ timeout: 8000 });
+  await d.context.close();
+});
+
 await step('the camera is released when the scanner closes', async () => {
   // Closing is an event, so give it a moment.
   await until(() => phone.page.evaluate(() => document.querySelector('.scanner video').srcObject === null), 'camera released', 3000);
@@ -476,10 +538,11 @@ LIBRARY[DUNE_HARDBACK] = { title: 'Dune', authors: [{ name: 'Frank Herbert' }], 
 LIBRARY[EMMA] = { title: 'Emma', authors: [{ name: 'Jane Austen' }] };
 
 const titles = async (d) => (await books(d)).join(' | ');
-const importCsv = async (d, rows, { own = false } = {}) => {
+const importCsv = async (d, rows, { own = false, wish = false } = {}) => {
   await d.page.setInputFiles('#import-file', { name: 'goodreads_library_export.csv', mimeType: 'text/csv', buffer: Buffer.from(csv(rows)) });
   await d.page.locator('#importer[open]').waitFor();
   if (own) await d.page.check('#import-own');
+  await d.page.setChecked('#import-wish', wish);
   await d.page.click('#import-go');
   await until(async () => (await d.page.locator('#importer[open]').count()) === 0, 'import done');
 };
@@ -504,7 +567,7 @@ await step('import: a Goodreads export brings in status, stars, shelves, dates a
   assert.equal(await shelf.page.inputValue('#edit-notes'), 'Sand, "spice"\nand worms.');
   assert.deepEqual(await shelf.page.locator('#edit-tags button').allTextContents(), ['#favourites ✕', '#sci-fi ✕']);
   assert.match(await shelf.page.textContent('#edit-meta'), /Read .*2024/);
-  assert.equal(await shelf.page.getAttribute('#edit-owned button', 'aria-pressed'), 'false');
+  assert.equal(await shelf.page.locator('#edit-owned button', { hasText: 'Not owned' }).getAttribute('aria-pressed'), 'true');
   await shelf.page.click('#edit-close');
   assert.match(await book(shelf, 'Abandoned').textContent(), /#did-not-finish/);
   assert.match(await book(shelf, 'Clean Code').textContent(), /★★★★ · Read$/, 'yours, and now marked read');
@@ -572,7 +635,7 @@ await step('do I own it: owned, listed, another edition, not at all; nothing is 
   await typeIsbn(shelf, isbn13(515151));
   assert.equal(await answer(), 'Not on your shelf');
   assert.match(await shelf.page.textContent('.verdict'), /only this exact edition/);
-  await shelf.page.click('.verdict button');
+  await shelf.page.getByRole('button', { name: 'Add to my shelf' }).click();
   await shelf.page.locator('.verdict button', { hasText: 'Done' }).waitFor();
   await shelf.setOffline(false);
   await closeScanner(shelf);
@@ -581,6 +644,78 @@ await step('do I own it: owned, listed, another edition, not at all; nothing is 
   assert.equal(await shelf.page.locator('.scanner h2').textContent(), 'Add books');
   assert.ok(await shelf.page.locator('.verdict').isHidden());
   await closeScanner(shelf);
+});
+
+await step('wish list: wanted books stay off the shelf, and a scan or a tap moves them over', async () => {
+  const d = await reader('wish', fakeGitHub());
+  const tab = (name) => d.page.textContent(`#view-${name} b`);
+  const WANTED = isbn13(700001);
+  LIBRARY[WANTED] = { title: 'Kindred', authors: [{ name: 'Octavia Butler' }] };
+  // Scanning from the wish list adds there, with a camera-free hardware scanner too.
+  await d.page.click('#view-wish');
+  assert.equal(await d.page.textContent('#scan'), 'Scan a wish');
+  await d.page.keyboard.type(WANTED, { delay: 4 });
+  await d.page.keyboard.press('Enter');
+  await scanStatus(d).filter({ hasText: /Wished for/ }).waitFor();
+  assert.equal(await d.page.locator('.scanner h2').textContent(), 'Add to wish list');
+  await closeScanner(d);
+  await until(async () => (await titles(d)) === 'Kindred', 'on the wish list');
+  assert.deepEqual([await tab('shelf'), await tab('wish')], ['0', '1']);
+  assert.ok(await d.page.locator('.stats').isHidden(), 'read counts are about your shelf');
+  await book(d, 'Kindred').click();
+  await d.page.fill('#add-tag input', 'birthday');
+  await d.page.click('#add-tag button');
+  await d.page.fill('#edit-notes', 'Sam recommended it');
+  await d.page.click('#edit-close');
+
+  // In a shop.
+  await d.page.click('#view-shelf');
+  await d.page.click('#check');
+  await typeIsbn(d, WANTED);
+  assert.equal(await d.page.locator('.verdict .answer').textContent(), 'On your wish list');
+  await typeIsbn(d, EMMA); // never seen: offered both ways
+  await d.page.getByRole('button', { name: 'Add to wish list' }).click();
+  await d.page.locator('.verdict button', { hasText: 'on your wish list' }).waitFor();
+  await closeScanner(d);
+  await until(async () => (await tab('wish')) === '2', 'two wishes');
+
+  // Bought one: an ordinary scan moves it over, keeping tags and notes.
+  await openScanner(d);
+  await typeIsbn(d, WANTED);
+  await scanStatus(d).filter({ hasText: 'Moved from your wish list: Kindred' }).waitFor();
+  await closeScanner(d);
+  await until(async () => (await tab('shelf')) === '1' && (await tab('wish')) === '1', 'moved');
+  await book(d, 'Kindred').click();
+  assert.equal(await d.page.inputValue('#edit-notes'), 'Sam recommended it');
+  assert.match(await d.page.textContent('#edit-tags'), /#birthday/);
+  await d.page.click('#edit-close');
+
+  // The other with a tap, and back again with Undo.
+  await d.page.click('#view-wish');
+  await d.page.getByRole('button', { name: 'I got Emma' }).click();
+  await until(async () => (await tab('shelf')) === '2', 'got it');
+  await undo(d);
+  await until(async () => (await tab('wish')) === '1' && (await tab('shelf')) === '1', 'undone');
+
+  // Bought as a different edition from the one wished for.
+  await d.page.click('#view-shelf');
+  const HARDBACK = isbn13(700002);
+  LIBRARY[HARDBACK] = { title: 'Emma', authors: [{ name: 'Jane Austen' }] };
+  await openScanner(d);
+  await typeIsbn(d, HARDBACK);
+  await closeScanner(d);
+  await until(async () => (await tab('wish')) === '0' && (await tab('shelf')) === '2', 'the wish is met, once');
+  await d.context.close();
+});
+
+await step('import: unowned want-to-read books can go to the wish list', async () => {
+  const d = await reader('wish-import', fakeGitHub());
+  await importCsv(d, EXPORT, { wish: true });
+  await until(async () => (await d.page.textContent('#view-wish b')) === '1', 'one wish');
+  assert.equal(await stat(d, 'all'), '4', 'did-not-finish is not a wish');
+  await d.page.click('#view-wish');
+  assert.equal(await titles(d), 'The Left Hand of Darkness');
+  await d.context.close();
 });
 
 await step('bulk select: mark, tag, own and remove many at once, each with undo', async () => {
@@ -607,7 +742,7 @@ await step('bulk select: mark, tag, own and remove many at once, each with undo'
   await shelf.page.locator('#bulk-untag button', { hasText: 'Book Club' }).click();
   await until(async () => (await shelf.page.locator('#by-tags button', { hasText: 'Book Club' }).count()) === 0, 'tag gone');
 
-  await shelf.page.click('[data-owned=yes]');
+  await shelf.page.click('[data-holding=own]');
   await until(async () => !/Not owned/.test(await book(shelf, 'Left Hand').textContent()), 'owned');
 
   // Searching narrows the selection to what is listed, so nothing hidden changes.

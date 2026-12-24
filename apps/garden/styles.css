@@ -1,0 +1,164 @@
+:root {
+  --bg: #f5f2e8; --card: #fffdf7; --text: #20271e; --muted: #667060; --line: #e2ddcd;
+  --accent: #2f6b3a; --accent-text: #ffffff; --leaf: #e4efdc; --soil: #8a6240; --water: #2b7bbb; --water-soft: #dcecf7;
+  --frost: #dbe8ff; --heat: #ffe6cf; --indoor: #9a7fd1; --spring: #4f9d46; --fall: #d98a1f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111610; --card: #1a211a; --text: #e8ece2; --muted: #9aa592; --line: #2b362a;
+    --accent: #8fd08f; --accent-text: #0c1a0d; --leaf: #1f3020; --soil: #c59a74; --water: #6db8ee; --water-soft: #16303f;
+    --frost: #1c2946; --heat: #3d2a17; --indoor: #b9a2ee; --spring: #7fca74; --fall: #f0ab4a;
+  }
+}
+body { padding-bottom: calc(4.4rem + env(safe-area-inset-bottom)); }
+h1 { font-size: 1.6rem; white-space: nowrap; }
+.top { gap: 0.5rem; }
+.top > div:first-child { min-width: 0; }
+.top .pill { padding: 0.35rem 0.7rem; gap: 0.4rem; font-size: 0.78rem; }
+/* When all is well the dot says it; anything else is spelled out. */
+.top .pill[data-tone='ok'] { min-width: 44px; justify-content: center; }
+.top .pill[data-tone='ok'] span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+h3 { margin: 0; font-size: 1rem; }
+p { margin: 0; }
+.top-actions { display: flex; align-items: center; gap: 0.25rem; }
+.icon { min-width: 44px; padding: 0.25rem; font-size: 1.2rem; }
+#view { display: grid; gap: 0.75rem; align-content: start; grid-template-columns: minmax(0, 1fr); }
+
+.tabs {
+  position: fixed; inset: auto 0 0 0; max-width: 40rem; margin: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 2;
+}
+.tabs a { display: grid; justify-items: center; gap: 2px; padding: 0.45rem 0 0.55rem; color: var(--muted); font-size: 0.72rem; text-decoration: none; }
+.tabs a span { font-size: 1.25rem; line-height: 1.2; padding: 0 0.9rem; border-radius: 99px; }
+.tabs a[aria-current] { color: var(--accent); font-weight: 700; }
+.tabs a[aria-current] span { background: var(--leaf); }
+.fab { position: fixed; right: max(1rem, calc(50% - 19rem)); bottom: calc(5rem + env(safe-area-inset-bottom)); border-radius: 99px; box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); min-height: 52px; padding: 0.5rem 1.25rem; z-index: 2; }
+.toast { bottom: calc(9rem + env(safe-area-inset-bottom)); }
+body:has(#fab:not([hidden])) #view { padding-bottom: 4.5rem; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 0.9rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.section { display: flex; justify-content: space-between; align-items: baseline; margin-top: 0.4rem; }
+.section h2 { font-size: 1.05rem; }
+.row { display: flex; align-items: center; gap: 0.6rem; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.wrap { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.big { font-size: clamp(2rem, 10vw, 2.6rem); font-weight: 650; letter-spacing: -0.03em; line-height: 1; }
+.emoji { font-size: 1.6rem; width: 2.2rem; flex: none; text-align: center; line-height: 1.2; }
+.grow { flex: 1; min-width: 0; }
+.small { font-size: 0.85rem; }
+.warn-text { color: var(--fall); }
+
+/* weather */
+.weather > .spread { flex-wrap: nowrap; }
+.weather > .spread .row { min-width: 0; }
+.weather { background: linear-gradient(160deg, var(--water-soft), var(--card) 70%); }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; text-align: center; }
+.week div { display: grid; gap: 2px; padding: 0.35rem 0; border-radius: 10px; font-size: 0.76rem; }
+.week div.frosty { background: var(--frost); }
+.week div.hot { background: var(--heat); }
+.week .rainamt { color: var(--water); min-height: 1.2em; font-size: 0.64rem; white-space: nowrap; }
+
+/* to-do list */
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.todo li { display: flex; align-items: center; gap: 0.6rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0.55rem 0.55rem 0.55rem 0.7rem; }
+.todo li.frost { background: var(--frost); }
+.todo li.heat { background: var(--heat); }
+.todo li.water { border-left: 4px solid var(--water); }
+.todo .body { padding: 0; min-height: 44px; }
+.todo .title { font-weight: 600; }
+.todo .note { white-space: normal; }
+.todo button.act { flex: none; background: var(--leaf); border-color: transparent; font-weight: 600; min-width: 4.5rem; padding: 0.5rem 0.7rem; }
+.todo li.water button.act { background: var(--water-soft); }
+.late { color: var(--bad); font-size: 0.8rem; font-weight: 600; }
+
+.chips { display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.2rem; scrollbar-width: none; }
+.chips button { flex: none; border-radius: 99px; min-height: 40px; font-size: 0.9rem; }
+.chips button[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.tag { display: inline-block; border-radius: 99px; padding: 0.1rem 0.6rem; font-size: 0.78rem; background: var(--leaf); white-space: nowrap; }
+.tag.seedling { background: color-mix(in srgb, var(--indoor) 22%, transparent); }
+.tag.planned { background: color-mix(in srgb, var(--soil) 20%, transparent); }
+.tag.ended { background: var(--line); }
+
+/* gauges and beds */
+.gauge { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.gauge i { display: block; height: 100%; background: var(--water); }
+.gauge.dry i { background: var(--fall); }
+button.bed { display: grid; gap: 0.5rem; text-align: left; padding: 0.9rem; border-radius: 18px; }
+.crop-icons { display: flex; flex-wrap: wrap; gap: 0.25rem; min-height: 1.9rem; }
+.plot-wrap { overflow: auto; max-height: 55dvh; padding: 2px; }
+.plot { display: grid; gap: 3px; width: max-content; min-width: 100%; justify-content: center; background: color-mix(in srgb, var(--soil) 30%, transparent); padding: 6px; border-radius: 14px; border: 3px solid var(--soil); }
+.plot button { width: 46px; min-height: 46px; height: 46px; padding: 0; border-radius: 8px; border: 0; background: color-mix(in srgb, var(--soil) 26%, var(--card)); position: relative; font-size: 1.3rem; }
+.plot button small { position: absolute; right: 3px; bottom: 0; font-size: 0.62rem; color: var(--text); }
+.palette { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.palette button { border-radius: 99px; }
+.palette button[aria-pressed='true'] { border: 2px solid var(--accent); background: var(--leaf); }
+
+/* when to plant */
+.legend { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.8rem; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 8px; border-radius: 3px; margin-right: 4px; }
+.k-indoor { background: var(--indoor); }
+.k-spring { background: var(--spring); }
+.k-fall { background: var(--fall); }
+.k-frost { background: var(--frost); }
+.timeline { display: grid; }
+.tl-row { display: grid; grid-template-columns: 7.6rem 1fr; align-items: center; gap: 0.4rem; min-height: 46px; padding: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; text-align: left; content-visibility: auto; contain-intrinsic-size: auto 46px; }
+.tl-name { font-size: 0.82rem; line-height: 1.2; }
+.tl-track { position: relative; height: 26px; }
+.tl-track i { position: absolute; height: 8px; border-radius: 4px; min-width: 4px; }
+.tl-track i.k-indoor { top: 2px; }
+.tl-track i.k-spring, .tl-track i.k-fall { top: 14px; }
+.tl-track b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); opacity: 0.55; }
+.tl-track u { position: absolute; top: 0; bottom: 0; background: var(--frost); opacity: 0.6; }
+.tl-months { display: grid; grid-template-columns: 7.6rem 1fr; gap: 0.4rem; font-size: 0.7rem; color: var(--muted); position: sticky; top: 0; background: var(--card); z-index: 1; }
+.tl-months div:last-child { display: grid; grid-template-columns: repeat(12, 1fr); text-align: center; }
+
+/* journal and harvest */
+.photo { width: 100%; max-height: 18rem; object-fit: cover; border-radius: 12px; }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.total { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 0.5rem; align-items: center; }
+.total .gauge i { background: var(--spring); }
+
+/* sheets */
+.sheet header h2 { flex: 1; text-align: center; font-size: 1.1rem; }
+#sheet-body { display: grid; gap: 0.85rem; grid-template-columns: minmax(0, 1fr); }
+.sheet form { grid-template-columns: minmax(0, 1fr); }
+select { font: inherit; color: inherit; width: 100%; min-height: 44px; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; align-items: end; }
+input { min-width: 0; }
+.check-row { display: flex !important; align-items: center; gap: 0.6rem; min-height: 44px; }
+.check-row input { width: 22px; height: 22px; min-height: 0; accent-color: var(--accent); flex: none; }
+.seg { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.seg button { flex: 1 1 auto; font-size: 0.9rem; }
+.seg button[aria-pressed='true'] { border: 2px solid var(--accent); background: var(--leaf); font-weight: 600; }
+.pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.pick button { width: 100%; display: flex; align-items: center; gap: 0.6rem; text-align: left; }
+.steps-line { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; text-align: center; font-size: 0.72rem; color: var(--muted); }
+.steps-line div { border-top: 5px solid var(--line); padding-top: 4px; }
+.steps-line div.on { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.8rem; margin: 0; font-size: 0.92rem; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+details { font-size: 0.92rem; }
+summary { min-height: 44px; display: flex; align-items: center; gap: 0.4rem; cursor: pointer; font-weight: 600; }
+summary::after { content: '›'; color: var(--muted); font-size: 1.2rem; }
+details[open] > summary::after { transform: rotate(90deg); }
+a.button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0.5rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: inherit; text-decoration: none; }
+a.button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+textarea.code { font: 0.75rem/1.4 ui-monospace, monospace; }
+svg.water { width: 100%; height: auto; display: block; }
+svg.water text { fill: var(--muted); font-size: 10px; }
+
+/* the plant drawings (art.js) */
+.art { width: 1.75rem; height: 1.75rem; flex: none; vertical-align: middle; }
+.emoji .art { width: 2.1rem; height: 2.1rem; }
+.hero .art { width: 4rem; height: 4rem; }
+.plot .art { width: 30px; height: 30px; }
+.tl-name { display: flex; align-items: center; gap: 0.3rem; }
+.tl-name .art { width: 1.45rem; height: 1.45rem; }
+.chips button, .palette button { display: inline-flex; align-items: center; gap: 0.35rem; }
+.chips.wrapped { flex-wrap: wrap; overflow: visible; }
+.reading { display: grid; gap: 3px; }
+.todo .tag { align-self: flex-start; }
+.tag.old { background: color-mix(in srgb, var(--fall) 30%, transparent); }
+.tag.soon { background: color-mix(in srgb, var(--fall) 16%, transparent); }
+.tag.unknown { background: var(--line); }

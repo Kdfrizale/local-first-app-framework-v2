@@ -10,6 +10,8 @@ How sync works: [DESIGN.md](DESIGN.md).
 | Example app | What it shows |
 | --- | --- |
 | `apps/bookshelf` | ISBN barcode scanning, covers and genres, tags and search, bulk edits, CSV import, offline catch-up, text notes, title conflicts |
+| `apps/garden` | weather and frost dates from Open-Meteo, planting calendar, soil water estimate, bed layout, photos, a daily phone reminder through GitHub Actions |
+| `apps/goals` | lead and lag measures, hand-drawn SVG charts with pace lines and a shared cursor, tallies that add up across devices |
 | `apps/habits` | counters that add up across devices, reordering by position |
 | `apps/lists` | the smallest app: a checklist |
 
@@ -85,6 +87,28 @@ in behind, several per request, without overwriting anything you typed.
 Add tags to any book, search them with `#tag`, and combine tag and genre filters.
 The tiles at the top count total, read and unread books.
 
+**If the camera looks blurry:** hold the phone a hand's length away and tap the
+picture to refocus. **Switch camera** tries the next lens (remembered on that
+phone), and **Use a photo** goes through your normal camera app. If Open Library
+is slow or does not answer, the book stays on the shelf, the app says so and
+tries again.
+
+## Wish list
+
+The bookshelf keeps books you want apart from the ones you have: **Shelf** and
+**Wish list**. Add to it by scanning from the wish list view, by hand, or from
+**Do I own it?** in a shop. When you get one, tap **I got it** or just scan it from
+the shelf view; its tags and notes come along.
+
+It is one small framework piece, `lib/holding.js`, so any app can have it. It
+stores two plain fields (`owned`, `wished`) and each app names the three states:
+
+    const holding = createHolding(store, 'gear', { own: 'Have', want: 'Shopping list', none: 'Gave away' });
+    holding.of(item)                  // 'own' | 'want' | 'none'
+    holding.values('want')            // fields for insert or update
+    await holding.move(items, 'own')  // one write; returns { count, undo }
+    holding.picker(box, item)         // three chips for an editor
+
 ## Sorting, many at once, Goodreads, and "do I own it?"
 
 * **Sort** by newest, title or author.
@@ -96,6 +120,53 @@ The tiles at the top count total, read and unread books.
   on one device and let it sync.
 * **Do I own it?** scans without adding. It answers from the device, and online
   also looks for another edition by title and author.
+
+## Goals: lead and lag measures
+
+A goal has **lag measures** (the result: from X to Y by the deadline, up or down)
+and **lead measures** (what you do to get there: at least or at most N a day,
+week or month, tapped or typed). Every measure is logged by day and charted.
+
+* The dotted line is the straight path to the deadline; the chip says how far
+  ahead or behind it you are.
+* Lead charts draw one bar a period. When there are more days than the screen has
+  room for, a daily measure shows each week's average against the same target.
+* Touch or hover any chart and all of them read out that date. Ranges: 1 month,
+  3 months, 1 year, all (to the deadline) or your own.
+* Two devices: tallies add up; if both typed a different number for one day, both
+  are kept until you pick.
+
+## Garden
+
+Set the place once (device location or a town), add beds and pots, then plan
+plants. **Today** lists what to do: sow, harden off, transplant, water, cover
+from frost, pick, and your own repeating jobs. **Calendar** shows about 60
+crops against your own frost dates.
+
+* Frost dates are looked up for you from 20 years of daily lows near the garden.
+  Nothing to type; **Change** is there if your yard differs, and can be undone.
+* Watering is an estimate (FAO-56 soil water balance) from evaporation, rain, the
+  soil, the plants and what you logged.
+* New sowings and transplants get their own reading for the top of the soil,
+  beside the root zone, so the advice matches what you see.
+* Crops sown in rounds (lettuce, beans, radishes) get a nudge for the next one.
+* **Seeds** is your seed box: which packets to sow now and which are getting old.
+* Every plant has its own drawing (`art.js`).
+* Without a connection everything works, using the last weather seen.
+* Planting windows are from Virginia Cooperative Extension, moved to your frost
+  dates. Herbs and a few crops are rules of thumb and the app says so.
+
+### Reminders on a closed phone
+
+A web app cannot reliably wake itself, so the app offers two things in
+**⚙️ → Reminders**:
+
+1. **A daily list through GitHub.** It fills in a workflow file for your private
+   data repository; you press "Commit changes". Each morning it reads the synced
+   garden and the forecast and, if something needs doing, opens an issue assigned
+   to you. Install the GitHub app and allow notifications. It uses your free
+   Actions minutes (about one a day).
+2. **Google Calendar** buttons on each planting, or a calendar file of every date.
 
 ## Speed with a big library
 

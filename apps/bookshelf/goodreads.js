@@ -69,6 +69,7 @@ export function readGoodreads(text) {
       pages: Number(at('Number of Pages')) || 0,
       rating: Math.min(5, Math.max(0, Number(at('My Rating')) || 0)),
       status: SHELVES[shelf] ?? 'want',
+      toRead: shelf === 'to-read', // not "did-not-finish" and the like
       tags: [...new Set(custom)],
       added: added ? Date.parse(`${added}T12:00:00Z`) : 0,
       finished: day(at('Date Read')),
@@ -83,7 +84,7 @@ export function readGoodreads(text) {
  * they say: only blanks are filled and tags added. Books you removed stay removed.
  * `find(id)` gives a book, `removed(id)` says whether one was deleted.
  */
-export function planImport(entries, { books, works, find, removed, ownAll, knownTags = [], now = Date.now() }) {
+export function planImport(entries, { books, works, find, removed, ownAll, wishUnowned, knownTags = [], now = Date.now() }) {
   const changes = new Map();
   const tags = [...knownTags];
   const result = { added: 0, updated: 0, skipped: 0 };
@@ -107,6 +108,8 @@ export function planImport(entries, { books, works, find, removed, ownAll, known
       return tag;
     });
     const owned = ownAll || entry.copies > 0;
+    // Want to read, and not yours yet: that is a wish.
+    const wish = !owned && wishUnowned && entry.toRead;
     const values = {};
     const blank = (field, value) => value && !book?.[field] && (values[field] = value);
     for (const field of ['title', 'author', 'year', 'pages', 'rating', 'finished', 'notes']) blank(field, entry[field]);
@@ -114,11 +117,14 @@ export function planImport(entries, { books, works, find, removed, ownAll, known
       Object.assign(values, {
         isbn: entry.isbn ?? '', status: entry.status, added: entry.added || now, owned, source: 'goodreads',
         pending: !!entry.isbn, // covers and genres are looked up afterwards
+        ...(wish ? { wished: true } : {}),
       });
     } else {
       // "Want to read" is what a book says before you have said anything.
       if (book.status === 'want' && entry.status !== 'want') values.status = entry.status;
       if (owned && book.owned === false) values.owned = true;
+      // Only where nothing was ever said about wanting it.
+      if (wish && book.owned === false && book.wished === undefined && book.status === 'want') values.wished = true;
     }
     const fresh = spelled.filter((t) => !book?.tags?.includes(t));
     if (book && !Object.keys(values).length && !fresh.length) continue;

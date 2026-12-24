@@ -26,6 +26,10 @@
   </header>
 
   <main>
+    <div class="views">
+      <button type="button" id="view-shelf">Shelf <b>0</b></button>
+      <button type="button" id="view-wish">Wish list <b>0</b></button>
+    </div>
     <div class="stats">
       <button type="button" id="stat-all"><b>0</b> Total</button>
       <button type="button" id="stat-read"><b>0</b> Read</button>
@@ -62,8 +66,9 @@
       <button type="button" data-status="reading">Reading</button>
       <button type="button" data-status="want">Want to read</button>
       <button type="button" id="bulk-tags">Tags</button>
-      <button type="button" data-owned="yes">I own</button>
-      <button type="button" data-owned="no">Don’t own</button>
+      <button type="button" data-holding="own">I own</button>
+      <button type="button" data-holding="want">Wish list</button>
+      <button type="button" data-holding="none">Don’t own</button>
       <button type="button" id="bulk-remove" class="danger">Remove</button>
     </div>
   </div>
@@ -86,6 +91,7 @@
     <header><h2>Import from Goodreads</h2><button type="button" class="quiet" id="import-close">Cancel</button></header>
     <p id="import-summary"></p>
     <label class="tick"><input type="checkbox" id="import-own" class="check"> I own all of these books</label>
+    <label class="tick"><input type="checkbox" id="import-wish" class="check"> Put “Want to read” books I don’t own on my wish list</label>
     <p class="muted">Goodreads does not say which books you own. Leave this off and they come in as not owned; scanning one marks it as yours.</p>
     <button type="button" id="import-go" class="primary">Import</button>
   </dialog>
@@ -97,9 +103,11 @@
     <div id="conflict" class="conflict" hidden></div>
     <label>Author <input id="edit-author" autocomplete="off"></label>
     <div id="edit-status" class="chips"></div>
-    <div id="edit-owned" class="chips"></div>
+    <div id="edit-owned" class="chips" aria-label="Do you have it?"></div>
     <div id="edit-rating" class="stars"></div>
+    <p id="genres-label" class="muted">Genres, added from Open Library</p>
     <div id="edit-genres" class="chips" aria-label="Genres"></div>
+    <p class="muted">Your tags</p>
     <div id="edit-tags" class="chips" aria-label="Tags"></div>
     <form id="add-tag" class="isbn-form"><input name="tag" placeholder="Add a tag, like lent out" aria-label="New tag" autocomplete="off" enterkeyhint="done"><button type="submit">Add</button></form>
     <div id="tag-ideas" class="chips"></div>

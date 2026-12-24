@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+  <title>Goals</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./base.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="title-bar">
+      <button type="button" id="back" class="quiet back" aria-label="All goals" hidden>‹</button>
+      <h1>Goals</h1>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="edit-goal" class="quiet" hidden>Edit</button>
+      <button type="button" id="sync" class="pill" aria-label="Sync status and settings"></button>
+    </div>
+  </header>
+
+  <main>
+    <div id="home">
+      <ul id="goals"></ul>
+      <p id="empty" class="empty" hidden>No goals yet. Start with one that matters: from where you are, to where you want to be, by when.</p>
+    </div>
+    <div id="goal" hidden></div>
+  </main>
+
+  <div class="composer">
+    <button type="button" id="new-goal" class="primary">New goal</button>
+    <button type="button" id="new-measure" class="primary" hidden>Add a measure</button>
+  </div>
+
+  <dialog id="goal-sheet" class="sheet" aria-labelledby="goal-heading">
+    <header><h2 id="goal-heading">New goal</h2><button type="button" class="quiet" data-close>Cancel</button></header>
+    <form id="goal-form" novalidate>
+      <label>Goal <input name="title" autocomplete="off" placeholder="What will be different?"></label>
+      <div id="goal-conflict" class="conflict" hidden></div>
+      <label>Why it matters <textarea name="why" rows="2" placeholder="Optional"></textarea></label>
+      <div class="pair">
+        <label>Start <input name="start" type="date"></label>
+        <label>Deadline <input name="deadline" type="date"></label>
+      </div>
+      <fieldset id="first-lag">
+        <legend>The result you will measure</legend>
+        <p class="muted">A lag measure: from X to Y by the deadline. You can also add it later.</p>
+        <label>Measure <input name="lagName" autocomplete="off" placeholder="e.g. Body weight, Savings"></label>
+        <div class="triple">
+          <label>From <input name="lagFrom" type="number" step="any"></label>
+          <label>To <input name="lagTo" type="number" step="any"></label>
+          <label>Unit <input name="lagUnit" autocomplete="off" placeholder="lb, $"></label>
+        </div>
+      </fieldset>
+      <p class="error" role="alert"></p>
+      <button type="submit" id="goal-save" class="primary">Create goal</button>
+    </form>
+    <button type="button" id="goal-delete" class="danger">Delete goal</button>
+  </dialog>
+
+  <dialog id="measure-sheet" class="sheet" aria-labelledby="measure-heading">
+    <header><h2 id="measure-heading">Add a measure</h2><button type="button" class="quiet" data-close>Cancel</button></header>
+    <form id="measure-form" novalidate>
+      <fieldset id="kind-pick" class="kinds">
+        <legend>Kind</legend>
+        <label><input type="radio" name="kind" value="lead" checked><span><b>Lead</b>Something you do that moves the goal</span></label>
+        <label><input type="radio" name="kind" value="lag"><span><b>Lag</b>The result, from X to Y</span></label>
+      </fieldset>
+      <label>Name <input name="name" autocomplete="off" placeholder="e.g. Workouts, Deep work hours"></label>
+      <label>Unit <input name="unit" autocomplete="off" placeholder="Optional: min, $, pages"></label>
+      <div id="lag-fields" class="pair">
+        <label>From <input name="from" type="number" step="any"></label>
+        <label>To <input name="to" type="number" step="any"></label>
+      </div>
+      <div id="lead-fields">
+        <div class="triple">
+          <label>Aim <select name="dir"><option value="atLeast">At least</option><option value="atMost">At most</option></select></label>
+          <label>Target <input name="target" type="number" step="any" min="0"></label>
+          <label>Per <select name="period"><option value="day">Day</option><option value="week" selected>Week</option><option value="month">Month</option></select></label>
+        </div>
+        <label>How you log it <select name="how"><option value="count">Tap + each time</option><option value="number">Type the day's number</option></select></label>
+      </div>
+      <p class="error" role="alert"></p>
+      <button type="submit" id="measure-save" class="primary">Add</button>
+    </form>
+    <button type="button" id="measure-delete" class="danger">Delete measure</button>
+  </dialog>
+
+  <dialog id="history-sheet" class="sheet" aria-labelledby="history-heading">
+    <header><h2 id="history-heading">History</h2><button type="button" class="quiet" data-close>Done</button></header>
+    <p id="history-empty" class="empty">Nothing logged yet.</p>
+    <ul id="history-list"></ul>
+    <button type="button" id="history-more">Show more</button>
+  </dialog>
+
+  <!-- After the history sheet, so a day opened from it sits on top. -->
+  <dialog id="log-sheet" class="sheet" aria-labelledby="log-heading">
+    <header><h2 id="log-heading">Log</h2><button type="button" class="quiet" data-close>Cancel</button></header>
+    <form id="log-form" novalidate>
+      <div id="log-conflict" class="conflict" hidden></div>
+      <label for="log-value" id="log-value-label">Value</label>
+      <div class="stepper">
+        <button type="button" id="log-minus" class="round" aria-label="One less">−</button>
+        <input id="log-value" name="value" type="number" step="any">
+        <button type="button" id="log-plus" class="round" aria-label="One more">+</button>
+      </div>
+      <label>Date <input name="date" type="date"></label>
+      <label>Note <input name="note" autocomplete="off" placeholder="Optional"></label>
+      <p class="error" role="alert"></p>
+      <button type="submit" class="primary">Save</button>
+    </form>
+    <button type="button" id="log-delete" class="danger">Delete this entry</button>
+  </dialog>
+</body>
+</html>

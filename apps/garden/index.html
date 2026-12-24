@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.github.com https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f5f2e8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111610" media="(prefers-color-scheme: dark)">
+  <title>Garden</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./base.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1 id="title">Garden</h1>
+      <p id="subtitle" class="muted"></p>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="setup" class="quiet icon" aria-label="Garden settings">⚙️</button>
+      <button type="button" id="sync" class="pill" aria-label="Sync status and settings"></button>
+    </div>
+  </header>
+
+  <main id="view"></main>
+
+  <button type="button" id="fab" class="primary fab" hidden></button>
+
+  <nav class="tabs" aria-label="Sections">
+    <a href="#today"><span aria-hidden="true">☀️</span>Today</a>
+    <a href="#beds"><span aria-hidden="true">🪴</span>Beds</a>
+    <a href="#when"><span aria-hidden="true">🗓️</span>Calendar</a>
+    <a href="#seeds"><span aria-hidden="true">🌰</span>Seeds</a>
+    <a href="#journal"><span aria-hidden="true">📓</span>Journal</a>
+  </nav>
+
+  <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
+    <header>
+      <button type="button" class="quiet" id="sheet-back" hidden>‹ Back</button>
+      <h2 id="sheet-title"></h2>
+      <button type="button" class="quiet" id="sheet-close">Close</button>
+    </header>
+    <div id="sheet-body"></div>
+  </dialog>
+</body>
+</html>

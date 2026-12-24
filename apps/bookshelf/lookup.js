@@ -25,7 +25,7 @@ function details(book) {
  */
 export async function lookupIsbns(isbns, fetcher = fetch) {
   const keys = isbns.map((isbn) => `ISBN:${isbn}`).join(',');
-  const res = await fetcher(`${API}?bibkeys=${keys}&format=json&jscmd=data`, { signal: AbortSignal.timeout(12_000) });
+  const res = await fetcher(`${API}?bibkeys=${keys}&format=json&jscmd=data`, { signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`Open Library answered ${res.status}`);
   const found = await res.json();
   return Object.fromEntries(isbns.map((isbn) => [isbn, details(found[`ISBN:${isbn}`])]));
@@ -41,19 +41,19 @@ export function coverUrl({ coverId, isbn, pending }) {
 }
 
 /**
- * A book you have just scanned may already be on your list from an import, under
- * another edition. If so, what the import knew moves onto your copy.
+ * A book you have just scanned may already be on your list, from an import or your
+ * wish list, under another edition. If so, what you knew moves onto your copy.
  */
 async function adopt(store, ids) {
-  const imported = store.all('books').filter((b) => b.source === 'goodreads' && b.owned === false);
-  if (!imported.length) return;
-  const works = indexWorks(imported);
+  const listed = store.all('books').filter((b) => b.owned === false && (b.source === 'goodreads' || b.wished));
+  if (!listed.length) return;
+  const works = indexWorks(listed);
   const changes = [];
   const used = new Set();
   for (const id of ids) {
     const book = store.get('books', id);
     // Only a copy you have not said anything about yet.
-    if (!book || book.source || book.status !== 'want' || book.rating || book.tags?.length || book.notes) continue;
+    if (!book || book.owned === false || book.source || book.status !== 'want' || book.rating || book.tags?.length || book.notes) continue;
     const old = works.find(book.title, book.author, id);
     if (!old || used.has(old.id)) continue;
     used.add(old.id);
@@ -68,19 +68,29 @@ async function adopt(store, ids) {
  * Fill in books added without details (offline, just scanned, or imported). It
  * runs beside scanning and never holds it up. Waiting books share a request, and
  * requests are spaced out, as Open Library asks of unidentified apps.
+ *
+ * `onStatus({ state, slow })` says what is happening: 'asking', 'waiting' (no
+ * answer, will try again) or 'idle'.
  */
-export function createEnricher(store, { gap = 1100, batch = 20, lookup = lookupIsbns } = {}) {
+export function createEnricher(store, { gap = 1100, batch = 20, lookup = lookupIsbns, onStatus = () => {}, delays = [3000, 10_000, 30_000, 60_000] } = {}) {
   let running = false;
   let retry;
+  let failures = 0;
+  const tell = (state, slow = false) => onStatus({ state, slow });
 
   async function run() {
     if (running || !navigator.onLine) return;
     running = true;
     clearTimeout(retry);
+    let slow;
     try {
       let waiting;
       while ((waiting = store.all('books').filter((b) => b.pending && b.isbn).slice(0, batch)).length) {
+        tell('asking');
+        slow = setTimeout(tell, 4000, 'asking', true);
         const found = await lookup(waiting.map((b) => b.isbn));
+        clearTimeout(slow);
+        failures = 0;
         const changes = waiting.flatMap((book) => {
           const now = store.get('books', book.id);
           if (!now) return [];
@@ -94,8 +104,11 @@ export function createEnricher(store, { gap = 1100, batch = 20, lookup = lookupI
         await adopt(store, waiting.map((b) => b.id));
         await new Promise((r) => setTimeout(r, gap));
       }
+      tell('idle');
     } catch {
-      retry = setTimeout(run, 60_000);
+      clearTimeout(slow);
+      retry = setTimeout(run, delays[Math.min(failures++, delays.length - 1)]);
+      tell('waiting');
     } finally {
       running = false;
     }

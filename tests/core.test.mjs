@@ -10,6 +10,7 @@ import { mergeRecord, latestTs, serializeShard, parseShard, shardOf, gitBlobSha,
 import { writeRegister, alternatives, valueOf, asText, mergeText, docFrom, docText, encodeDoc, spliceDoc, keyBetween } from '../framework/lib/crdt.js';
 import { pushDue, backoff, DEFAULT_TIMING } from '../framework/lib/scheduler.js';
 import { createGitHub, cleanToken, parseRepo } from '../framework/lib/github.js';
+import { STATES, holdingOf, holdingValues } from '../framework/lib/holding.js';
 import { toIsbn13, isIsbn13, fromScanner } from '../apps/bookshelf/isbn.js';
 import * as ean from '../apps/bookshelf/vendor/ean13.js';
 import { dayKey, lastDays, streak } from '../apps/habits/dates.js';
@@ -338,4 +339,12 @@ test('when GitHub cannot be reached the reason is kept and the token is not', as
   const token = 'github_pat_SECRET123';
   const gh = createGitHub({ token, repo: 'a/b', fetch: async () => { throw new TypeError(`Bearer ${token} is an invalid header value`); } });
   await assert.rejects(gh.getRepo(), (error) => error.kind === 'offline' && /invalid header value/.test(error.message) && !error.message.includes('SECRET'));
+});
+
+test('having a thing is three states in two fields, and old records still read right', () => {
+  assert.equal(holdingOf({}), 'own'); // records from before wish lists
+  assert.equal(holdingOf({ owned: false }), 'none');
+  assert.equal(holdingOf({ owned: false, wished: true }), 'want');
+  assert.equal(holdingOf({ owned: true, wished: true }), 'own'); // having it wins
+  for (const state of STATES) assert.equal(holdingOf(holdingValues(state)), state);
 });
