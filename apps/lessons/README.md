@@ -3,7 +3,7 @@
 Your lessons in one offline app: a catalog, widgets you can search and show on
 their own, quizzes when you choose to take them, and spaced review of the facts.
 
-- **Lessons** are HTML files in `library/lessons/` in your private data repository,
+- **Lessons** are HTML files in `lessons/lessons/` in your private data repository,
   added by you or an AI agent. See [LESSON-FORMAT.md](LESSON-FORMAT.md).
 - **Review** is opt-in per lesson. Cards are scheduled with FSRS-5 at 90% target
   recall; a forgotten card returns in the same session. Undo the last answer, or

@@ -1,8 +1,8 @@
-// Lesson files. They live in library/lessons/ in your private data repository
+// Lesson files. They live in lessons/lessons/ in your private data repository
 // (put there by you or an AI agent). The app keeps a copy on the device so it
 // works offline, and only ever reads them: your progress is stored separately.
 
-export const FOLDER = 'library/lessons/';
+export const FOLDER = 'lessons/lessons/';
 const KEY = 'files';
 const LESSON = /\.html?$/i;
 

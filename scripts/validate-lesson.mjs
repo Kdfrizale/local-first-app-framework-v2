@@ -1,7 +1,7 @@
 // Check lesson files before giving them to the library:
 //   node scripts/validate-lesson.mjs a.lesson.html [more…]
 import { readFileSync } from 'node:fs';
-import { checkLesson } from '../apps/library/lib/lesson-format.js';
+import { checkLesson } from '../apps/lessons/lib/lesson-format.js';
 
 let failed = !process.argv[2];
 if (failed) console.log('Usage: node scripts/validate-lesson.mjs <file.lesson.html> …');

@@ -95,16 +95,16 @@ Inside the manifest, write `<` as `\u003c`.
 In the person's **private data repository**, never in the public app repository:
 
 ```
-library/
+lessons/
   lessons/        one .html file per lesson (subfolders are fine)   <- you write here
   data/           review history, notes and status, as JSON         <- the app writes here
   meta.json       written by the app
 ```
 
-The app reads `library/lessons/` at each sync and keeps a copy for offline use. It
+The app reads `lessons/lessons/` at each sync and keeps a copy for offline use. It
 never changes those files. Do not edit `data/` or `meta.json`.
 
-- **Add**: commit a new file to `library/lessons/`.
+- **Add**: commit a new file to `lessons/lessons/`.
 - **Change**: edit the file. Keep the lesson `id` and the card ids, so status, notes
   and review history stay with them. A card with a new meaning gets a new id.
 - **Remove**: delete the file. The history is kept, and returns if the lesson does.
@@ -117,6 +117,6 @@ with the same `id` count as an error.
 
 ## What to read about the person
 
-`library/data/review/*.json` shows which cards are forgotten often (`lapses`) or were
+`lessons/data/review/*.json` shows which cards are forgotten often (`lapses`) or were
 switched off with "Stop asking this card" (`off`). Both are hints that a card needs
 rewriting or a topic needs another lesson.

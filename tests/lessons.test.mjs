@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { checkLesson, readManifest, replaceManifest } from '../apps/library/lib/lesson-format.js';
-import { schedule, recall, DAY } from '../apps/library/lib/fsrs.js';
-import { buildQueue, lessonCards, forecast } from '../apps/library/lib/review.js';
-import { pullLessons, cached, shownEntries } from '../apps/library/lib/files.js';
-import { useFiles, fileProblems, lessons, today, grade, undoGrade, skipCard, states } from '../apps/library/lib/library.js';
-import { memoryStore } from '../apps/library/lib/memory-store.js';
-import config from '../apps/library/app.config.js';
-import { createIndex } from '../apps/library/lib/search.js';
-import { frameDoc, widgetFile } from '../apps/library/lib/frame.js';
+import { checkLesson, readManifest, replaceManifest } from '../apps/lessons/lib/lesson-format.js';
+import { schedule, recall, DAY } from '../apps/lessons/lib/fsrs.js';
+import { buildQueue, lessonCards, forecast } from '../apps/lessons/lib/review.js';
+import { pullLessons, cached, shownEntries } from '../apps/lessons/lib/files.js';
+import { useFiles, fileProblems, lessons, today, grade, undoGrade, skipCard, states } from '../apps/lessons/lib/library.js';
+import { memoryStore } from '../apps/lessons/lib/memory-store.js';
+import config from '../apps/lessons/app.config.js';
+import { createIndex } from '../apps/lessons/lib/search.js';
+import { frameDoc, widgetFile } from '../apps/lessons/lib/frame.js';
 
-const example = readFileSync(new URL('../apps/library/example.lesson.html', import.meta.url), 'utf8');
+const example = readFileSync(new URL('../apps/lessons/example.lesson.html', import.meta.url), 'utf8');
 const manifest = readManifest(example);
 
 test('the example lesson follows its own format', () => {
@@ -72,7 +72,7 @@ test('lesson files in the data repository are copied down, changed and removed',
   const store = memoryStore(config);
   await store.setMeta('settings', { repo: 'me/data' });
   const second = replaceManifest(example, { ...manifest, id: 'second' });
-  const repo = { 'library/lessons/a.lesson.html': example, 'library/lessons/sub/b.html': second, 'library/data/review/00.json': '{}', 'other/c.html': example };
+  const repo = { 'lessons/lessons/a.lesson.html': example, 'lessons/lessons/sub/b.html': second, 'lessons/data/review/00.json': '{}', 'other/c.html': example };
   let reads = 0;
   const gh = () => ({
     listTree: async () => Object.entries(repo).map(([path, text]) => ({ path, sha: `${path}:${text.length}` })),
@@ -82,8 +82,8 @@ test('lesson files in the data repository are copied down, changed and removed',
   await store.setMeta('sync', { repo: 'me/data', tree: 't1' });
   assert.deepEqual(await pullLessons(store, gh), { added: 2, updated: 0, removed: 0 });
   assert.equal(await pullLessons(store, gh), null); // same tree, no requests
-  repo['library/lessons/a.lesson.html'] = `${example}\n`;
-  delete repo['library/lessons/sub/b.html'];
+  repo['lessons/lessons/a.lesson.html'] = `${example}\n`;
+  delete repo['lessons/lessons/sub/b.html'];
   await store.setMeta('sync', { repo: 'me/data', tree: 't2' });
   assert.deepEqual(await pullLessons(store, gh), { added: 0, updated: 1, removed: 1 });
   assert.equal(reads, 3);

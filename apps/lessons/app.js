@@ -10,6 +10,7 @@ import { mountSyncUI } from './lib/sync-ui.js';
 import { h, toast, onChange } from './lib/ui.js';
 import { registerServiceWorker, keepStorage } from './lib/pwa.js';
 import { memoryStore } from './lib/memory-store.js';
+import { carryOver } from './lib/carry-over.js';
 import { FOLDER, cached, shownEntries, keepLocal, pullLessons } from './lib/files.js';
 import { useFiles, fileProblems, lessons, lesson, states, prefs, savePrefs, mark, setStatus, grade, undoGrade, skipCard, addMissed, today } from './lib/library.js';
 import { buildQueue, lessonCards, stateKey, strength, interleave, forecast, nextDue } from './lib/review.js';
@@ -28,6 +29,7 @@ try {
 } catch {
   store = memoryStore(config);
 }
+if (!preview) await carryOver(store).catch((error) => toast(`Could not bring over your old data: ${error.message}`));
 
 let scheduler = null;
 if (preview || store.temporary) {
@@ -148,7 +150,7 @@ const widgetCard = (l, w) => h('li', { class: 'widget', style: tint(l.manifest.c
   h('a', { href: `#/widget/${part(l.id)}/${part(w.id)}` },
     h('strong', {}, w.title), h('span', { class: 'muted clamp' }, w.about), h('span', { class: 'facts' }, `From ${l.manifest.title}`)));
 
-const askForLesson = () => `Write a lesson about [topic] for my Lessons app. Follow apps/library/LESSON-FORMAT.md in my local-first app repository, check the file with scripts/validate-lesson.mjs, and commit it to ${FOLDER} in my private data repository${connection ? ` (${connection.repo})` : ''}.`;
+const askForLesson = () => `Write a lesson about [topic] for my Lessons app. Follow apps/lessons/LESSON-FORMAT.md in my local-first app repository, check the file with scripts/validate-lesson.mjs, and commit it to ${FOLDER} in my private data repository${connection ? ` (${connection.repo})` : ''}.`;
 
 // ----------------------------------------------------------------- queue -----
 function queue() {
