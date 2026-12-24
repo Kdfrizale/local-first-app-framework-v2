@@ -1,0 +1,120 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { checkLesson, readManifest, replaceManifest } from '../apps/library/lib/lesson-format.js';
+import { schedule, recall, DAY } from '../apps/library/lib/fsrs.js';
+import { buildQueue, lessonCards, forecast } from '../apps/library/lib/review.js';
+import { pullLessons, cached, shownEntries } from '../apps/library/lib/files.js';
+import { useFiles, fileProblems, lessons, today, grade, undoGrade, skipCard, states } from '../apps/library/lib/library.js';
+import { memoryStore } from '../apps/library/lib/memory-store.js';
+import config from '../apps/library/app.config.js';
+import { createIndex } from '../apps/library/lib/search.js';
+import { frameDoc, widgetFile } from '../apps/library/lib/frame.js';
+
+const example = readFileSync(new URL('../apps/library/example.lesson.html', import.meta.url), 'utf8');
+const manifest = readManifest(example);
+
+test('the example lesson follows its own format', () => {
+  const { errors, warnings } = checkLesson(example);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(warnings, []);
+});
+
+test('a broken lesson is refused with reasons', () => {
+  const bad = replaceManifest(example, { ...manifest, widgets: [{ id: 'gone', title: 'x', about: 'y' }], questions: [{ id: 'q', type: 'choice', q: '?', options: ['a', 'b'], answer: 5 }] });
+  const { errors } = checkLesson(bad);
+  assert.ok(errors.some((e) => e.includes('data-widget="gone"')));
+  assert.ok(errors.some((e) => e.includes('index of the right option')));
+});
+
+test('review gaps grow after success and reset after forgetting', () => {
+  const t = Date.UTC(2027, 0, 1);
+  const a = schedule(undefined, 3, t);
+  assert.equal((a.due - t) / DAY, 3);
+  const b = schedule(a, 3, a.due);
+  assert.ok(b.due - a.due > 3 * DAY);
+  const c = schedule(b, 1, b.due);
+  assert.ok(c.s < b.s && c.due - b.due < DAY && c.lapses === 1);
+  assert.ok(Math.abs(recall(a.s, a.s) - 0.9) < 1e-9);
+});
+
+test('only lessons in review ask for anything, and archiving stops it', () => {
+  const now = Date.UTC(2027, 0, 10, 12);
+  const lesson = (id, status) => ({ id, status, manifest: { ...manifest, id } });
+  const lessons = [lesson('a', 'reviewing'), lesson('b', 'new'), lesson('c', 'archived')];
+  const q = buildQueue({ lessons, states: new Map(), now });
+  assert.deepEqual([...new Set(q.items.map((i) => i.lessonId))], ['a']);
+  assert.equal(buildQueue({ lessons, states: new Map(), now, newPerDay: 2, introducedToday: 1 }).items.length, 1);
+});
+
+test('a missed question becomes a card', () => {
+  const states = new Map([['how-memory-fades~q:q1', { s: 1, last: 0, due: 0 }]]);
+  assert.equal(lessonCards(manifest, states).length, manifest.cards.length + 1);
+});
+
+test('search finds a widget from half-remembered words', () => {
+  const find = createIndex([
+    { type: 'widget', id: 'cash', title: 'How much cash is in the room?', text: 'sliders for people and average cash' },
+    { type: 'widget', id: 'herd', title: 'Thundering herd', text: 'retries and jitter' },
+  ]);
+  assert.equal(find('something about estimating the cash in a room')[0].id, 'cash');
+  assert.equal(find('retry storm')[0].id, 'herd');
+});
+
+test('a shared widget file leaves out cards and questions', () => {
+  const file = widgetFile(example, 'forgetting-curve');
+  assert.ok(!file.includes('Why does trying to recall'));
+  assert.ok(file.includes('From the lesson'));
+  assert.ok(frameDoc(example, { widget: 'forgetting-curve' }).includes('isolate'));
+});
+
+test('lesson files in the data repository are copied down, changed and removed', async () => {
+  const store = memoryStore(config);
+  await store.setMeta('settings', { repo: 'me/data' });
+  const second = replaceManifest(example, { ...manifest, id: 'second' });
+  const repo = { 'library/lessons/a.lesson.html': example, 'library/lessons/sub/b.html': second, 'library/data/review/00.json': '{}', 'other/c.html': example };
+  let reads = 0;
+  const gh = () => ({
+    listTree: async () => Object.entries(repo).map(([path, text]) => ({ path, sha: `${path}:${text.length}` })),
+    getBlob: async (sha) => (reads++, repo[sha.split(':')[0]]),
+  });
+  assert.equal(await pullLessons(store, gh), null); // nothing synced yet
+  await store.setMeta('sync', { repo: 'me/data', tree: 't1' });
+  assert.deepEqual(await pullLessons(store, gh), { added: 2, updated: 0, removed: 0 });
+  assert.equal(await pullLessons(store, gh), null); // same tree, no requests
+  repo['library/lessons/a.lesson.html'] = `${example}\n`;
+  delete repo['library/lessons/sub/b.html'];
+  await store.setMeta('sync', { repo: 'me/data', tree: 't2' });
+  assert.deepEqual(await pullLessons(store, gh), { added: 0, updated: 1, removed: 1 });
+  assert.equal(reads, 3);
+  useFiles(shownEntries(await cached(store)));
+  assert.deepEqual(lessons(store).map((l) => l.id), ['how-memory-fades']);
+});
+
+test('a broken or doubled lesson file is reported and the rest still load', () => {
+  useFiles({ 'a.html': { html: example }, 'b.html': { html: example }, 'c.html': { html: '<p>no manifest</p>' } });
+  assert.deepEqual(fileProblems().map((p) => p.path), ['b.html', 'c.html']);
+});
+
+test('undo puts a card back, and a skipped card is never queued', async () => {
+  const store = memoryStore(config);
+  const key = 'how-memory-fades~c';
+  const first = await grade(store, { key, rating: 3 });
+  const second = await grade(store, { key, rating: 1 });
+  await undoGrade(store, second);
+  assert.equal(states(store).get(key).reps, 1);
+  assert.equal(store.all('log').length, 1);
+  await undoGrade(store, first);
+  assert.equal(states(store).get(key).s, 0); // as if never seen
+  await grade(store, { key, rating: 3 }); // graded again after an undo
+  assert.equal(states(store).get(key).reps, 1);
+
+  const lesson = { id: 'how-memory-fades', status: 'reviewing', manifest };
+  const card = `${lesson.id}~${manifest.cards[0].id}`;
+  await skipCard(store, card, true);
+  const q = buildQueue({ lessons: [lesson], states: states(store), now: Date.now() });
+  assert.ok(!q.items.some((i) => i.key === card));
+  assert.equal(q.items.length, manifest.cards.length - 1);
+  assert.equal(today(store).introduced, 2); // the answered card and the skipped one
+  assert.equal(forecast([lesson], states(store), Date.now()).length, 7);
+});

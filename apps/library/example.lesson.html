@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How memory fades and how to stop it</title>
+<script type="application/json" id="lesson-manifest">
+{
+ "format": 1,
+ "id": "how-memory-fades",
+ "title": "How memory fades and how to stop it",
+ "course": "Learning how to learn",
+ "order": 1,
+ "summary": "Why recalling beats rereading, why gaps between reviews matter, and how this library schedules them.",
+ "tags": ["memory", "spacing", "retrieval practice", "forgetting curve"],
+ "widgets": [
+  { "id": "forgetting-curve", "title": "The forgetting curve, with reviews", "about": "Add reviews and watch each one flatten the curve.", "tags": ["spacing", "forgetting"] }
+ ],
+ "cards": [
+  { "id": "retrieval", "kind": "why", "front": "Why does trying to recall something beat rereading it?", "back": "Pulling it out of memory strengthens the path to it, and shows you what you do not yet know." },
+  { "id": "spacing", "kind": "why", "front": "Why leave a gap before reviewing?", "back": "A recall that takes effort, after some forgetting, adds more strength than an easy one.", "widget": "forgetting-curve" },
+  { "id": "gap", "kind": "number", "front": "To remember for about a week, the best gap before one review was roughly what percent of that week, at least?", "back": "About 20% (the study found 20 to 40% of a 1 week delay).", "answer": 20, "unit": "%", "tolerance": 2 }
+ ],
+ "questions": [
+  { "id": "q1", "type": "choice", "q": "You have 30 minutes. Which keeps the material longest?", "options": ["Reread the chapter twice.", "Highlight the key lines.", "Close it and write down what you remember, then check.", "Copy out a summary with it open."], "answer": 2, "why": "Practice testing rates high in a large review of study methods; rereading and highlighting rate low." },
+  { "id": "q2", "type": "written", "q": "Explain to a friend why cramming feels effective and is not.", "model": "Rereading in one sitting makes the material feel familiar, which feels like knowing. A week later much of it is gone, because nothing forced recall and nothing was spaced." }
+ ]
+}
+</script>
+<style>
+:root{color-scheme:light dark;--ink:#1a1f1c;--bg:#fbfbf8;--mut:#5d6963;--acc:#1c6b57;--mem:#b5761a;--line:#d8ddd5}
+@media (prefers-color-scheme:dark){:root{--ink:#e6ece8;--bg:#141917;--mut:#9aa8a1;--acc:#62c6a8;--mem:#e2a84e;--line:#2b3531}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:20px 16px 40px}h1,h2{font-family:Georgia,serif;line-height:1.2}
+.w{border:1px solid var(--line);border-radius:14px;padding:14px}input{width:100%;accent-color:var(--acc)}
+svg{width:100%;height:auto;display:block}.mut{color:var(--mut);font-size:.9rem}a{color:var(--acc)}
+</style>
+</head>
+<body><main>
+<h1>How memory fades and how to stop it</h1>
+<h2>Recall, don't reread</h2>
+<p>A 2013 review of ten study methods rated two as highly useful: <strong>practice testing</strong> and <strong>spreading practice over time</strong>. Rereading and highlighting rated low.</p>
+<h2>Leave a gap</h2>
+<p>Each successful recall after some forgetting makes the memory last longer, so the next gap can be longer too.</p>
+<div class="w" data-widget="forgetting-curve">
+ <h3>The forgetting curve, with reviews</h3>
+ <label for="n">Reviews: <output id="no">0</output></label>
+ <input id="n" type="range" min="0" max="5" value="0">
+ <svg id="s" viewBox="0 0 600 220" role="img" aria-label="Chance of recall over 60 days"></svg>
+ <p id="t" class="mut"></p>
+</div>
+<p class="mut">The curve is the FSRS-5 model this library uses, with default values and a “Good” answer each time.</p>
+<p class="mut">Sources: <a href="https://www.psychologicalscience.org/journals/pspi/1529100612453266/">Dunlosky and others, 2013</a>; <a href="https://pubmed.ncbi.nlm.nih.gov/19076480/">Cepeda and others, 2008</a>.</p>
+</main>
+<script>
+const $=i=>document.getElementById(i);
+const R=(t,s)=>Math.pow(1+(19/81)*t/s,-0.5);
+function draw(){
+ const n=+$('n').value;$('no').textContent=n;
+ let s=3.173,d=5.28,last=0,path='',marks='',count=0;
+ for(let day=0;day<=60;day+=0.25){
+  const r=R(day-last,s);
+  if(count<n&&r<=0.9&&day-last>=1){
+   s=s*(1+Math.exp(1.54575)*(11-d)*Math.pow(s,-0.1192)*(Math.exp(1.01925*(1-r))-1));last=day;count++;
+   marks+=`<circle cx="${day*10}" cy="${200-R(0,s)*190}" r="5" fill="var(--mem)"/>`;
+  }
+  path+=(path?'L':'M')+(day*10).toFixed(1)+','+(200-R(day-last,s)*190).toFixed(1);
+ }
+ $('s').innerHTML=`<line x1="0" x2="600" y1="29" y2="29" stroke="var(--line)" stroke-dasharray="4 4"/><line x1="0" x2="600" y1="200" y2="200" stroke="var(--line)"/><path d="${path}" fill="none" stroke="var(--acc)" stroke-width="3"/>${marks}`;
+ $('t').textContent=`After 60 days, chance of recall is about ${Math.round(R(60-last,s)*100)}%.`;
+}
+$('n').addEventListener('input',draw);draw();
+</script>
+</body>
+</html>

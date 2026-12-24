@@ -1,0 +1,54 @@
+// Lesson files. They live in library/lessons/ in your private data repository
+// (put there by you or an AI agent). The app keeps a copy on the device so it
+// works offline, and only ever reads them: your progress is stored separately.
+
+export const FOLDER = 'library/lessons/';
+const KEY = 'files';
+const LESSON = /\.html?$/i;
+
+export async function cached(store) {
+  return { repo: null, tree: null, entries: {}, sample: null, checked: 0, ...(await store.getMeta(KEY)) };
+}
+
+/** What to show: the synced files, or the sample lesson while there are none. */
+export const shownEntries = (cache) =>
+  Object.keys(cache.entries).length ? cache.entries : cache.sample ? { sample: { html: cache.sample } } : {};
+
+/** Keep files that did not come from GitHub: the sample, or a preview's lessons. */
+export async function keepLocal(store, changes) {
+  await store.setMeta(KEY, { ...(await cached(store)), ...changes });
+}
+
+/**
+ * After a sync: copy new and changed lesson files down, drop removed ones.
+ * Returns { added, updated, removed }, or null when there was nothing to look at.
+ */
+export async function pullLessons(store, makeClient, { force = false } = {}) {
+  const settings = await store.getMeta('settings');
+  const sync = await store.getMeta('sync');
+  if (!settings || !sync?.tree || sync.repo !== settings.repo) return null;
+  const have = await cached(store);
+  const same = have.repo === settings.repo;
+  if (same && have.tree === sync.tree && !force) return null;
+
+  const gh = makeClient(settings);
+  const listed = (await gh.listTree(sync.tree)).filter((f) => f.path.startsWith(FOLDER) && LESSON.test(f.path));
+  const old = same ? have.entries : {};
+  const entries = {};
+  const wanted = [];
+  for (const file of listed) {
+    if (old[file.path]?.sha === file.sha) entries[file.path] = old[file.path];
+    else wanted.push(file);
+  }
+  for (let at = 0; at < wanted.length; at += 4) {
+    const group = wanted.slice(at, at + 4);
+    const texts = await Promise.all(group.map((f) => gh.getBlob(f.sha)));
+    group.forEach((f, i) => (entries[f.path] = { sha: f.sha, html: texts[i] }));
+  }
+  await store.setMeta(KEY, { ...have, repo: settings.repo, tree: sync.tree, entries, checked: Date.now() });
+  return {
+    added: wanted.filter((f) => !old[f.path]).length,
+    updated: wanted.filter((f) => old[f.path]).length,
+    removed: Object.keys(old).filter((path) => !entries[path]).length,
+  };
+}
