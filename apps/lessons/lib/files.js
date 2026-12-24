@@ -34,6 +34,9 @@ export async function pullLessons(store, makeClient, { force = false } = {}) {
   const gh = makeClient(settings);
   const listed = (await gh.listTree(sync.tree)).filter((f) => f.path.startsWith(FOLDER) && LESSON.test(f.path));
   const old = same ? have.entries : {};
+  // Note when a file first turns up, for a lesson that does not say its date.
+  // Not on the first download, when everything arrives at once.
+  const arrived = (path) => old[path]?.seen ?? (same && have.checked && !old[path] ? Date.now() : undefined);
   const entries = {};
   const wanted = [];
   for (const file of listed) {
@@ -43,7 +46,10 @@ export async function pullLessons(store, makeClient, { force = false } = {}) {
   for (let at = 0; at < wanted.length; at += 4) {
     const group = wanted.slice(at, at + 4);
     const texts = await Promise.all(group.map((f) => gh.getBlob(f.sha)));
-    group.forEach((f, i) => (entries[f.path] = { sha: f.sha, html: texts[i] }));
+    group.forEach((f, i) => {
+      const seen = arrived(f.path);
+      entries[f.path] = { sha: f.sha, html: texts[i], ...(seen && { seen }) };
+    });
   }
   await store.setMeta(KEY, { ...have, repo: settings.repo, tree: sync.tree, entries, checked: Date.now() });
   return {

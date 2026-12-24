@@ -10,6 +10,7 @@ import { memoryStore } from '../apps/lessons/lib/memory-store.js';
 import config from '../apps/lessons/app.config.js';
 import { createIndex } from '../apps/lessons/lib/search.js';
 import { frameDoc, widgetFile } from '../apps/lessons/lib/frame.js';
+import { lessonDate, readDate, byNewest, byOldest } from '../apps/lessons/lib/dates.js';
 
 const example = readFileSync(new URL('../apps/lessons/example.lesson.html', import.meta.url), 'utf8');
 const manifest = readManifest(example);
@@ -117,4 +118,38 @@ test('undo puts a card back, and a skipped card is never queued', async () => {
   assert.equal(q.items.length, manifest.cards.length - 1);
   assert.equal(today(store).introduced, 2); // the answered card and the skipped one
   assert.equal(forecast([lesson], states(store), Date.now()).length, 7);
+});
+
+test('lessons sort by when they were made, and say so when the date is missing', () => {
+  const at = (created, seen) => ({ manifest: { title: created ?? 'none', order: 1 }, when: lessonDate(created, seen) });
+  const morning = at('2026-12-24T09:00-05:00');
+  const noon = at('2026-12-24T12:30-05:00');
+  const before = at('2026-12-21');
+  const none = at(undefined);
+  assert.deepEqual([before, none, morning, noon].sort(byNewest), [noon, morning, before, none]);
+  assert.deepEqual([noon, none, before, morning].sort(byOldest), [before, morning, noon, none]);
+  const arrived = Date.parse('2027-01-02T10:00-05:00');
+  assert.equal(lessonDate(undefined, arrived).at, arrived);
+  assert.equal(readDate('2026-02-30'), null);
+  assert.equal(readDate('last Tuesday'), null);
+  assert.match(checkLesson(replaceManifest(example, { ...manifest, created: undefined })).warnings.join(), /"created" is missing/);
+});
+
+test('a lesson added later is stamped with when it arrived', async () => {
+  const store = memoryStore(config);
+  await store.setMeta('settings', { repo: 'me/data' });
+  const second = replaceManifest(example, { ...manifest, id: 'second' });
+  const repo = { 'lessons/lessons/a.lesson.html': example };
+  const gh = () => ({
+    listTree: async () => Object.entries(repo).map(([path, text]) => ({ path, sha: `${path}:${text.length}` })),
+    getBlob: async (sha) => repo[sha.split(':')[0]],
+  });
+  await store.setMeta('sync', { repo: 'me/data', tree: 't1' });
+  await pullLessons(store, gh);
+  repo['lessons/lessons/b.lesson.html'] = second;
+  await store.setMeta('sync', { repo: 'me/data', tree: 't2' });
+  await pullLessons(store, gh);
+  const { entries } = await cached(store);
+  assert.equal(entries['lessons/lessons/a.lesson.html'].seen, undefined);
+  assert.ok(entries['lessons/lessons/b.lesson.html'].seen > 0);
 });

@@ -18,6 +18,7 @@ import { schedule, label } from './lib/fsrs.js';
 import { createIndex, snippet } from './lib/search.js';
 import { pageText } from './lib/text.js';
 import { frameDoc, widgetFile } from './lib/frame.js';
+import { byNewest, byOldest, dayLabel, shortDate, clock } from './lib/dates.js';
 
 const $ = (sel) => document.querySelector(sel);
 const view = $('#view');
@@ -140,15 +141,21 @@ function meter(l, review) {
 const badge = (l) => (l.status === 'reviewing' ? h('span', { class: 'badge on' }, 'In review') : l.status === 'archived' ? h('span', { class: 'badge' }, 'Archived') : null);
 const counts = (m) => [m.widgets?.length ? plural(m.widgets.length, 'widget') : null, m.cards?.length ? plural(m.cards.length, 'card') : null].filter(Boolean).join(' · ');
 
-const lessonCard = (l, review) => h('li', { style: tint(l.manifest.course) },
+const lessonCard = (l, review, { eyebrow, latest } = {}) => h('li', { style: tint(l.manifest.course) },
   h('a', { href: `#/lesson/${part(l.id)}` },
+    eyebrow ? h('span', { class: 'eyebrow' }, eyebrow) : null,
     h('strong', {}, l.manifest.title),
     h('span', { class: 'muted clamp' }, l.manifest.summary ?? ''),
-    h('span', { class: 'foot' }, badge(l), h('span', { class: 'facts' }, counts(l.manifest)), meter(l, review))));
+    h('span', { class: 'foot' }, latest ? h('span', { class: 'badge latest' }, 'Latest') : null, badge(l), h('span', { class: 'facts' }, [!eyebrow && l.when ? shortDate(l.when.at) : null, counts(l.manifest)].filter(Boolean).join(' · ')), meter(l, review))));
 
 const widgetCard = (l, w) => h('li', { class: 'widget', style: tint(l.manifest.course) },
   h('a', { href: `#/widget/${part(l.id)}/${part(w.id)}` },
     h('strong', {}, w.title), h('span', { class: 'muted clamp' }, w.about), h('span', { class: 'facts' }, `From ${l.manifest.title}`)));
+
+/** "System design · Lesson 8", then whatever else is known. */
+const where = (l, ...more) => [l.manifest.course, l.manifest.order ? `Lesson ${l.manifest.order}` : null, ...more].filter(Boolean).join(' · ');
+/** The most recently made lesson, unless it is archived. */
+const newest = (all) => all.filter((l) => l.when && l.status !== 'archived').sort(byNewest)[0];
 
 const askForLesson = () => `Write a lesson about [topic] for my Lessons app. Follow apps/lessons/LESSON-FORMAT.md in my local-first app repository, check the file with scripts/validate-lesson.mjs, and commit it to ${FOLDER} in my private data repository${connection ? ` (${connection.repo})` : ''}.`;
 
@@ -199,7 +206,8 @@ function todayScreen() {
   const review = states(store);
   const reviewing = all.filter((l) => l.status === 'reviewing');
   // One unread lesson per course, so the list stays short.
-  const next = [...new Map(all.filter((l) => l.status !== 'archived' && !l.read).reverse().map((l) => [l.manifest.course, l])).values()].reverse().slice(0, 3);
+  const latest = newest(all);
+  const next = [...new Map(all.filter((l) => l.status !== 'archived' && !l.read && l !== latest).reverse().map((l) => [l.manifest.course, l])).values()].reverse().slice(0, 3);
   const due = nextDue(all, review);
   const questions = all.some((l) => l.status !== 'archived' && l.manifest.questions?.length);
   const detail = q.items.length
@@ -215,6 +223,7 @@ function todayScreen() {
       q.items.length ? button('Start review', () => go('#/review'), 'primary') : null),
     questions ? button('Quiz me on a mix', () => go('#/quiz/mix'), 'wide') : null,
     ...(comingUp(all, review) ?? []),
+    ...(latest ? section('Latest lesson', h('ul', { class: 'cards' }, lessonCard(latest, review, { eyebrow: where(latest, dayLabel(latest.when.at)) }))) : []),
     ...(next.length ? section('Read next', h('ul', { class: 'cards next' }, ...next.map((l) => h('li', { style: tint(l.manifest.course) },
       h('a', { href: `#/lesson/${part(l.id)}` }, h('span', { class: 'eyebrow' }, l.manifest.course), h('strong', {}, l.manifest.title)))))) : []),
     ...(reviewing.length ? section('In review', h('ul', { class: 'rows' }, ...reviewing.map((l) => h('li', {},
@@ -224,25 +233,57 @@ function todayScreen() {
 
 let filter = 'all';
 let shelf = 'lessons';
+const SORTS = { newest: 'Newest first', oldest: 'Oldest first', course: 'By course' };
+// How this device likes the list; not worth syncing.
+let sort = 'newest';
+try { sort = SORTS[localStorage.getItem('lessons-sort')] ? localStorage.getItem('lessons-sort') : sort; } catch { /* stays newest */ }
+function sortBy(next) {
+  sort = next;
+  try { localStorage.setItem('lessons-sort', next); } catch { /* remembered until closed */ }
+  render();
+}
+
+/** Lessons (or their widgets) by date, a heading for each day. */
+function timeline(shown, review, latest) {
+  const days = new Map();
+  for (const l of [...shown].sort(sort === 'oldest' ? byOldest : byNewest)) {
+    const day = l.when ? new Date(l.when.at).toDateString() : '';
+    days.set(day, [...(days.get(day) ?? []), l]);
+  }
+  return [...days.values()].flatMap((list) => {
+    const items = shelf === 'widgets'
+      ? list.flatMap((l) => (l.manifest.widgets ?? []).map((w) => widgetCard(l, w)))
+      : list.map((l) => lessonCard(l, review, { eyebrow: where(l, l.when?.timed ? clock(l.when.at) : null), latest: l.id === latest?.id }));
+    return items.length ? [h('h3', { class: 'day' }, list[0].when ? dayLabel(list[0].when.at) : 'No date'), h('ul', { class: 'cards timeline' }, ...items)] : [];
+  });
+}
+
+function byCourseList(shown, review) {
+  return [...new Set(shown.map((l) => l.manifest.course))].flatMap((course) => {
+    const inCourse = shown.filter((l) => l.manifest.course === course);
+    const items = shelf === 'widgets'
+      ? inCourse.flatMap((l) => (l.manifest.widgets ?? []).map((w) => widgetCard(l, w)))
+      : inCourse.map((l) => lessonCard(l, review));
+    return items.length ? [h('h3', { class: 'course', style: tint(course) }, course, h('span', {}, String(items.length))), h('ul', { class: 'cards' }, ...items)] : [];
+  });
+}
+
 function libraryScreen() {
   const all = lessons(store).sort(byCourse);
   if (!all.length) return emptyScreen();
   const review = states(store);
   const press = (text, on, pick, cls) => h('button', { type: 'button', class: cls, 'aria-pressed': String(on), onclick: () => { pick(); render(); } }, text);
   const shown = all.filter((l) => (filter === 'all' ? l.status !== 'archived' : l.status === filter));
-  const out = [
-    h('div', { class: 'segment' }, press('Lessons', shelf === 'lessons', () => (shelf = 'lessons')), press('Widgets', shelf === 'widgets', () => (shelf = 'widgets'))),
+  const order = h('select', { id: 'sort', 'aria-label': 'Sort', onchange: (e) => sortBy(e.target.value) }, ...Object.entries(SORTS).map(([value, text]) => h('option', { value }, text)));
+  order.value = sort;
+  const list = sort === 'course' ? byCourseList(shown, review) : timeline(shown, review, newest(all));
+  return [
+    h('div', { class: 'controls' },
+      h('div', { class: 'segment' }, press('Lessons', shelf === 'lessons', () => (shelf = 'lessons')), press('Widgets', shelf === 'widgets', () => (shelf = 'widgets'))),
+      order),
     h('div', { class: 'chips' }, ...[['all', 'All'], ['reviewing', 'In review'], ['new', 'Not in review'], ['archived', 'Archived']].map(([id, text]) => press(text, filter === id, () => (filter = id), 'chip'))),
+    ...(list.length ? list : [h('p', { class: 'empty' }, shelf === 'widgets' && shown.length ? 'No widgets in these lessons.' : 'Nothing here.')]),
   ];
-  for (const course of new Set(shown.map((l) => l.manifest.course))) {
-    const inCourse = shown.filter((l) => l.manifest.course === course);
-    const items = shelf === 'widgets'
-      ? inCourse.flatMap((l) => (l.manifest.widgets ?? []).map((w) => widgetCard(l, w)))
-      : inCourse.map((l) => lessonCard(l, review));
-    if (items.length) out.push(h('h3', { class: 'course', style: tint(course) }, course, h('span', {}, String(items.length))), h('ul', { class: 'cards' }, ...items));
-  }
-  if (!out[2]) out.push(h('p', { class: 'empty' }, shelf === 'widgets' && shown.length ? 'No widgets in these lessons.' : 'Nothing here.'));
-  return out;
 }
 
 function lessonScreen(id) {
@@ -269,7 +310,7 @@ function lessonScreen(id) {
   const tile = (title, detail, to) => h('a', { class: 'tile', href: to }, h('strong', {}, title), h('span', {}, detail));
   const on = l.status === 'reviewing';
   return [
-    h('p', { class: 'eyebrow', style: tint(m.course) }, `${m.course}${m.order ? ` · Lesson ${m.order}` : ''}`),
+    h('p', { class: 'eyebrow', style: tint(m.course) }, where(l, l.when ? dayLabel(l.when.at) : null)),
     h('h2', { class: 'title' }, m.title),
     h('p', {}, m.summary ?? ''),
     l.status === 'archived' ? h('section', { class: 'panel row' }, h('span', {}, 'Archived. It will not ask for review.'), button('Reopen', () => status('reviewing', 'Back in review'))) : null,
@@ -661,6 +702,15 @@ function settingsScreen() {
   ];
 }
 
+/** From the "new lesson" message: the list, newest at the top. */
+function showNewest() {
+  shelf = 'lessons';
+  filter = 'all';
+  if (sort !== 'newest') sortBy('newest');
+  if (location.hash === '#/library') render();
+  else go('#/library');
+}
+
 // ----------------------------------------------------------------- router ----
 const screens = { '': todayScreen, library: libraryScreen, lesson: lessonScreen, read: readScreen, widget: widgetScreen, search: searchScreen, review: reviewScreen, quiz: quizScreen, guess: guessScreen, settings: settingsScreen };
 const TITLES = { '': 'Today', library: 'Lessons', search: 'Search', settings: 'Settings' };
@@ -723,7 +773,7 @@ if (!preview && !store.temporary) {
   // After each sync, pick up lesson files that were added or changed.
   scheduler.subscribe((status) => {
     if (status.state !== 'synced' && status.state !== 'local') return;
-    pull().then((r) => r?.added && toast(`${plural(r.added, 'new lesson')} arrived`)).catch(() => toast('Some lessons could not be downloaded. Will try again.'));
+    pull().then((r) => r?.added && toast(`${plural(r.added, 'new lesson')} arrived`, 'Show', showNewest)).catch(() => toast('Some lessons could not be downloaded. Will try again.'));
   });
   scheduler.start();
 }

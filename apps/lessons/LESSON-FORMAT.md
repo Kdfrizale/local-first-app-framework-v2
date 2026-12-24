@@ -22,7 +22,7 @@ A JSON manifest inside it lists the parts the app treats separately.
   "order": 8,
   "summary": "One or two sentences. Shown in the catalog and searched.",
   "tags": ["microservices", "segment"],
-  "created": "2026-12-24",
+  "created": "2026-12-24T11:24-05:00",
   "widgets": [
     { "id": "split-cost", "title": "When does a split pay off?",
       "about": "What the widget lets you try, in the words someone would search for.",
@@ -54,6 +54,14 @@ A JSON manifest inside it lists the parts the app treats separately.
 ```
 
 Inside the manifest, write `<` as `\u003c`.
+
+## The date
+
+**Always set `created`**: the date and time you made the lesson, with the offset,
+like `"2026-12-24T11:24-05:00"`. The app's timeline and "Latest lesson" sort by it,
+so read the clock rather than guessing. When you edit a lesson later, leave
+`created` as it is. A bare `"2026-12-24"` also works, but lessons from the same
+day may then be out of order.
 
 ## Rules for the page
 
@@ -105,7 +113,7 @@ The app reads `lessons/lessons/` at each sync and keeps a copy for offline use. 
 never changes those files. Do not edit `data/` or `meta.json`.
 
 - **Add**: commit a new file to `lessons/lessons/`.
-- **Change**: edit the file. Keep the lesson `id` and the card ids, so status, notes
+- **Change**: edit the file. Keep the lesson `id`, `created` and the card ids, so status, notes
   and review history stay with them. A card with a new meaning gets a new id.
 - **Remove**: delete the file. The history is kept, and returns if the lesson does.
 

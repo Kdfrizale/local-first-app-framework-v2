@@ -1,7 +1,9 @@
 // Lesson format v1: one self-contained HTML file.
 // The page is the lesson (read it in any browser). A JSON manifest inside it lists
 // the parts the app treats separately: widgets, recall cards and quiz questions.
-// Pure functions: used by the app and by tools/validate-lesson.mjs.
+// Pure functions: used by the app and by scripts/validate-lesson.mjs.
+
+import { readDate } from './dates.js';
 
 export const FORMAT = 1;
 const MANIFEST = /<script type="application\/json" id="lesson-manifest">([\s\S]*?)<\/script>/i;
@@ -44,6 +46,8 @@ export function checkLesson(html) {
   if (!text(m.title)) errors.push('"title" is missing.');
   if (!text(m.course)) errors.push('"course" is missing.');
   if (!text(m.summary)) warnings.push('"summary" is missing; the catalog and search use it.');
+  if (m.created === undefined) warnings.push('"created" is missing. Set it to when you made the lesson, like "2026-12-24T11:24-05:00"; the timeline sorts by it.');
+  else if (!readDate(m.created)) warnings.push('"created" cannot be read as a date. Write it like "2026-12-24T11:24-05:00".');
 
   const ids = (list, name) => {
     const seen = new Set();

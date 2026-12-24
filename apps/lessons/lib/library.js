@@ -3,25 +3,26 @@
 import { checkLesson } from './lesson-format.js';
 import { schedule } from './fsrs.js';
 import { startOfDay } from './review.js';
+import { lessonDate } from './dates.js';
 
 export const DEFAULT_PREFS = { retention: 0.9, newPerDay: 10, maxPerDay: 40 };
 
 let files = [];
 let problems = [];
 
-/** Read the lesson files: { path: { html } }. Broken ones are listed, not shown. */
+/** Read the lesson files: { path: { html, seen? } }. Broken ones are listed, not shown. */
 export function useFiles(entries) {
   files = [];
   problems = [];
   const seen = new Set();
   for (const path of Object.keys(entries).sort()) {
-    const { html } = entries[path];
+    const { html, seen: arrived } = entries[path];
     const { manifest, errors } = checkLesson(html);
     if (errors.length) problems.push({ path, errors });
     else if (seen.has(manifest.id)) problems.push({ path, errors: [`Another file already uses the id "${manifest.id}".`] });
     else {
       seen.add(manifest.id);
-      files.push({ id: manifest.id, path, html, manifest });
+      files.push({ id: manifest.id, path, html, manifest, when: lessonDate(manifest.created, arrived) });
     }
   }
 }
