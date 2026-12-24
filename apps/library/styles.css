@@ -6,7 +6,9 @@
 }
 :root[data-theme="dark"] { --bg: #111614; --card: #19201d; --text: #e6ece8; --muted: #97a69e; --line: #2b3531; --accent: #62c6a8; --accent-text: #0b1512; --soft: #1d2c27; --memory: #e2a84e; --ok: #62c98e; --bad: #ff8279; --lift: none; --hl: 68%; color-scheme: dark; }
 
-body { max-width: 44rem; background: var(--bg); }
+/* Edge to edge on phones, foldables and tablets; very wide windows centre the content. */
+body { max-width: none; background: var(--bg); }
+.top, main { width: 100%; max-width: 72rem; margin-inline: auto; }
 .top { padding: 1rem 1rem 0.5rem; }
 h1, h2, h3 { font-family: var(--serif); text-wrap: balance; }
 h1 { font-size: 1.75rem; flex: 1; }
@@ -56,10 +58,12 @@ button:active, .tile:active, .cards a:active { transform: scale(0.985); }
 .rows li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; min-height: 52px; border-bottom: 1px solid var(--line); }
 .rows a { color: var(--text); text-decoration: none; flex: 1; padding: 0.6rem 0; }
 
-.cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
 .cards li { --h: 160; background: var(--card); border: 1px solid var(--line); border-left: 4px solid hsl(var(--h) 45% var(--hl)); border-radius: 14px; box-shadow: var(--lift); }
 .cards a { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.8rem 0.9rem; text-decoration: none; color: inherit; height: 100%; }
 .cards .eyebrow { margin: 0; }
+.cards.next { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); }
+.share { margin: 0.75rem 0; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.15rem; }
 .foot .meter { margin-left: auto; }
@@ -160,16 +164,11 @@ iframe { width: 100%; border: 1px solid var(--line); border-radius: 14px; backgr
 iframe.auto { height: 420px; }
 .bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem 0.5rem; }
 .bar strong { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--serif); }
-body[data-screen="read"] { height: 100dvh; min-height: 0; max-width: 80rem; }
+body[data-screen="read"] { height: 100dvh; min-height: 0; }
+body[data-screen="read"] main { max-width: none; }
 body[data-screen="read"] .top { display: none; }
 body[data-screen="read"] main { display: flex; flex-direction: column; min-height: 0; padding: 0.4rem 0 0; }
 iframe.reader { flex: 1; min-height: 0; height: 100%; border-width: 1px 0 0; border-radius: 0; }
-
-.done { display: none; }
-body.present .top, body.present nav, body.present .chrome { display: none; }
-body.present .done { display: inline-block; }
-body.present { max-width: 70rem; }
-body.present main { padding-top: 1rem; }
 
 /* The shared sync sheet: your data lives in your repository, so no backup files here. */
 .sheet footer { display: none; }

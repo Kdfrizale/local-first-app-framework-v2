@@ -1,4 +1,4 @@
-# Library
+# Lessons
 
 Your lessons in one offline app: a catalog, widgets you can search and show on
 their own, quizzes when you choose to take them, and spaced review of the facts.

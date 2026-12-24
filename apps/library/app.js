@@ -148,7 +148,7 @@ const widgetCard = (l, w) => h('li', { class: 'widget', style: tint(l.manifest.c
   h('a', { href: `#/widget/${part(l.id)}/${part(w.id)}` },
     h('strong', {}, w.title), h('span', { class: 'muted clamp' }, w.about), h('span', { class: 'facts' }, `From ${l.manifest.title}`)));
 
-const askForLesson = () => `Write a lesson about [topic] for my lesson library. Follow apps/library/LESSON-FORMAT.md in my local-first app repository, check the file with scripts/validate-lesson.mjs, and commit it to ${FOLDER} in my private data repository${connection ? ` (${connection.repo})` : ''}.`;
+const askForLesson = () => `Write a lesson about [topic] for my Lessons app. Follow apps/library/LESSON-FORMAT.md in my local-first app repository, check the file with scripts/validate-lesson.mjs, and commit it to ${FOLDER} in my private data repository${connection ? ` (${connection.repo})` : ''}.`;
 
 // ----------------------------------------------------------------- queue -----
 function queue() {
@@ -213,7 +213,7 @@ function todayScreen() {
       q.items.length ? button('Start review', () => go('#/review'), 'primary') : null),
     questions ? button('Quiz me on a mix', () => go('#/quiz/mix'), 'wide') : null,
     ...(comingUp(all, review) ?? []),
-    ...(next.length ? section('Read next', h('ul', { class: 'cards' }, ...next.map((l) => h('li', { style: tint(l.manifest.course) },
+    ...(next.length ? section('Read next', h('ul', { class: 'cards next' }, ...next.map((l) => h('li', { style: tint(l.manifest.course) },
       h('a', { href: `#/lesson/${part(l.id)}` }, h('span', { class: 'eyebrow' }, l.manifest.course), h('strong', {}, l.manifest.title)))))) : []),
     ...(reviewing.length ? section('In review', h('ul', { class: 'rows' }, ...reviewing.map((l) => h('li', {},
       link(l.manifest.title, `#/lesson/${part(l.id)}`), meter(l, review) ?? h('span', { class: 'muted' }, 'new'))))) : []),
@@ -245,7 +245,7 @@ function libraryScreen() {
 
 function lessonScreen(id) {
   const l = lesson(store, id);
-  if (!l) return [h('p', {}, 'That lesson is not here.'), link('Go to the library', '#/library')];
+  if (!l) return [h('p', {}, 'That lesson is not here.'), link('Go to your lessons', '#/library')];
   const m = l.manifest;
   const review = states(store);
   const cards = lessonCards(m, review);
@@ -323,11 +323,8 @@ function widgetScreen(id, widgetId) {
       h('h2', { class: 'title' }, w.title),
       h('p', { class: 'muted' }, w.about),
       lessonFrame(l, { widget: w.id, auto: true }, 'auto', w.title),
-      h('div', { class: 'actions two chrome' },
-        button('Present', () => document.body.classList.add('present'), 'primary'),
-        button('Share', share)),
-      h('p', { class: 'muted chrome' }, 'From ', link(l.manifest.title, `#/read/${part(id)}/${part(w.id)}`)),
-      button('Done presenting', () => document.body.classList.remove('present'), 'quiet done')),
+      button('Share', share, 'wide share'),
+      h('p', { class: 'muted' }, 'From ', link(l.manifest.title, `#/read/${part(id)}/${part(w.id)}`))),
   ];
 }
 
@@ -664,13 +661,12 @@ function settingsScreen() {
 
 // ----------------------------------------------------------------- router ----
 const screens = { '': todayScreen, library: libraryScreen, lesson: lessonScreen, read: readScreen, widget: widgetScreen, search: searchScreen, review: reviewScreen, quiz: quizScreen, guess: guessScreen, settings: settingsScreen };
-const TITLES = { '': 'Today', library: 'Library', search: 'Search', settings: 'Settings' };
+const TITLES = { '': 'Today', library: 'Lessons', search: 'Search', settings: 'Settings' };
 let current = '';
 function render() {
   const [name = '', ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   const screen = screens[name] ?? todayScreen;
   keys = null;
-  document.body.classList.remove('present');
   document.body.dataset.screen = name || 'today';
   const title = screens[name] ? TITLES[name] : TITLES[''];
   $('#title').textContent = title ?? '';
@@ -715,7 +711,7 @@ if (preview && !Object.keys((await cached(store)).entries).length) {
     const names = await (await fetch(`${preview}/index.json`)).json();
     const files = await Promise.all(names.map(async (name) => [`${FOLDER}${name}`, { html: await (await fetch(`${preview}/${name}`)).text() }]));
     await keepLocal(store, { entries: Object.fromEntries(files), checked: 1 });
-  } catch { /* an empty library is fine */ }
+  } catch { /* starting empty is fine */ }
 }
 await loadLessons();
 render();

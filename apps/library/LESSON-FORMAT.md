@@ -1,8 +1,8 @@
 # Lesson format, version 1
 
-For an AI agent (or a person) adding a lesson to the library. One lesson is **one
+For an AI agent (or a person) adding a lesson to the Lessons app. One lesson is **one
 self-contained HTML file** named `<id>.lesson.html`. It reads fine in any browser.
-A JSON manifest inside it lists the parts the library treats separately.
+A JSON manifest inside it lists the parts the app treats separately.
 
 ## Skeleton
 

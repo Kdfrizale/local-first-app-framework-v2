@@ -1,9 +1,9 @@
-// Lesson library. Lessons and review history are your data: they live on the
+// Lessons. Your lessons and review history are your data: they live on the
 // device and, if you connect one, in your private data repository under library/.
 
 export default {
   id: 'library',
-  name: 'Library',
+  name: 'Lessons', // shown to people; the id below stays, so data and address do not move
   schemaVersion: 1,
   migrations: {},
   collections: {

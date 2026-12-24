@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Lesson library",
-  "short_name": "Library",
+  "name": "Lessons",
+  "short_name": "Lessons",
   "description": "Your lessons, widgets and spaced review, offline.",
   "start_url": "./",
   "scope": "./",
