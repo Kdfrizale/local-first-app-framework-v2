@@ -12,7 +12,7 @@ import { createIndex } from '../apps/lessons/lib/search.js';
 import { frameDoc, widgetFile } from '../apps/lessons/lib/frame.js';
 import { lessonDate, readDate, byNewest, byOldest } from '../apps/lessons/lib/dates.js';
 import { glanceOf, subjectOf, PICTURES } from '../apps/lessons/lib/glance.js';
-import { sequences, placeOf, checkSequences } from '../apps/lessons/lib/sequence.js';
+import { sequences, placeOf, checkSequences, isDone } from '../apps/lessons/lib/sequence.js';
 
 const example = readFileSync(new URL('../apps/lessons/example.lesson.html', import.meta.url), 'utf8');
 const manifest = readManifest(example);
@@ -217,4 +217,12 @@ test('the checker catches two lessons in one place, gaps and a plan in the wrong
   assert.match(warnings.map((w) => w.message).join(' '), /stands alone/);
   assert.match(warnings.map((w) => w.message).join(' '), /"upcoming" is read from the last lesson/);
   assert.match(checkLesson(replaceManifest(example, { ...manifest, order: 0 })).errors.join(), /"order"/);
+});
+
+test('your own done mark outranks what reading, review and quizzes suggest', () => {
+  assert.equal(isDone({ id: 'a', status: 'new' }), false);
+  assert.equal(isDone({ id: 'a', status: 'new', read: 1 }), true);
+  assert.equal(isDone({ id: 'a', status: 'new', done: null }, new Set(['a'])), true);
+  assert.equal(isDone({ id: 'a', status: 'reviewing', read: 1, done: false }, new Set(['a'])), false);
+  assert.equal(isDone({ id: 'a', status: 'new', done: true }), true);
 });

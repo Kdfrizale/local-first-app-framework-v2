@@ -20,7 +20,7 @@ import { pageText } from './lib/text.js';
 import { frameDoc, widgetFile } from './lib/frame.js';
 import { byNewest, byOldest, dayLabel, shortDate } from './lib/dates.js';
 import { glanceOf, subjectOf } from './lib/glance.js';
-import { sequences, sequenceKey, placeOf } from './lib/sequence.js';
+import { sequences, sequenceKey, placeOf, isDone } from './lib/sequence.js';
 import { picture } from './lib/pictures.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -86,7 +86,7 @@ let colours = new Map();
 // Sequences, and which lessons have been worked through, as of this screen.
 let paths = new Map();
 let tried = new Set();
-const done = (l) => !!l.read || l.status === 'reviewing' || tried.has(l.id);
+const done = (l) => isDone(l, tried);
 function paint() {
   paths = sequences(lessons(store));
   tried = new Set(store.all('attempts').map((a) => a.lesson));
@@ -177,7 +177,7 @@ function lessonCard(l, review, { latest, lead } = {}) {
       h('span', { class: 'foot' },
         first ? h('b', {}, first.value) : null,
         first ? h('span', { class: 'what' }, first.label) : null,
-        h('span', { class: 'side' }, badge(l) ?? (done(l) && placeOf(paths, l) ? h('span', { class: 'badge' }, '✓ Done') : null), meter(l, review), inside ? h('span', { class: 'facts' }, inside) : null))));
+        h('span', { class: 'side' }, badge(l) ?? (done(l) ? h('span', { class: 'badge' }, '✓ Done') : null), meter(l, review), inside ? h('span', { class: 'facts' }, inside) : null))));
 }
 
 const widgetCard = (l, w) => h('li', { class: 'widget', style: tint(l.manifest.course) },
@@ -466,16 +466,17 @@ function pathBar(l, place) {
   return h('div', { class: 'path', role: 'navigation', 'aria-label': `${sequence.course} lessons` }, step(previous, '‹', 'Previous lesson'), toggle, step(next, '›', 'Next lesson'), list);
 }
 
+/** Your own mark, which then outranks what the app would guess from reading. */
+function setDone(id, value, undone) {
+  const was = lesson(store, id)?.done ?? null;
+  mark(store, id, { done: value });
+  toast(value ? 'Marked done' : 'Marked not done', 'Undo', () => { mark(store, id, { done: was }); undone?.(); });
+}
+
 /** At the end of a lesson: mark it done and move on. */
 function upNext(l, place) {
   if (!place) return [];
   const { sequence, at, next } = place;
-  const finish = () => {
-    if (done(l)) return;
-    const was = l.read ?? 0;
-    mark(store, l.id, { read: Date.now() });
-    toast('Marked done', 'Undo', () => mark(store, l.id, { read: was }));
-  };
   const planned = sequence.upcoming[0];
   const ask = () => copy(planned
     ? `Write the next lesson in my "${sequence.course}" sequence for the Lessons app: ${planned}`
@@ -485,7 +486,9 @@ function upNext(l, place) {
     next
       ? h('a', { class: 'upnext', href: `#/lesson/${part(next.id)}` }, h('span', { class: 'kick' }, `Lesson ${at + 1} of ${sequence.steps.length}`), h('strong', {}, next.manifest.title), h('span', { class: 'gist' }, glanceOf(next.manifest).idea))
       : h('section', { class: 'panel row' }, h('span', {}, planned ?? 'You are on the newest lesson.'), button('Copy a request for it', ask, 'small')),
-    done(l) ? null : button(next ? `Mark done, go to lesson ${at + 1}` : 'Mark done', () => { finish(); if (next) go(`#/lesson/${part(next.id)}`); else render(); }, 'primary wide'),
+    done(l)
+      ? button('Mark this lesson not done', () => setDone(l.id, false), 'wide quiet')
+      : button(next ? `Mark done, go to lesson ${at + 1}` : 'Mark done', () => { setDone(l.id, true); if (next) go(`#/lesson/${part(next.id)}`); }, 'primary wide'),
   ];
 }
 
@@ -522,6 +525,9 @@ function lessonScreen(id) {
     h('div', { class: 'glance', style: tint(m.course) }, ...[
       h('p', { class: 'kick' }, h('span', {}, [subjectOf(m) === m.course ? null : subjectOf(m), m.course].filter(Boolean).join(' · ')), h('span', { class: 'when' }, l.when ? dayLabel(l.when.at) : '')),
       pathBar(l, place),
+      h('p', { class: done(l) ? 'donerow is-done' : 'donerow' },
+        h('span', {}, done(l) ? '✓ Done' : 'Not done yet'),
+        button(done(l) ? 'Mark not done' : 'Mark done', () => setDone(id, !done(l)), 'small')),
       h('h2', { class: 'title' }, m.title),
       g.idea ? h('p', { class: 'idea' }, g.idea) : null,
       l.status === 'archived' ? h('section', { class: 'panel row' }, h('span', {}, 'Archived. It will not ask for review.'), button('Reopen', () => status('reviewing', 'Back in review'))) : null,
@@ -553,13 +559,30 @@ function lessonScreen(id) {
   ];
 }
 
+// Reading a lesson counts as done, so the way back is right there. It changes
+// in place: redrawing would lose your spot on the page.
+function readMark(l, position) {
+  let value = l.done ?? true;
+  const node = h('button', { type: 'button', class: 'mark', onclick: () => {
+    show(!value);
+    setDone(l.id, value, () => show(!value));
+  } });
+  const show = (next) => {
+    value = next;
+    node.textContent = value ? `${position} · ✓ Done` : `${position} · Mark done`;
+    node.setAttribute('aria-pressed', String(value));
+  };
+  show(value);
+  return node;
+}
+
 function turn(l) {
   const place = placeOf(paths, l);
   if (!place) return null;
   const { sequence, at, previous, next } = place;
   return h('div', { class: 'turn', role: 'navigation', style: tint(l.manifest.course), 'aria-label': `${sequence.course} lessons` },
     previous ? h('a', { href: `#/read/${part(previous.id)}`, 'aria-label': `Previous lesson: ${previous.manifest.title}` }, '‹ Previous') : h('span', {}),
-    h('b', {}, `${at} of ${sequence.steps.length}`),
+    readMark(l, `${at} of ${sequence.steps.length}`),
     next ? h('a', { href: `#/read/${part(next.id)}`, 'aria-label': `Next lesson: ${next.manifest.title}` }, 'Next ›') : h('span', {}));
 }
 

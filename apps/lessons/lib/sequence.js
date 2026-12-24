@@ -8,6 +8,13 @@ export const sequenceKey = (manifest) => `${subjectOf(manifest)}\n${manifest.cou
 const numbered = (manifest) => Number.isFinite(manifest.order);
 const names = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()) : []);
 
+/**
+ * Whether a lesson counts as worked through. Your own mark wins; without one it
+ * was opened in full, put in review or quizzed. `tried` is a set of quizzed ids.
+ */
+export const isDone = (lesson, tried = new Set()) =>
+  lesson.done ?? (!!lesson.read || lesson.status === 'reviewing' || tried.has(lesson.id));
+
 const inOrder = (a, b) => a.manifest.order - b.manifest.order
   || (a.when?.at ?? 0) - (b.when?.at ?? 0)
   || a.manifest.title.localeCompare(b.manifest.title);

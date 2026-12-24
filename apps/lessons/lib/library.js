@@ -30,7 +30,7 @@ export const fileProblems = () => problems;
 
 export const lessons = (store) => files.map((file) => {
   const row = store.get('lessons', file.id) ?? {};
-  return { ...file, status: row.status ?? 'new', added: row.since, read: row.read, notes: row.notes ?? '' };
+  return { ...file, status: row.status ?? 'new', added: row.since, read: row.read, done: row.done, notes: row.notes ?? '' };
 });
 export const lesson = (store, id) => lessons(store).find((l) => l.id === id);
 
