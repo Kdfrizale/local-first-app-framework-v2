@@ -90,14 +90,38 @@ The app files lessons by itself, from two fields. There are no folders to make.
 
 - `subject` is the shelf: what the person would say they are learning, like
   `"Geography"` or `"Computing"`. It becomes a button above the lesson list.
-- `course` is a numbered series inside a subject, like `"Networking"`; `order` is the
-  place in it. A subject with one course shows no extra level. A lesson that is not
-  part of a series uses the subject's name as its course.
+- `course` is the series inside a subject, like `"Networking"`. A subject with one
+  course shows no extra level. A lesson that is not part of a series can use the
+  subject's name as its course.
 
 Before choosing, **read the `subject` of the lessons already there and reuse one**,
 spelled exactly the same. Make a new subject only when none fits, or use the one the
 person asks for. Keep subjects broad and few. Never nest them (`"A/B"`). To rename
 or merge subjects, change the field in each of those lessons.
+
+## Sequences
+
+Lessons that build on each other form a sequence: same `subject`, same `course`
+(spelled exactly), each with an `order` of 1, 2, 3 and so on. The app shows
+"Lesson 3 of 7", previous and next, what is done, and where to continue.
+**Leave `order` out of a lesson that stands alone**, such as a reference page or a
+one-off; it can share a course name without joining the sequence.
+
+**To add the next lesson:**
+
+1. Read the lessons already in that course, so the new one builds on them.
+2. Use the same `subject` and `course`, and set `order` to the highest one plus 1.
+3. Start from where the previous lesson ended. Do not repeat it.
+
+To add one in the middle, raise the `order` of the lessons after it. Never change
+their ids: status, notes and review history hang on them.
+
+**Planned lessons (optional).** When the person has agreed to a path that is not
+all written yet, list the titles still to come on the **last** lesson of the course,
+as `"upcoming": ["Title of lesson 4", "Title of lesson 5"]`. The app shows them
+greyed out. When you write one, give the new lesson the rest of the list and use
+the planned title. The app reads the list from the last lesson only. Do not invent
+a plan the person has not asked for.
 
 ## At a glance
 
@@ -186,8 +210,9 @@ never changes those files. Do not edit `data/` or `meta.json`.
 
 ## Check before you commit
 
-`node scripts/validate-lesson.mjs my.lesson.html`, from the app repository
-(https://github.com/Kdfrizale/local-first-app-framework-v2). Fix
+`node scripts/validate-lesson.mjs lessons/*.lesson.html`, from the app repository
+(https://github.com/Kdfrizale/local-first-app-framework-v2). Give it every lesson,
+not only the new one, so it can check the sequences. Fix
 everything it reports as an error or as missing, and shorten what it warns is long.
 A file with errors is not shown; the app lists it under Settings with the reason.
 Two files with the same `id` count as an error. When you change a lesson's content,

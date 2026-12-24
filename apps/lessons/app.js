@@ -20,6 +20,7 @@ import { pageText } from './lib/text.js';
 import { frameDoc, widgetFile } from './lib/frame.js';
 import { byNewest, byOldest, dayLabel, shortDate } from './lib/dates.js';
 import { glanceOf, subjectOf } from './lib/glance.js';
+import { sequences, sequenceKey, placeOf } from './lib/sequence.js';
 import { picture } from './lib/pictures.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -77,12 +78,18 @@ function pull(force = false) {
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const go = (hash) => { location.hash = hash; };
 const part = encodeURIComponent;
-const byCourse = (a, b) => a.manifest.course.localeCompare(b.manifest.course) || (a.manifest.order ?? 0) - (b.manifest.order ?? 0) || a.manifest.title.localeCompare(b.manifest.title);
+const byCourse = (a, b) => a.manifest.course.localeCompare(b.manifest.course) || (a.manifest.order ?? Infinity) - (b.manifest.order ?? Infinity) || 0 || a.manifest.title.localeCompare(b.manifest.title);
 // A colour per course, handed out in the order the courses began, so a new
 // course never changes the colour of one already known.
 const PALETTE = ['blue', 'orange', 'plum', 'teal', 'red'];
 let colours = new Map();
+// Sequences, and which lessons have been worked through, as of this screen.
+let paths = new Map();
+let tried = new Set();
+const done = (l) => !!l.read || l.status === 'reviewing' || tried.has(l.id);
 function paint() {
+  paths = sequences(lessons(store));
+  tried = new Set(store.all('attempts').map((a) => a.lesson));
   const began = new Map();
   for (const l of lessons(store)) {
     const at = l.when?.at ?? Infinity;
@@ -163,22 +170,29 @@ function lessonCard(l, review, { latest, lead } = {}) {
   const inside = [m.widgets?.length ? plural(m.widgets.length, 'widget') : null, m.questions?.length ? `${m.questions.length} quiz` : null].filter(Boolean).join(' · ');
   return h('li', { class: lead ? 'lead' : null, style: tint(m.course) },
     h('a', { href: `#/lesson/${part(l.id)}` },
-      h('span', { class: 'kick' }, latest ? h('span', { class: 'new' }, 'Newest') : null, h('span', {}, `${m.course}${m.order ? ` ${m.order}` : ''}`), h('span', { class: 'when' }, l.when ? shortDate(l.when.at) : '')),
+      h('span', { class: 'kick' }, latest ? h('span', { class: 'new' }, 'Newest') : null, h('span', {}, where(l)), h('span', { class: 'when' }, l.when ? shortDate(l.when.at) : '')),
       h('strong', {}, m.title),
       h('span', { class: 'gist' }, g.idea),
       g.topics.length ? h('span', { class: 'tags' }, ...g.topics.map((t) => h('span', {}, t))) : null,
       h('span', { class: 'foot' },
         first ? h('b', {}, first.value) : null,
         first ? h('span', { class: 'what' }, first.label) : null,
-        h('span', { class: 'side' }, badge(l), meter(l, review), inside ? h('span', { class: 'facts' }, inside) : null))));
+        h('span', { class: 'side' }, badge(l) ?? (done(l) && placeOf(paths, l) ? h('span', { class: 'badge' }, '✓ Done') : null), meter(l, review), inside ? h('span', { class: 'facts' }, inside) : null))));
 }
 
 const widgetCard = (l, w) => h('li', { class: 'widget', style: tint(l.manifest.course) },
   h('a', { href: `#/widget/${part(l.id)}/${part(w.id)}` },
     h('strong', {}, w.title), h('span', { class: 'gist' }, w.about), h('span', { class: 'facts' }, `From ${l.manifest.title}`)));
 
-/** "System design 8", then whatever else is known. */
-const where = (l, ...more) => [`${l.manifest.course}${l.manifest.order ? ` ${l.manifest.order}` : ''}`, ...more].filter(Boolean).join(' · ');
+/** "System design · 4 of 9", or just the course for a lesson that stands alone. */
+function where(l) {
+  const place = placeOf(paths, l);
+  return place ? `${l.manifest.course} · ${place.at} of ${place.sequence.steps.length}` : l.manifest.course;
+}
+/** One mark for each lesson of a sequence: done, here, to do, or not written yet. */
+const track = (sequence, here) => h('span', { class: 'marks', 'aria-hidden': 'true' },
+  ...sequence.steps.map((l) => h('i', { class: [done(l) ? 'done' : '', l.id === here ? 'here' : ''].join(' ').trim() || null })),
+  ...sequence.upcoming.map(() => h('i', { class: 'planned' })));
 /** The most recently made lesson, unless it is archived. */
 const newest = (all) => all.filter((l) => l.when && l.status !== 'archived').sort(byNewest)[0];
 
@@ -230,9 +244,15 @@ function todayScreen() {
   const q = queue();
   const review = states(store);
   const reviewing = all.filter((l) => l.status === 'reviewing');
-  // One unread lesson per course, so the list stays short.
   const latest = newest(all);
-  const next = [...new Map(all.filter((l) => l.status !== 'archived' && !l.read && l !== latest).reverse().map((l) => [l.manifest.course, l])).values()].reverse().slice(0, 3);
+  // The next step of each sequence, the ones already begun first, then lessons
+  // that stand alone and are still unread.
+  const open = [...paths.values()]
+    .map((sequence) => ({ sequence, l: sequence.steps.find((x) => !done(x) && x.status !== 'archived'), begun: sequence.steps.some(done) }))
+    .filter((x) => x.l)
+    .sort((x, y) => y.begun - x.begun);
+  const alone = all.filter((l) => !done(l) && l.status !== 'archived' && l !== latest && !placeOf(paths, l)).sort(byNewest).map((l) => ({ l }));
+  const next = [...open, ...alone].slice(0, 3);
   const due = nextDue(all, review);
   const questions = all.some((l) => l.status !== 'archived' && l.manifest.questions?.length);
   const detail = q.items.length
@@ -247,10 +267,10 @@ function todayScreen() {
         h('p', { class: 'muted' }, detail)),
       q.items.length ? button('Start review', () => go('#/review'), 'primary') : null),
     questions ? button('Quiz me on a mix', () => go('#/quiz/mix'), 'wide') : null,
+    ...(next.length ? section(open.some((x) => x.begun) ? 'Continue' : 'Start here', h('ul', { class: 'cards next' }, ...next.map(({ sequence, l }) => h('li', { style: tint(l.manifest.course) },
+      h('a', { href: `#/lesson/${part(l.id)}` }, h('span', { class: 'kick' }, where(l)), h('strong', {}, l.manifest.title), sequence ? track(sequence, l.id) : null))))) : []),
     ...(comingUp(all, review) ?? []),
     ...(latest ? section('Latest lesson', h('ul', { class: 'cards' }, lessonCard(latest, review, { latest: true, lead: true }))) : []),
-    ...(next.length ? section('Read next', h('ul', { class: 'cards next' }, ...next.map((l) => h('li', { style: tint(l.manifest.course) },
-      h('a', { href: `#/lesson/${part(l.id)}` }, h('span', { class: 'kick' }, where(l)), h('strong', {}, l.manifest.title)))))) : []),
     ...(reviewing.length ? section('In review', h('ul', { class: 'rows' }, ...reviewing.map((l) => h('li', {},
       link(l.manifest.title, `#/lesson/${part(l.id)}`), meter(l, review) ?? h('span', { class: 'muted' }, 'new'))))) : []),
   ];
@@ -264,7 +284,7 @@ let shelf = 'lessons';
 let subject = null;
 let course = null;
 let find = '';
-const SORTS = { newest: 'Newest first', oldest: 'Oldest first', course: 'In course order' };
+const SORTS = { newest: 'Newest first', oldest: 'Oldest first', course: 'Course order' };
 const STATUSES = { all: 'All lessons', reviewing: 'In review', new: 'Not in review', archived: 'Archived' };
 // All lessons open as a timeline; one subject opens in course order.
 let sortAll = 'newest';
@@ -300,13 +320,22 @@ function timeline(shown, review, latest, order) {
   });
 }
 
-function byCourseList(shown, review, latest) {
-  return [...new Set(shown.map((l) => l.manifest.course))].flatMap((name) => {
-    const inCourse = shown.filter((l) => l.manifest.course === name);
+function byCourseList(shown, review, latest, whole) {
+  return [...new Set(shown.map((l) => sequenceKey(l.manifest)))].flatMap((key) => {
+    const inCourse = shown.filter((l) => sequenceKey(l.manifest) === key);
+    const { course: name } = inCourse[0].manifest;
+    const sequence = shelf === 'lessons' ? paths.get(key) : null;
     const items = shelf === 'widgets'
       ? inCourse.flatMap((l) => (l.manifest.widgets ?? []).map((w) => widgetCard(l, w)))
       : inCourse.map((l) => lessonCard(l, review, { latest: l.id === latest?.id }));
-    return items.length ? [h('h3', { class: 'course', style: tint(name) }, name, h('span', {}, String(items.length))), h('ul', { class: 'cards' }, ...items)] : [];
+    if (sequence && whole) items.push(...sequence.upcoming.map((title) => h('li', { class: 'planned' }, h('strong', {}, title), h('span', {}, 'Planned, not written yet'))));
+    const resume = sequence?.steps.find((l) => !done(l) && l.status !== 'archived');
+    return items.length ? [
+      h('h3', { class: 'course', style: tint(name) }, name,
+        h('span', {}, sequence ? `${sequence.steps.filter(done).length} of ${sequence.steps.length} done` : String(items.length)),
+        resume ? link(sequence.steps.some(done) ? 'Continue' : 'Start', `#/lesson/${part(resume.id)}`, 'resume') : null),
+      h('ul', { class: 'cards' }, ...items),
+    ] : [];
   });
 }
 
@@ -328,7 +357,7 @@ function libraryScreen() {
       && (filter === 'all' ? l.status !== 'archived' : l.status === filter)
       && (!terms.length || terms.every((t) => haystack(l).includes(t))));
     const order = sorting();
-    const list = order === 'course' ? byCourseList(shown, review, newest(all)) : timeline(shown, review, terms.length ? null : newest(all), order);
+    const list = order === 'course' ? byCourseList(shown, review, newest(all), filter === 'all' && !terms.length) : timeline(shown, review, terms.length ? null : newest(all), order);
     results.replaceChildren(...(list.length ? list : [h('p', { class: 'empty' }, shelf === 'widgets' && shown.length ? 'No widgets in these lessons.' : 'Nothing here.')]));
   };
 
@@ -417,6 +446,49 @@ function inside(l, parts) {
   return [h('h3', { class: 'sec' }, `What’s inside, ${plural(parts.length, 'part')}`, parts.length > 1 ? all : null), h('div', { class: 'parts' }, ...rows.map((r) => r.node))];
 }
 
+/** Previous, "Lesson 3 of 7", next; the whole path opens underneath. */
+function pathBar(l, place) {
+  if (!place) return null;
+  const { sequence, at, previous, next } = place;
+  const key = `${l.id}:path`;
+  const step = (to, mark, name) => (to
+    ? h('a', { class: 'round', href: `#/lesson/${part(to.id)}`, 'aria-label': `${name}: ${to.manifest.title}` }, mark)
+    : h('span', { class: 'round off', 'aria-hidden': 'true' }, mark));
+  const list = h('ol', { hidden: !unfolded.has(key) },
+    ...sequence.steps.map((x) => h('li', { class: x.id === l.id ? 'here' : null },
+      h('a', { href: `#/lesson/${part(x.id)}`, 'aria-current': x.id === l.id ? 'step' : null }, h('span', {}, x.manifest.title), done(x) ? h('b', { 'aria-label': 'done' }, '✓') : null))),
+    ...sequence.upcoming.map((title) => h('li', { class: 'planned' }, h('span', {}, title), h('small', {}, 'not written yet'))));
+  const toggle = h('button', { type: 'button', class: 'now', 'aria-expanded': String(!list.hidden), onclick: () => {
+    list.hidden = !list.hidden;
+    if (list.hidden) unfolded.delete(key); else unfolded.add(key);
+    toggle.setAttribute('aria-expanded', String(!list.hidden));
+  } }, h('span', {}, `Lesson ${at} of ${sequence.steps.length}`), track(sequence, l.id));
+  return h('div', { class: 'path', role: 'navigation', 'aria-label': `${sequence.course} lessons` }, step(previous, '‹', 'Previous lesson'), toggle, step(next, '›', 'Next lesson'), list);
+}
+
+/** At the end of a lesson: mark it done and move on. */
+function upNext(l, place) {
+  if (!place) return [];
+  const { sequence, at, next } = place;
+  const finish = () => {
+    if (done(l)) return;
+    const was = l.read ?? 0;
+    mark(store, l.id, { read: Date.now() });
+    toast('Marked done', 'Undo', () => mark(store, l.id, { read: was }));
+  };
+  const planned = sequence.upcoming[0];
+  const ask = () => copy(planned
+    ? `Write the next lesson in my "${sequence.course}" sequence for the Lessons app: ${planned}`
+    : `Add the next lesson to my "${sequence.course}" sequence in the Lessons app, after "${l.manifest.title}".`);
+  return [
+    h('h3', { class: 'sec' }, next ? 'Next' : planned ? 'Next, planned' : `End of ${sequence.course}, for now`),
+    next
+      ? h('a', { class: 'upnext', href: `#/lesson/${part(next.id)}` }, h('span', { class: 'kick' }, `Lesson ${at + 1} of ${sequence.steps.length}`), h('strong', {}, next.manifest.title), h('span', { class: 'gist' }, glanceOf(next.manifest).idea))
+      : h('section', { class: 'panel row' }, h('span', {}, planned ?? 'You are on the newest lesson.'), button('Copy a request for it', ask, 'small')),
+    done(l) ? null : button(next ? `Mark done, go to lesson ${at + 1}` : 'Mark done', () => { finish(); if (next) go(`#/lesson/${part(next.id)}`); else render(); }, 'primary wide'),
+  ];
+}
+
 function lessonScreen(id) {
   const l = lesson(store, id);
   if (!l) return [h('p', {}, 'That lesson is not here.'), link('Go to your lessons', '#/library')];
@@ -445,9 +517,11 @@ function lessonScreen(id) {
     const off = !!review.get(key)?.off;
     return fold(key, c.front, [rich(c.back), button(off ? 'Ask this again' : 'Stop asking this', () => skipCard(store, key, !off), 'small')], off ? 'fact off' : 'fact');
   });
+  const place = placeOf(paths, l);
   return [
     h('div', { class: 'glance', style: tint(m.course) }, ...[
-      h('p', { class: 'kick' }, h('span', {}, [subjectOf(m) === m.course ? null : subjectOf(m), where(l)].filter(Boolean).join(' · ')), h('span', { class: 'when' }, l.when ? dayLabel(l.when.at) : '')),
+      h('p', { class: 'kick' }, h('span', {}, [subjectOf(m) === m.course ? null : subjectOf(m), m.course].filter(Boolean).join(' · ')), h('span', { class: 'when' }, l.when ? dayLabel(l.when.at) : '')),
+      pathBar(l, place),
       h('h2', { class: 'title' }, m.title),
       g.idea ? h('p', { class: 'idea' }, g.idea) : null,
       l.status === 'archived' ? h('section', { class: 'panel row' }, h('span', {}, 'Archived. It will not ask for review.'), button('Reopen', () => status('reviewing', 'Back in review'))) : null,
@@ -468,6 +542,7 @@ function lessonScreen(id) {
         h('div', { class: 'facts-list' }, ...facts),
       ] : []),
       m.drill?.length ? fold(`${id}:drill`, 'Questions to ask your AI next', m.drill.map((d) => h('p', { class: 'drill' }, h('span', {}, d), button('Copy', () => copy(`${m.title}, drill-down: ${d}`), 'small'))), 'group') : null,
+      ...upNext(l, place),
       h('label', { for: 'notes' }, h('h3', { class: 'sec' }, 'My notes')),
       notes,
       l.status !== 'archived' ? button('Archive lesson', () => status('archived', 'Archived. It will not ask for review.'), 'wide quiet') : null,
@@ -476,6 +551,16 @@ function lessonScreen(id) {
       questions ? link(last ? `Quiz, last time ${last.right} of ${last.total}` : `Quiz, ${plural(questions, 'question')}`, `#/quiz/${part(id)}`, 'btn go') : null,
       link('Full lesson', `#/read/${part(id)}`, 'btn')),
   ];
+}
+
+function turn(l) {
+  const place = placeOf(paths, l);
+  if (!place) return null;
+  const { sequence, at, previous, next } = place;
+  return h('div', { class: 'turn', role: 'navigation', style: tint(l.manifest.course), 'aria-label': `${sequence.course} lessons` },
+    previous ? h('a', { href: `#/read/${part(previous.id)}`, 'aria-label': `Previous lesson: ${previous.manifest.title}` }, '‹ Previous') : h('span', {}),
+    h('b', {}, `${at} of ${sequence.steps.length}`),
+    next ? h('a', { href: `#/read/${part(next.id)}`, 'aria-label': `Next lesson: ${next.manifest.title}` }, 'Next ›') : h('span', {}));
 }
 
 function readScreen(id, anchor) {
@@ -487,6 +572,7 @@ function readScreen(id, anchor) {
       l.status === 'new' ? button('Keep it', async (e) => { e.target.hidden = true; await setStatus(store, id, 'reviewing'); toast('Added to review'); }, 'small primary') : null,
       l.manifest.questions?.length ? button('Quiz', () => go(`#/quiz/${part(id)}`), 'small') : null),
     lessonFrame(l, { anchor }, 'reader', l.manifest.title),
+    turn(l),
   ];
 }
 

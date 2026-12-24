@@ -1,12 +1,19 @@
 // Check lesson files before giving them to the library:
 //   node scripts/validate-lesson.mjs a.lesson.html [more…]
+// To check a sequence, give it every lesson of the course at once.
 import { readFileSync } from 'node:fs';
 import { checkLesson } from '../apps/lessons/lib/lesson-format.js';
+import { checkSequences } from '../apps/lessons/lib/sequence.js';
 
 let failed = !process.argv[2];
 if (failed) console.log('Usage: node scripts/validate-lesson.mjs <file.lesson.html> …');
-for (const file of process.argv.slice(2)) {
-  const { manifest, errors, warnings, gaps } = checkLesson(readFileSync(file, 'utf8'));
+// Read them all first: a sequence can only be checked as a whole.
+const files = process.argv.slice(2).map((file) => ({ file, ...checkLesson(readFileSync(file, 'utf8')) }));
+const together = checkSequences(files.map((f) => f.manifest).filter(Boolean));
+for (const { file, manifest, errors, warnings, gaps } of files) {
+  const mine = (list) => list.filter((x) => x.id === manifest?.id).map((x) => x.message);
+  gaps.push(...mine(together.gaps));
+  warnings.push(...mine(together.warnings));
   const bad = errors.length + gaps.length > 0;
   failed ||= bad;
   console.log(`${bad ? 'FAIL' : 'ok  '} ${file}${manifest ? `: ${manifest.widgets?.length ?? 0} widgets, ${manifest.cards?.length ?? 0} cards, ${manifest.questions?.length ?? 0} questions` : ''}`);

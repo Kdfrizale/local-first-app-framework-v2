@@ -50,6 +50,8 @@ export function checkLesson(html) {
   if (!SLUG.test(m.id ?? '')) errors.push('"id" must be lowercase letters, numbers and dashes.');
   if (!text(m.title)) errors.push('"title" is missing.');
   if (!text(m.course)) errors.push('"course" is missing.');
+  if (m.order !== undefined && !(Number.isInteger(m.order) && m.order > 0)) errors.push('"order" is the lesson’s place in its sequence: 1, 2, 3. Leave it out for a lesson that stands alone.');
+  if (m.upcoming !== undefined && !(Array.isArray(m.upcoming) && m.upcoming.every(text))) errors.push('"upcoming" must be a list of titles.');
   if (!text(m.summary)) warnings.push('"summary" is missing; the catalog and search use it.');
   const gaps = [];
   if (m.created === undefined) gaps.push('"created" is missing. Set it to when you made the lesson, like "2026-12-24T11:24-05:00"; the timeline sorts by it.');

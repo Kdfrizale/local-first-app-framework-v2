@@ -12,6 +12,7 @@ import { createIndex } from '../apps/lessons/lib/search.js';
 import { frameDoc, widgetFile } from '../apps/lessons/lib/frame.js';
 import { lessonDate, readDate, byNewest, byOldest } from '../apps/lessons/lib/dates.js';
 import { glanceOf, subjectOf, PICTURES } from '../apps/lessons/lib/glance.js';
+import { sequences, placeOf, checkSequences } from '../apps/lessons/lib/sequence.js';
 
 const example = readFileSync(new URL('../apps/lessons/example.lesson.html', import.meta.url), 'utf8');
 const manifest = readManifest(example);
@@ -187,4 +188,33 @@ test('odd input in the front page never breaks a lesson', () => {
 test('the format notes name every picture type the app can draw', () => {
   const notes = readFileSync(new URL('../apps/lessons/LESSON-FORMAT.md', import.meta.url), 'utf8');
   for (const type of PICTURES) assert.ok(notes.includes(`| \`${type}\` |`), type);
+});
+
+const step = (id, order, extra = {}, course = 'Maps') => ({ id, manifest: { id, title: id, subject: 'Geography', course, order, ...extra } });
+
+test('lessons of a course with an order form a sequence, with previous and next', () => {
+  const all = [step('c', 3), step('a', 1, { upcoming: ['old plan'] }), step('b', 2), step('alone', undefined), step('solo', 1, {}, 'Rivers')];
+  const found = sequences(all);
+  assert.equal(found.size, 1);
+  const place = placeOf(found, all[2]);
+  assert.deepEqual([place.at, place.previous.id, place.next.id, place.sequence.steps.length], [2, 'a', 'c', 3]);
+  assert.deepEqual(place.sequence.upcoming, [], 'only the last lesson holds the plan');
+  assert.equal(placeOf(found, all[3]), null, 'no order, so it stands alone');
+  assert.equal(placeOf(found, all[4]), null, 'a course of one is not a sequence');
+});
+
+test('a single lesson with more planned after it starts a sequence', () => {
+  const only = step('a', 1, { upcoming: ['Second', 'a', 7] });
+  const place = placeOf(sequences([only]), only);
+  assert.deepEqual(place.sequence.upcoming, ['Second']);
+});
+
+test('the checker catches two lessons in one place, gaps and a plan in the wrong lesson', () => {
+  const manifests = [step('a', 1, { upcoming: ['x'] }), step('b', 1), step('d', 4), step('loose', undefined)].map((l) => l.manifest);
+  const { gaps, warnings } = checkSequences(manifests);
+  assert.deepEqual(gaps.map((g) => g.id), ['b']);
+  assert.match(warnings.map((w) => w.message).join(' '), /jumps from 1 to 4/);
+  assert.match(warnings.map((w) => w.message).join(' '), /stands alone/);
+  assert.match(warnings.map((w) => w.message).join(' '), /"upcoming" is read from the last lesson/);
+  assert.match(checkLesson(replaceManifest(example, { ...manifest, order: 0 })).errors.join(), /"order"/);
 });

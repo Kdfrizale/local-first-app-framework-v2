@@ -8,6 +8,8 @@ their own, quizzes when you choose to take them, and spaced review of the facts.
 - **At a glance.** The list shows each lesson's main idea, topics and one number.
   A lesson opens to its key numbers, a diagram and an outline that opens part by
   part, with the widgets inside.
+- **Sequences.** Lessons of one course with an `order` form a path: lesson 3 of 7,
+  previous and next, what is done, and where to continue.
 - **Subjects** come from the lesson files, so there are no folders to manage. A
   subject with more than one course also shows its courses.
 - **Timeline** of lessons by the date they were made, newest or oldest first, or in
