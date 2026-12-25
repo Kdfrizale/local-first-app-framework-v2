@@ -135,6 +135,8 @@ function up(hash) {
   history.go(steps);
 }
 const upLink = (text, href, cls, label) => h('a', { href, class: cls, 'data-up': true, 'aria-label': label }, text);
+// The lesson and reader screens have no header, so they carry their own way out.
+const missingLesson = () => [h('p', {}, 'That lesson is not here.'), upLink('Go to your lessons', '#/')];
 /** Two ways out of a finished quiz or practice: the course, or the lesson. */
 function wayOut(id) {
   const l = lesson(store, id);
@@ -419,7 +421,7 @@ function dock(l, place) {
 
 function lessonScreen(id) {
   const l = lesson(store, id);
-  if (!l) return [h('p', {}, 'That lesson is not here.'), link('Go to your lessons', '#/')];
+  if (!l) return missingLesson();
   const m = l.manifest;
   const g = glanceOf(m);
   const review = states(store);
@@ -513,7 +515,7 @@ function turn(l) {
 
 function readScreen(id, anchor) {
   const l = lesson(store, id);
-  if (!l) return [h('p', {}, 'That lesson is not here.')];
+  if (!l) return missingLesson();
   if (!l.read) mark(store, id, { read: Date.now() });
   return [
     h('div', { class: 'bar', style: tint(l.manifest.course) }, upLink(`‹ ${l.manifest.course}`, '#/', 'backc'), h('span', { class: 'space' }),
