@@ -15,6 +15,7 @@ How sync works: [DESIGN.md](DESIGN.md).
 | `apps/goals` | lead and lag measures, hand-drawn SVG charts with pace lines and a shared cursor, tallies that add up across devices |
 | `apps/habits` | counters that add up across devices, reordering by position |
 | `apps/lists` | the smallest app: a checklist |
+| `apps/serverways` | a system design simulator game: incidents and challenges, offline, no sync (its [model and limits](apps/serverways/MODEL.md)) |
 
 Layout: `framework/` is shared; each folder in `apps/` is one installable app;
 `site/` is the front page. `npm run build` assembles `dist/<app>/`.

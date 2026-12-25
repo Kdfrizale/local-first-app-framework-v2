@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b0e1b">
+  <meta name="description" content="Build request-handling systems and watch them break under load.">
+  <title>Serverways</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./fonts.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><span class="logo-mark" id="logoMark"></span><span>Serverways</span></div>
+  <div class="pills" id="scens" role="group" aria-label="Scenario"></div>
+  <div class="seg" id="levels" role="group" aria-label="Difficulty">
+    <button data-level="beginner" aria-pressed="true">Beginner</button>
+    <button data-level="intermediate" aria-pressed="false">Intermediate</button>
+    <button data-level="advanced" aria-pressed="false">Advanced</button>
+  </div>
+  <div class="hud">
+    <div class="stat"><span>Throughput</span><b id="m-rps">–</b></div>
+    <div class="stat"><span>Success</span><b id="m-ok">–</b></div>
+    <div class="stat"><span>p95</span><b id="m-p95">–</b></div>
+    <div class="stat"><span>Cost</span><b id="m-cost">–</b></div>
+    <div class="stat streak" id="streakBox"><span>Streak</span><b id="m-streak">0</b></div>
+    <div class="stat"><span>Time</span><b id="m-time">–</b></div>
+  </div>
+</header>
+
+<nav class="rail" id="rail" aria-label="Tools"></nav>
+
+<section class="stage" id="stage">
+  <canvas id="cv" aria-label="Architecture canvas"></canvas>
+  <div id="banner"></div>
+  <div id="result" hidden></div>
+  <div id="dash" class="dash" hidden role="dialog" aria-label="Telemetry">
+  <div class="dash-card">
+    <div class="dash-head">
+      <div><h2>Telemetry</h2><span class="muted" id="dashSub">Sampled every 250 ms of simulated time</span></div>
+      <button class="icon-btn" id="dashClose" aria-label="Close telemetry">✕</button>
+    </div>
+    <div class="dash-body">
+      <aside class="dash-side">
+        <h3 id="sideH1">Metric</h3>
+        <div class="stack" id="dashMetrics"></div>
+        <h3 id="sideH2">Nodes</h3>
+        <div class="stack" id="dashNodes"></div>
+        <div class="tr-list" id="traceList" hidden></div>
+      </aside>
+      <section class="dash-main">
+        <p id="dashEmpty" class="muted">Run a scenario to collect telemetry. Charts fill in as traffic runs. Hover to read exact values.</p>
+        <canvas id="bigChart" class="chart"></canvas>
+        <h3 id="sumHead">Summary</h3>
+        <div id="dashTable"></div>
+        <h3 id="healthHead">Health by node (peaks)</h3>
+        <div id="healthTable"></div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="zoom" role="group" aria-label="View">
+    <button id="zIn" title="Zoom in (+)">+</button>
+    <button id="zOut" title="Zoom out (-)">−</button>
+    <button id="zFit" title="Fit view (0)">Fit</button>
+    <button id="zFull" title="Expand (F)">Expand</button>
+  </div>
+</section>
+
+<aside class="panel" id="panel" aria-live="polite"></aside>
+
+<footer class="dock">
+  <div class="legend" id="types"></div>
+  <div class="ctrl">
+    <span id="hint" role="status"></span>
+    <div class="speeds" id="pkts" role="group" aria-label="Packets shown"></div>
+    <div class="speeds" id="speeds" role="group" aria-label="Speed"></div>
+    <button class="icon-btn" id="dashBtn" title="Telemetry (T)"></button>
+    <button class="icon-btn" id="soundBtn" aria-pressed="true" title="Sound"></button>
+    <button class="icon-btn" id="restartBtn" title="Restart run (R)" hidden></button>
+    <button id="editBtn" hidden></button>
+    <button id="runBtn"></button>
+  </div>
+</footer>
+</body>
+</html>
