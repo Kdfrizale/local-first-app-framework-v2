@@ -13,7 +13,8 @@ import { frameDoc, widgetFile } from '../apps/lessons/lib/frame.js';
 import { lessonDate, readDate, byNewest, byOldest } from '../apps/lessons/lib/dates.js';
 import { glanceOf, subjectOf, PICTURES } from '../apps/lessons/lib/glance.js';
 import { sequences, placeOf, checkSequences, isDone } from '../apps/lessons/lib/sequence.js';
-import { stepsBack } from '../apps/lessons/lib/trail.js';
+import { stepsBack, under } from '../apps/lessons/lib/trail.js';
+import { categories, pageOf, keepGoing } from '../apps/lessons/lib/hub.js';
 
 const example = readFileSync(new URL('../apps/lessons/example.lesson.html', import.meta.url), 'utf8');
 const manifest = readManifest(example);
@@ -235,6 +236,29 @@ test('back controls return to what is already in the history', () => {
   assert.equal(stepsBack(['#/', '#/search'], '#/'), -2);
   // Another lesson's page is under us: go there, then swap it.
   assert.equal(stepsBack(['#/', lesson], '#/lesson/b'), -1);
+  // Never past the last visit home: that was another journey.
+  assert.equal(stepsBack(['#/', '#/subject/a', '#/', lesson], '#/subject/a'), 0);
+  assert.equal(under(Array(60).fill('#/'), lesson).length, 40);
   // Opened straight from a link: nothing to return to.
   assert.equal(stepsBack([], '#/'), 0);
+});
+
+test('categories and courses come from the lessons, and each lesson has one page', () => {
+  const l = (id, subject, course, order, extra = {}) => ({ id, when: { at: extra.at ?? 1 }, read: extra.read, manifest: { id, title: id, subject, course, order, upcoming: extra.upcoming } });
+  const all = [
+    l('a2', 'Computing', 'System design', 2), l('a1', 'Computing', 'System design', 1, { read: 9 }), l('ref', 'Computing', 'System design'),
+    l('net', 'Computing', 'Networking', undefined, { at: 5 }), l('k1', 'Knots', 'Knots', 1, { upcoming: ['Hitches'] }),
+  ];
+  const found = categories(all, (x) => !!x.read);
+  assert.deepEqual([...found.keys()].sort(), ['Computing', 'Knots']);
+  const computing = found.get('Computing');
+  assert.deepEqual([computing.total, computing.done, computing.courses.size], [4, 1, 2]);
+  assert.deepEqual(computing.courses.get('System design').lessons.map((x) => x.id), ['a1', 'a2', 'ref']);
+  assert.equal(pageOf(found, all[0]), '#/course/Computing/System%20design');
+  assert.equal(pageOf(found, all[3]), '#/subject/Computing', 'a lone lesson needs no page of its own');
+  assert.equal(pageOf(found, all[4]), '#/subject/Knots', 'one course, so no course level');
+  assert.equal(pageOf(found, l('gone', 'Computing', 'System design', 3)), '#/', 'an archived lesson is listed nowhere');
+  const { begun } = keepGoing(found, (x) => !!x.read);
+  assert.deepEqual(begun.map((x) => [x.course.name, x.next.id]), [['System design', 'a2']]);
+  assert.equal(keepGoing(found, () => false).start.course.name, 'System design', 'with nothing begun, one to start');
 });

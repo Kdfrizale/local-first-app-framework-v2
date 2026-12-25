@@ -11,7 +11,13 @@ const screenOf = (hash) => hash.replace(/^#\/?/, '').split('/')[0].replace('libr
  * screen of the same kind (another lesson), which the caller then replaces.
  */
 export function stepsBack(trail, target) {
-  let i = trail.lastIndexOf(target);
-  if (i < 0) i = trail.findLastIndex((hash) => screenOf(hash) === screenOf(target));
-  return i < 0 ? 0 : i - trail.length;
+  // Only the current branch, from the last visit home: older entries belong to
+  // another journey, and the browser may no longer hold them.
+  const branch = trail.slice(Math.max(0, trail.lastIndexOf('#/')));
+  let i = branch.lastIndexOf(target);
+  if (i < 0) i = branch.findLastIndex((hash) => screenOf(hash) === screenOf(target));
+  return i < 0 ? 0 : i - branch.length;
 }
+
+/** What lies under a new entry. Browsers keep about 50, so no more is worth holding. */
+export const under = (trail, hash) => [...trail, hash].slice(-40);

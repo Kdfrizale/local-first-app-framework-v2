@@ -5,13 +5,16 @@ their own, quizzes when you choose to take them, and spaced review of the facts.
 
 - **Lessons** are HTML files in `lessons/lessons/` in your private data repository,
   added by you or an AI agent. See [LESSON-FORMAT.md](LESSON-FORMAT.md).
-- **One screen.** Review when cards are due, the lesson to continue, then every
-  course with its progress. Switch to "By date" to see what was added last.
+- **Home** shows the review button when cards are due, the courses you are in the
+  middle of, the three newest lessons and a tile for every category. A category
+  opens to its courses, a course to its lessons. Search reaches any of them, and
+  you can pin a category or course to keep it first. All lessons by date are one
+  tap from "Recently added".
 - **At a glance.** A lesson opens to its main idea, key numbers, a diagram and an
   outline that opens part by part, with the widgets inside. One bottom bar marks
   it done, quizzes you or opens the full lesson.
-- **Subjects and sequences** come from the lesson files, so there are no folders
-  to manage.
+- **Categories and sequences** come from the lesson files (`subject`, `course`,
+  `order`), so there are no folders to manage.
 - **Review** is opt-in per lesson. Cards are scheduled with FSRS-5 at 90% target
   recall; a forgotten card returns in the same session. Undo the last answer, or
   stop asking a card for good.
