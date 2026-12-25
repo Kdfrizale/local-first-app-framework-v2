@@ -21,6 +21,7 @@ import { frameDoc, widgetFile } from './lib/frame.js';
 import { byNewest, dayLabel } from './lib/dates.js';
 import { glanceOf, subjectOf } from './lib/glance.js';
 import { sequences, sequenceKey, placeOf, isDone } from './lib/sequence.js';
+import { stepsBack } from './lib/trail.js';
 import { picture } from './lib/pictures.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -114,8 +115,34 @@ function rich(text, tag = 'p', cls) {
 const button = (text, onclick, cls) => h('button', { type: 'button', onclick, class: cls }, text);
 const link = (text, href, cls) => h('a', { href, class: cls }, text);
 const section = (title, ...children) => [h('h3', {}, title), ...children];
+// Where we are in the history, and what lies under it.
+const normal = (hash) => (hash.length > 1 ? hash : '#/');
+let here = { hash: normal(location.hash), trail: history.state?.trail ?? [] };
+let carry = null; // the trail for an entry about to be replaced
+let wanted = null; // where an "up" move is heading
 /** Move along a sequence without stacking up history, so Back leaves it. */
-const step = (hash) => location.replace(hash);
+const step = (hash) => {
+  if (hash === here.hash) return;
+  carry = here.trail;
+  location.replace(hash);
+};
+/** Back to the lesson or the home screen, never to whatever came last. */
+function up(hash) {
+  if (hash === here.hash) return;
+  const steps = stepsBack(here.trail, hash);
+  if (!steps) return step(hash);
+  wanted = hash;
+  history.go(steps);
+}
+const upLink = (text, href, cls, label) => h('a', { href, class: cls, 'data-up': true, 'aria-label': label }, text);
+/** Two ways out of a finished quiz or practice: the course, or the lesson. */
+function wayOut(id) {
+  const l = lesson(store, id);
+  return [
+    button(`Back to ${l?.manifest.course ?? 'your lessons'}`, () => up('#/'), 'primary wide'),
+    l ? button('Back to the lesson', () => up(`#/lesson/${part(id)}`), 'wide') : null,
+  ];
+}
 const copy = (text) => navigator.clipboard.writeText(text).then(() => toast('Copied'), () => toast('Copy was blocked'));
 
 // Keep folds open when the screen redraws under them.
@@ -421,9 +448,7 @@ function lessonScreen(id) {
   const ask = () => copy(planned
     ? `Write the next lesson in my "${m.course}" sequence for the Lessons app: ${planned}`
     : `Add the next lesson to my "${m.course}" sequence in the Lessons app, after "${m.title}".`);
-  // Back to the list, with this course open.
-  const home = h('a', { class: 'backc', href: '#/' }, `‹ ${where(l)}`);
-  home.addEventListener('click', () => { if (place) openCourses.set(place.sequence.key, true); });
+  const home = upLink(`‹ ${where(l)}`, '#/', 'backc');
   return [
     h('div', { class: 'glance', style: tint(m.course) }, ...[
       h('div', { class: 'ltop' }, home, h('span', {}, l.when ? dayLabel(l.when.at) : '')),
@@ -491,7 +516,7 @@ function readScreen(id, anchor) {
   if (!l) return [h('p', {}, 'That lesson is not here.')];
   if (!l.read) mark(store, id, { read: Date.now() });
   return [
-    h('div', { class: 'bar' }, link('‹', `#/lesson/${part(id)}`, 'round'), h('strong', {}, l.manifest.title),
+    h('div', { class: 'bar', style: tint(l.manifest.course) }, upLink(`‹ ${l.manifest.course}`, '#/', 'backc'), h('span', { class: 'space' }),
       l.manifest.questions?.length ? button('Quiz', () => go(`#/quiz/${part(id)}`), 'small') : null),
     lessonFrame(l, { anchor }, 'reader', l.manifest.title),
     turn(l),
@@ -596,7 +621,7 @@ function startSession(only) {
 }
 
 const focusBar = (back, value, max, right) => h('div', { class: 'focusbar' },
-  h('a', { href: back, class: 'round', 'aria-label': 'Close' }, '✕'),
+  upLink('✕', back, 'round', 'Close'),
   h('progress', { max, value }),
   h('span', { class: 'muted' }, right));
 
@@ -628,7 +653,7 @@ function reviewScreen(only) {
         n ? h('p', {}, `${plural(n, 'card')} reviewed${forgot ? `, ${plural(forgot, 'retry', 'retries')}` : ''}.`) : h('p', { class: 'muted' }, 'Cards come from lessons you keep in review.'),
         sure.length ? h('p', {}, `When you said you knew it, you were right ${sure.filter((s) => s.rating > 1).length} of ${sure.length} times.`) : null,
         due && due > Date.now() ? h('p', { class: 'muted' }, `Next card due in ${inTime(due - Date.now())}.`) : null),
-      button('Done', () => go(back), 'primary wide'),
+      ...(only ? wayOut(only) : [button('Done', () => up('#/'), 'primary wide')]),
       session.history.length ? button('Undo last answer', undo, 'wide quiet') : null,
     ].filter(Boolean));
   };
@@ -756,11 +781,11 @@ function quizScreen(id) {
         h('p', { class: 'big' }, `${right}/${total}`),
         missed.length ? h('p', {}, `${plural(missed.length, 'miss', 'misses')} saved as review cards.`) : h('p', {}, 'All of them.')),
       ...outside.map((l) => button(`Keep “${l.manifest.title}” in review`, async (e) => { await setStatus(store, l.id, 'reviewing'); e.target.disabled = true; }, 'wide')),
-      button('Done', () => go(back), 'primary wide'));
+      ...wayOut(id).filter(Boolean));
   };
   const draw = () => {
     const item = quiz.items[quiz.at];
-    if (!item) return quiz.results.length ? finish() : box.replaceChildren(h('p', {}, 'No questions yet.'), link('Back', back));
+    if (!item) return quiz.results.length ? finish() : box.replaceChildren(h('p', {}, 'No questions yet.'), upLink('Back', back));
     const { q, lessonId } = item;
     const l = lesson(store, lessonId);
     const advance = () => { quiz.at++; draw(); scrollTo(0, 0); };
@@ -845,20 +870,25 @@ function settingsScreen() {
 /** From the "new lesson" message: the list by date, newest at the top. */
 function showNewest() {
   showByDate(true, false);
-  if (location.hash === '#/') render();
-  else go('#/');
+  if (here.hash === '#/') render();
+  else up('#/');
 }
 
 // ----------------------------------------------------------------- router ----
 const screens = { '': homeScreen, library: homeScreen, lesson: lessonScreen, read: readScreen, widget: widgetScreen, search: searchScreen, review: reviewScreen, quiz: quizScreen, settings: settingsScreen };
 const TITLES = { '': 'Lessons', library: 'Lessons', search: 'Search', settings: 'Settings' };
 let current = '';
+let cameFrom = null; // the lesson last on screen, so home can return to it
 function render() {
   let [name = '', ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
   if (!screens[name]) name = '';
   if (name === 'library') name = '';
   keys = null;
   paint();
+  if (args[0] && ['lesson', 'read', 'quiz', 'review'].includes(name)) cameFrom = args[0];
+  const back = !name && current !== location.hash && cameFrom ? lesson(store, cameFrom) : null;
+  const course = back && placeOf(paths, back);
+  if (course) openCourses.set(course.sequence.key, true);
   document.body.dataset.screen = name || 'home';
   const title = TITLES[name];
   $('#title').textContent = title ?? '';
@@ -867,6 +897,11 @@ function render() {
   $('#tools').hidden = !!name;
   view.replaceChildren(...screens[name](...args).filter(Boolean));
   if (current !== location.hash) { current = location.hash; scrollTo(0, 0); }
+  if (back) {
+    cameFrom = null;
+    const spot = view.querySelector(`.group a.row[href="#/lesson/${part(back.id)}"]`);
+    if (spot && spot.getBoundingClientRect().bottom > innerHeight) spot.scrollIntoView({ block: 'center' });
+  }
 }
 // Redraw, but never under someone's hands or a running frame.
 function redraw(change) {
@@ -874,18 +909,28 @@ function redraw(change) {
   if (/TEXTAREA|INPUT/.test(document.activeElement?.tagName) && change?.source !== 'remote') return;
   render();
 }
-let moved = 0;
-$('#back').addEventListener('click', () => (moved ? history.back() : go('#/')));
+history.scrollRestoration = 'manual';
+history.replaceState({ trail: here.trail }, '');
+$('#back').addEventListener('click', () => up('#/'));
 // Set the hash ourselves, so links also work where the page sits inside a frame
 // with a different base address.
 document.addEventListener('click', (event) => {
-  const href = event.target.closest?.('a[href^="#"]')?.getAttribute('href');
-  if (!href) return;
+  const a = event.target.closest?.('a[href^="#"]');
+  if (!a) return;
   event.preventDefault();
-  location.hash = href;
+  if (a.hasAttribute('data-up')) up(a.getAttribute('href'));
+  else location.hash = a.getAttribute('href');
 });
 addEventListener('hashchange', () => {
-  moved++;
+  // A new entry has no trail yet; one we return to already has its own.
+  if (!history.state?.trail) history.replaceState({ trail: carry ?? [...here.trail, here.hash] }, '');
+  carry = null;
+  here = { hash: normal(location.hash), trail: history.state.trail };
+  if (wanted) {
+    const target = wanted;
+    wanted = null;
+    if (here.hash !== target) return step(target);
+  }
   if (!location.hash.startsWith('#/review')) session = null;
   if (!location.hash.startsWith('#/quiz')) quiz = null;
   render();

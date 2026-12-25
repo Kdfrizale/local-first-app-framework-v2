@@ -294,7 +294,8 @@ progress::-moz-progress-bar { background: var(--accent); }
 iframe { width: 100%; border: 1px solid var(--line); border-radius: 14px; background: var(--card); display: block; }
 iframe.auto { height: 420px; }
 .bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem 0.5rem; }
-.bar strong { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .space { flex: 1; }
+.bar .backc { min-width: 0; white-space: nowrap; overflow: hidden; }
 body[data-screen="read"] { height: 100dvh; min-height: 0; }
 body[data-screen="read"] main { max-width: none; }
 body[data-screen="read"] .top { display: none; }

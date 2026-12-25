@@ -13,6 +13,7 @@ import { frameDoc, widgetFile } from '../apps/lessons/lib/frame.js';
 import { lessonDate, readDate, byNewest, byOldest } from '../apps/lessons/lib/dates.js';
 import { glanceOf, subjectOf, PICTURES } from '../apps/lessons/lib/glance.js';
 import { sequences, placeOf, checkSequences, isDone } from '../apps/lessons/lib/sequence.js';
+import { stepsBack } from '../apps/lessons/lib/trail.js';
 
 const example = readFileSync(new URL('../apps/lessons/example.lesson.html', import.meta.url), 'utf8');
 const manifest = readManifest(example);
@@ -225,4 +226,15 @@ test('your own done mark outranks what reading, review and quizzes suggest', () 
   assert.equal(isDone({ id: 'a', status: 'new', done: null }, new Set(['a'])), true);
   assert.equal(isDone({ id: 'a', status: 'reviewing', read: 1, done: false }, new Set(['a'])), false);
   assert.equal(isDone({ id: 'a', status: 'new', done: true }), true);
+});
+
+test('back controls return to what is already in the history', () => {
+  const lesson = '#/lesson/a';
+  assert.equal(stepsBack(['#/', lesson], '#/'), -2);
+  assert.equal(stepsBack(['#/', lesson], lesson), -1);
+  assert.equal(stepsBack(['#/', '#/search'], '#/'), -2);
+  // Another lesson's page is under us: go there, then swap it.
+  assert.equal(stepsBack(['#/', lesson], '#/lesson/b'), -1);
+  // Opened straight from a link: nothing to return to.
+  assert.equal(stepsBack([], '#/'), 0);
 });
