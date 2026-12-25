@@ -106,6 +106,11 @@
     piano:    { tile: 'DiningRoomMAD27', type: 'search', label: 'The piano', at: [0.2, 0.22], node: 'piano' }
   },
 
+  puzzles: {
+    charts: { type: 'gas', title: 'The chart room lamps', text: 'Feed the lamp lines and study the course.',
+      solved: [{ say: 'It ends over the Sunken Shelf, where the coast station can still hear you if you use the old emergency wavelength.' }, { flag: 'wave' }, { clue: 1 }, { remove: 'charts' }] }
+  },
+
   nodes: {
     toHold:    { title: 'Cargo hatch', text: 'The ladder goes down into the sound of water.', do: [{ remove: 'toHold' }, { reveal: 'StorageHold' }] },
     toAft:     { title: 'Way aft', text: 'You go hand over hand along the rail.', do: [{ remove: 'toAft' }, { reveal: 'ShipDeck2' }] },
@@ -123,9 +128,7 @@
       pass: [{ say: 'One passenger booked a piano aboard, and no cabin.' }, { flag: 'singer' }, { clue: 1 }, { remove: 'manifest' }],
       fail: [{ say: 'The ink runs. Try again.' }] },
     locker:    { title: 'Sea chest', text: 'Someone\'s whole life, folded small.', do: [{ say: 'A serviceable weapon under an oilskin.' }, { card: 'coal_shovel' }, { remove: 'locker' }] },
-    charts:    { title: 'Chart table', text: 'You study the course drawn in wet ink.', test: { skill: 'Lore' },
-      pass: [{ say: 'It ends over the Sunken Shelf, where the coast station can still hear you if you use the old emergency wavelength.' }, { flag: 'wave' }, { clue: 1 }, { remove: 'charts' }],
-      fail: [{ say: 'It is only a line. Try again.' }] },
+    charts:    { title: 'Chart table', text: 'A course is drawn in wet ink, but the lamp over the table has died.', do: [{ puzzle: 'charts' }] },
     cabinet:   { title: 'Medicine cabinet', text: 'Brown bottles, clean linen.',
       do: [{ say: 'Dressings and smelling salts. The investigator who searched may discard 1 facedown Damage or Horror card, and take 1 off their total in the Bag.' }, { remove: 'cabinet' }] },
     piano:     { title: 'The piano', text: 'The same six notes, again and again.', test: { skill: 'Will' },

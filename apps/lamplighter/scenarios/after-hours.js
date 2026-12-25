@@ -64,6 +64,13 @@
     ['MainExhibit', 'DungeonHall', 'Cellar stair', 'The key grates, and then turns.', { need: 'item:Vault key', locked: 'A barred door marked STAFF ONLY. Someone on the night staff carries the key.' }]
   ],
 
+  puzzles: {
+    pick: { type: 'numbers', title: 'The counting lock', text: 'The clicks tell you how many wheels are right, but never which.',
+      solved: [{ item: 'The Ashen Mask' }, { remove: 'case' }] },
+    crates: { type: 'crates', title: 'The packing crates', text: 'Shift the others until the gilt crate reaches the door.', how: 'Slide the crates, only along their length, until the gilt one reaches the door. Tap a crate, then a lit square.',
+      solved: [{ say: 'Seven crates, each the size of a mask. Six are full. You know now what he is collecting.' }, { flag: 'seven' }, { clue: 1 }, { remove: 'crates' }] }
+  },
+
   nodes: {
     desk: { title: 'Guard\'s desk', text: 'Drawers, a thermos, a newspaper folded at the racing.', do: [{ card: 'bulletproof_vest' }, { remove: 'desk' }] },
     book: { title: 'Visitor book', text: 'Who came to look at the mask?', test: { skill: 'Observation' },
@@ -86,16 +93,12 @@
       { label: 'Dial the number', if: 'code', do: [{ item: 'The Ashen Mask' }, { say: 'The lid lifts without a whisper.' }, { remove: 'case' }] },
       { label: 'Work the lock by feel', do: [{ node: 'pick' }] },
       { label: 'Smash it', do: [{ item: 'The Ashen Mask' }, { noise: 5 }, { remove: 'case' }] } ] },
-    pick: { title: 'By feel', text: 'You listen to the wheels.', test: { skill: 'Agility' },
-      pass: [{ item: 'The Ashen Mask' }, { remove: 'case' }],
-      fail: [{ say: 'The wire twitches.' }, { noise: 2 }] },
+    pick: { title: 'By feel', text: 'Four brass wheels, and a faint click now and then as you turn them. You listen.', do: [{ puzzle: 'pick' }] },
     doors: { title: 'Street doors', text: 'Outside, the gas lamps and a waiting motor.', need: 'item:The Ashen Mask', locked: 'You could leave now, but you would leave empty handed.', buttons: [
       { label: 'Slip out quietly', if: 'noise<5', do: [{ end: 'clean' }] },
       { label: 'Run for it', if: '!noise<5', do: [{ end: 'loud' }] },
       { label: 'Put the mask down and go', do: [{ end: 'left' }] } ] },
-    crates: { title: 'Packing crates', text: 'Addressed to Mr. Lisle, already.', test: { skill: 'Will' },
-      pass: [{ say: 'Seven crates, each the size of a mask. Six are full. You know now what he is collecting.' }, { flag: 'seven' }, { clue: 1 }, { remove: 'crates' }],
-      fail: [{ say: 'Something inside one of them breathes out.' }, { harm: { horror: 1 } }] }
+    crates: { title: 'Packing crates', text: 'Addressed to Mr. Lisle, already. They are packed so tight that the one with the gilt stamp cannot be reached.', do: [{ puzzle: 'crates' }] }
   },
 
   people: {

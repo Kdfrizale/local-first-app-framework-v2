@@ -55,6 +55,11 @@
     ['Basement', 'PrintingPress', 'Press room', 'You push through a curtain of hanging proofs.']
   ],
 
+  puzzles: {
+    hatbox: { type: 'crates', title: 'The attic stack', text: 'Shift the boxes until that one reaches the hatch.', how: 'Slide the boxes, only along their length, until the gold one reaches the hatch. Tap a box, then a lit square.', exit: 'Hatch',
+      solved: [{ item: 'Crale\'s notebook' }, { say: 'Her notebook. The last entry reads: "The press favours whoever has found out the most. Carry this and it will favour you a little more." STOP PRESS: MISSING NOTEBOOK FOUND.' }, { remove: 'hatbox' }] }
+  },
+
   nodes: {
     mat: { title: 'The paper on the mat', text: 'Fresh, and still tacky.', do: [{ say: 'Your names again, in the same order. Under them, in small type: "Continued when read."' }, { clue: 1 }, { remove: 'mat' }] },
     hooks: { title: 'Key hooks', text: 'Most of the labels have faded.', test: { skill: 'Observation' },
@@ -78,9 +83,7 @@
       pass: [{ item: 'The paid notice' }, { say: 'A receipt from a newspaper counter, dated a week ago: PAID, ONE NOTICE, FRONT PAGE, NAMES TO FOLLOW. It is made out to A. Varney.' }, { flag: 'buyer' }, { clue: 1 }, { remove: 'coat' }],
       fail: [{ say: 'Tobacco, a comb, lining. Try the other pocket.' }] },
     files: { title: 'Back numbers', text: 'The top bundle is dated a year ago tonight.', do: [{ morgue: true }, { clue: 1 }, { remove: 'files' }] },
-    hatbox: { title: 'A reporter\'s box', text: 'E. CRALE is inked on the lid.', test: { skill: 'Will' },
-      pass: [{ item: 'Crale\'s notebook' }, { say: 'Her notebook. The last entry reads: "The press favours whoever has found out the most. Carry this and it will favour you a little more." STOP PRESS: MISSING NOTEBOOK FOUND.' }, { remove: 'hatbox' }],
-      fail: [{ say: 'You lift the lid and hear your own obituary read, softly, from inside.' }, { harm: { horror: 1 } }] },
+    hatbox: { title: 'A reporter\'s box', text: 'E. CRALE is inked on one box, at the very back of a jammed stack.', do: [{ puzzle: 'hatbox' }] },
     cases: { title: 'Type cases', text: 'Thousands of letters, each the wrong way round.', do: [{ say: 'Somebody has left a dagger among the capitals, its blade black with ink.' }, { card: 'ritual_dagger' }, { remove: 'cases' }] },
     press: { title: 'The press', text: 'The last page sits in its iron frame, going round.', buttons: [
       { label: 'Haul out the frame', if: '!forme', do: [{ node: 'forme' }] },

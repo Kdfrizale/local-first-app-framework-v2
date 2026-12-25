@@ -55,18 +55,21 @@
     ['Basement', 'DungeonHall', 'Iron hatch', 'The seal turns and water breathes below.', { need: 'item:Vault seal', locked: 'An iron hatch with a round socket. The sexton wears something round on a cord.' }]
   ],
 
+  puzzles: {
+    drawers: { type: 'numbers', title: 'The drawer lock', text: 'Find the number that opens it.',
+      solved: [{ say: 'A heavy round seal on a loop of cord.', if: '!item:Vault seal' }, { item: 'Vault seal' }, { card: 'old_journal' }, { remove: 'drawers' }] },
+    covenant: { type: 'candles', title: 'The black candles', text: 'Put them all out and read.',
+      solved: [{ say: '"The bell calls them to collect. Rung at their own door, it calls them to account."' }, { flag: 'c:truth' }, { clue: 1 }, { remove: 'covenant' }] }
+  },
+
   nodes: {
     names: { title: 'Carved names', text: 'You trace them with a finger.', test: { skill: 'Observation' },
       pass: [{ say: 'The newest names are yours.' }, { harm: { horror: 1 } }, { clue: 1 }, { remove: 'names' }],
       fail: [{ say: 'The lamp will not hold still.' }] },
     niches: { title: 'Niches', text: 'Offerings, and some things left for use.', do: [{ say: 'A heirloom blade among them.' }, { card: 'ritual_dagger' }, { remove: 'niches' }] },
     salts: { title: 'Salt jars', text: 'Grey salt in heavy glass.', do: [{ say: 'Salt steadies you.' }, { heal: 1 }, { remove: 'salts' }] },
-    drawers: { title: 'The drawers', text: 'One holds a satchel, not a body.', test: { skill: 'Will' },
-      pass: [{ say: 'A heavy round seal on a loop of cord.', if: '!item:Vault seal' }, { item: 'Vault seal' }, { card: 'old_journal' }, { remove: 'drawers' }],
-      fail: [{ say: 'A hand closes on yours.' }, { harm: { damage: 1, horror: 1 } }] },
-    covenant: { title: 'The covenant', text: 'Vellmouth\'s own hand.', test: { skill: 'Lore' },
-      pass: [{ say: '"The bell calls them to collect. Rung at their own door, it calls them to account."' }, { flag: 'c:truth' }, { clue: 1 }, { remove: 'covenant' }],
-      fail: [{ say: 'The ink is salt-crusted.' }] },
+    drawers: { title: 'The drawers', text: 'One holds a satchel, not a body. Its front carries a numbered lock.', do: [{ puzzle: 'drawers' }] },
+    covenant: { title: 'The covenant', text: 'Vellmouth\'s own hand, on a page ringed by black candles. The ink only shows in the dark.', do: [{ puzzle: 'covenant' }] },
     bell: { title: 'The tide bell', text: 'It must not be allowed to swing.', test: { skill: 'Agility' },
       pass: [{ item: 'The tide bell' }, { flag: 'c:bell' }, { say: 'You muffle it with your coat. The water goes very still.' }, { remove: 'bell' }],
       fail: [{ say: 'It tolls once.' }, { spawn: { type: 'Cultist', name: 'Answering Cousin', tile: 'DungeonHall' } }, { harm: { horror: 1 } }] },

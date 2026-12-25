@@ -85,6 +85,15 @@
     ['FreightCar1', 'Engine', 'Over the tender', 'You climb across the coal with your head down.']
   ],
 
+  puzzles: {
+    bar: { type: 'numbers', title: 'The cabinet lock', text: 'Find the combination.',
+      solved: [{ say: 'A stiff one steadies you. The investigator who opened it may discard 1 facedown Horror card, and take 1 off their total in the Bag.' }, { remove: 'bar' }] },
+    menu: { type: 'gas', title: 'The car lamps', text: 'Feed every lamp in the dining car, then read what you found.',
+      solved: [{ say: 'A railway map with one line inked over an old scar. There is a set of points before the viaduct.' }, { flag: 'points' }, { clue: 1 }, { remove: 'menu' }] },
+    sacks: { type: 'crates', title: 'The mail car', text: 'Shift the load until the old sack, marked in gold, reaches the door.', how: 'Slide the load, only along its length, until the gold sack reaches the door. Tap a piece, then a lit square.',
+      solved: [{ say: 'Hundreds of letters to the drowned, waiting years. You find the signal box code on the back of one.' }, { pot: { signal: 2 } }, { remove: 'sacks' }] }
+  },
+
   nodes: {
     racks:  { title: 'Luggage racks', text: 'Other people\'s bags, packed for somewhere else.', do: [{ card: 'sturdy_luggage' }, { remove: 'racks' }] },
     log:    { title: 'Guard\'s bunk', text: 'A notebook under the pillow.', test: { skill: 'Observation' },
@@ -92,15 +101,9 @@
       fail: [{ say: 'The writing crawls. Look again if you dare to wait.' }] },
     tail:   { title: 'Tail lamp', text: 'Red glass and a full reservoir.', do: [{ card: 'bullseye_lantern' }, { remove: 'tail' }] },
     urn:    { title: 'Tea urn', text: 'Hot, sweet, and nobody else is going to drink it.', do: [{ heal: 1 }, { remove: 'urn' }] },
-    menu:   { title: 'Head table', text: 'A place card, and under it a folded note.', test: { skill: 'Observation' },
-      pass: [{ say: 'A railway map with one line inked over an old scar. There is a set of points before the viaduct.' }, { flag: 'points' }, { clue: 1 }, { remove: 'menu' }],
-      fail: [{ say: 'Only the menu. It offers fish, several ways.' }] },
-    bar:    { title: 'Drinks cabinet', text: 'Good brandy, locked with a poor lock.', test: { skill: 'Agility' },
-      pass: [{ say: 'A stiff one steadies you. The investigator who opened it may discard 1 facedown Horror card, and take 1 off their total in the Bag.' }, { remove: 'bar' }],
-      fail: [{ say: 'The lock holds, and the cabinet rattles like teeth.' }] },
-    sacks:  { title: 'The sacks', text: 'You slit one open.', test: { skill: 'Will' },
-      pass: [{ say: 'Hundreds of letters to the drowned, waiting years. You find the signal box code on the back of one.' }, { pot: { signal: 2 } }, { remove: 'sacks' }],
-      fail: [{ say: 'One is addressed to you.' }, { harm: { horror: 1 } }] },
+    menu:   { title: 'Head table', text: 'A place card, and under it a folded note. The car is too dark to read it.', do: [{ puzzle: 'menu' }] },
+    bar:    { title: 'Drinks cabinet', text: 'Good brandy, behind a little lock with number wheels.', do: [{ puzzle: 'bar' }] },
+    sacks:  { title: 'The sacks', text: 'Mail sacks and crates, wedged to the roof. One sack at the back is far older than the rest.', do: [{ puzzle: 'sacks' }] },
     cab:    { title: 'Driver\'s locker', text: 'His coat is still warm.', do: [{ say: 'A heavy spanner, and something to brace it with.' }, { card: 'wrench' }, { pot: { brakes: 1 } }, { remove: 'cab' }] }
   },
 

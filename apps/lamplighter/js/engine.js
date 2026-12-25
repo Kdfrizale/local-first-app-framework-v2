@@ -110,16 +110,21 @@
     return {
       name: s.name || E.INVESTIGATORS[i % E.INVESTIGATORS.length], health: s.health || 7, sanity: s.sanity || 6,
       skills: Object.fromEntries(E.SKILLS.map(k => [k, (s.skills && s.skills[k]) || 3])),
-      damage: 0, horror: 0, clues: 0, used: 0, lose: 0, gear: [], wounded: false, insane: false, out: false
+      damage: 0, horror: 0, clues: 0, gear: [], wounded: false, insane: false, out: false
     };
   };
   E.alive = st => st.inv.map((v, i) => i).filter(i => !st.inv[i].out);
-  E.actionsLeft = (st, i) => (st.inv[i].out ? 0 : Math.max(0, 2 - st.inv[i].used));
-  E.canAct = (st, i) => E.actionsLeft(st, i) > 0;
-  E.spend = function (st, i) {
-    if (!E.canAct(st, i)) return false;
-    st.inv[i].used++;
-    return true;
+  // The app does not count actions: whoever runs the table decides who may do what, and how often.
+  // Only an eliminated investigator is out of it, until the table puts them back.
+  E.canAct = (st, i) => !st.inv[i].out;
+  E.revive = function (st, i) {
+    const v = st.inv[i];
+    if (!v.out) return;
+    v.out = false;
+    v.damage = Math.min(v.damage, v.health - 1);
+    v.horror = Math.min(v.horror, v.sanity - 1);
+    if (!st.inv.some(x => x.out)) st.fallenRound = null;
+    log(st, `${v.name} is back in play.`);
   };
   E.addClues = function (st, i, n) {
     st.inv[i].clues = Math.max(0, st.inv[i].clues + n);
@@ -422,7 +427,7 @@
       if (s > 0) {
         if (check.gain) { E.addClues(st, i, check.gain); out.push(clueNotice(v, i, check.gain)); }
       } else {
-        if (check.actions) { v.lose += check.actions; out.push({ t: 'notice', who: i, tone: 'horror', title: `${v.name} is shaken`, body: 'They have one action fewer next turn.' }); }
+        if (check.actions) out.push({ t: 'notice', who: i, tone: 'horror', title: `${v.name} is shaken`, body: 'By the rules they have one action fewer next turn.' });
         out.push(...E.harm(st, i, { damage: check.damage, horror: check.horror }));
       }
     }
@@ -439,7 +444,6 @@
       case 'newround': {
         st.round++;
         st.phase = 'investigator';
-        for (const v of st.inv) { v.used = Math.min(2, v.lose); v.lose = 0; }
         break;
       }
       case 'clock': {
@@ -484,7 +488,7 @@
         // arg: { successes, mode: 'help' | 'careful' | 'foul' }
         if (arg === 'cancel') break;
         const s = sc.stations[c.id], v = st.inv[c.who];
-        if (!E.spend(st, c.who)) return;
+        if (!E.canAct(st, c.who)) return;
         let d = arg.successes;
         if (arg.mode === 'careful') { d = Math.floor(d / 2); E.addClues(st, c.who, 1); }
         if (arg.mode === 'foul') d = v.secret && v.secret.role === 'hybrid' ? -Math.max(1, d) : 0;
@@ -517,8 +521,7 @@
         const n = sc.nodes[c.id];
         if (arg === 'cancel') break;
         if (n.need && !E.cond(st, n.need)) break;
-        // Using a marker costs the acting investigator an action, once.
-        if (c.token && !E.spend(st, c.who)) return;
+        if (c.token && !E.canAct(st, c.who)) return;
         if (c.token) sought(st, c.who, c.token);
         if (n.buttons) {
           const b = n.buttons[arg];
@@ -542,7 +545,7 @@
         // arg: { gear, successes, damage }
         if (arg === 'cancel') break;
         const m = st.monsters.find(x => x.uid === c.uid);
-        if (!m || !E.spend(st, c.who)) return;
+        if (!m || !E.canAct(st, c.who)) return;
         const dmg = Math.max(0, Number(arg.damage) || 0);
         const loud = sc.noise ? (arg.weapon === 'firearm' ? 3 : 1) : 0;
         if (!dmg) { log(st, `${st.inv[c.who].name} missed ${m.name}.`); if (loud) E.addNoise(sc, st, loud, out); break; }
@@ -560,7 +563,7 @@
       case 'evade': {
         if (arg === 'cancel') break;
         const v = st.inv[c.who];
-        if (Number(arg) <= 0) { v.used = Math.min(2, v.used + 1); log(st, `${v.name} failed to evade.`); if (sc.noise) E.addNoise(sc, st, 1, out); }
+        if (Number(arg) <= 0) { log(st, `${v.name} failed to evade.`); if (sc.noise) E.addNoise(sc, st, 1, out); }
         break;
       }
       case 'activate': {
@@ -599,7 +602,8 @@
     if (!c || c.t !== 'talk') return;
     const t = E.topics(sc, st, c.who_).find(x => x.id === topicId);
     if (!t) return;
-    if (!c.paid) { if (!E.spend(st, c.who)) return; c.paid = true; }
+    if (!E.canAct(st, c.who)) return;
+    c.begun = true;
     (st.asked[c.who_] = st.asked[c.who_] || []).push(t.id);
     sought(st, c.who, c.token);
     const branch = t.test ? (successes > 0 ? t.pass : t.fail) : t;
@@ -697,17 +701,15 @@
     }[goal];
     return side && extra();
   };
-  // Lock a suspect in the brig: costs the accuser an action, and the suspect loses their next turn.
+  // Lock a suspect in the brig. What it costs them is the table's to enforce.
   E.confine = function (st, accuser, target) {
-    if (!idle(st) || !st.secrets || st.confines >= 2 || accuser === target || !E.spend(st, accuser)) return;
+    if (!idle(st) || !st.secrets || accuser === target || !E.canAct(st, accuser)) return;
     const v = st.inv[target];
     st.confines++;
     v.confinedUntil = st.round + 1;
     v.wasConfined = true;
-    v.used = 2;
-    v.lose = 2;
     log(st, `${v.name} was locked up.`);
-    st.queue = [{ t: 'text', title: `${v.name} is locked up`, body: 'Lay their figure on its side. They lose the rest of this turn and all of the next one. Whether that was wise, nobody will say until the end.' }];
+    st.queue = [{ t: 'text', title: `${v.name} is locked up`, body: 'Lay their figure on its side. By the rules they lose the rest of this turn and all of the next one. Whether that was wise, nobody will say until the end.' }];
   };
   E.attack = function (st, uid, who) { if (idle(st)) st.queue = [{ t: 'attack', uid, who }]; };
   E.evade = function (st, uid, who) { if (idle(st)) st.queue = [{ t: 'evade', uid, who }]; };

@@ -120,7 +120,7 @@
       pass: [{ flag: 'register' }, { clue: 1 }, { say: 'The last line is three days old and the ink is still wet: E. Tull. Room: below.' }, { remove: 'register' }],
       fail: [{ say: 'The names swim. You can look again with another action.' }] },
     coats: { title: 'Coat stand', text: 'Five coats, all sodden. One is a lamplighter\'s long canvas coat.',
-      do: [{ say: 'In its pocket is a stub of pencil and a note in Ephraim\'s hand: "Amber first. Always amber first."' }, { flag: 'amber' }, { remove: 'coats' }] },
+      do: [{ say: 'In its pocket is a stub of pencil and a note in Ephraim\'s hand: "{L1} first. Always {l1} first."' }, { flag: 'amber' }, { remove: 'coats' }] },
     toLobby:  { title: 'Parlour door', text: 'Light shows under the door.', do: [{ remove: 'toLobby' }, { reveal: 'Lobby' }] },
     toStairs: { title: 'Staircase', text: 'The third step groans. Something upstairs stops whistling.', do: [{ remove: 'toStairs' }, { reveal: 'HallStairs' }] },
     toStudy:  { title: 'Panelled door', text: 'It opens on a smell of lamp oil and old paper.', do: [{ remove: 'toStudy' }, { reveal: 'Study' }] },
@@ -129,7 +129,7 @@
     toBedroom:{ title: 'Room Four', text: 'The key is on the outside of the lock.', do: [{ remove: 'toBedroom' }, { reveal: 'Bedroom1' }] },
 
     piano: { title: 'Upright piano', text: 'Someone has been picking out the same few notes.', test: { skill: 'Observation' },
-      pass: [{ say: 'Behind the music stand, a wick trimmer and a folded verse: "Amber for the harbour, green for the lane..." The rest is torn away.' }, { flag: 'greenSecond' }, { remove: 'piano' }],
+      pass: [{ say: 'Behind the music stand, a wick trimmer and a folded verse: "{L1} for the harbour, {l3} for the lane..." The rest is torn away.' }, { flag: 'greenSecond' }, { remove: 'piano' }],
       fail: [{ say: 'The lid drops on your fingers. Nothing yet.' }] },
 
     desk: { title: 'Writing desk', text: 'Rent books, receipts, and a locked drawer that gives at the second tug.',
@@ -140,7 +140,7 @@
       do: [{ item: 'Cellar key' }, { clue: 1 }, { remove: 'lensbox' }] },
 
     almanac: { title: 'The dry book', text: 'A tide almanac, annotated by many hands over many years.', test: { skill: 'Lore' },
-      pass: [{ say: '"When the Row goes dark the Warden may climb. The lamp below is fed with clean oil and a steady will. It asks a keeper, and it will keep asking." In the margin: the last lens is blue.' }, { flag: 'blueLast' }, { flag: 'almanac' }, { clue: 1 }, { remove: 'almanac' }],
+      pass: [{ say: '"When the Row goes dark the Warden may climb. The lamp below is fed with clean oil and a steady will. It asks a keeper, and it will keep asking." In the margin: the last lens is {l4}.' }, { flag: 'blueLast' }, { flag: 'almanac' }, { clue: 1 }, { remove: 'almanac' }],
       fail: [{ say: 'The words slide off the page like water off oilcloth. Try again with another action.' }] },
     mirror: { title: 'Tall mirror', text: 'Your reflection is a half second late.', test: { skill: 'Will' },
       pass: [{ say: 'Beyond your shoulder, in the glass only, an old man shields a tiny flame somewhere far below you. He looks up and shakes his head: hurry.' }, { clue: 1 }, { remove: 'mirror' }],
@@ -160,7 +160,7 @@
       partial: [{ say: 'The frame gives a little. The noise has been noticed.' }, { spawn: { type: 'Cultist', name: 'Neighbour in Oilskin', tile: 'DiningRoom' }, onlyIfNoMonsterOn: 'DiningRoom' }] },
 
     runner: { title: 'Stair runner', text: 'You follow the wet prints up with your hand.', test: { skill: 'Observation' },
-      pass: [{ say: 'Caught under a stair rod is a glass bead of pure red, the size of a lens. Scratched into it: II.' }, { flag: 'redNote' }, { clue: 1 }, { remove: 'runner' }],
+      pass: [{ say: 'Caught under a stair rod is a glass bead of pure {l2}, the size of a lens. Scratched into it: II.' }, { flag: 'redNote' }, { clue: 1 }, { remove: 'runner' }],
       fail: [{ say: 'Only water. You may try again.' }] },
 
     wardrobe: { title: 'Wardrobe', text: 'Among the moth-eaten suits leans a long brass pole with a hooked end.',
@@ -210,7 +210,7 @@
       greet: 'She has not come further than the mat. "Ask me anything. Quickly."',
       topics: [
         { id: 'last', ask: 'When did you last see him?', reply: '"Tuesday, at dusk. He kissed the top of my head, which he never does, and said he had one more wick to trim."' },
-        { id: 'lamps', ask: 'What did he say about the lamps?', reply: '"That there is an order to them. He made me say it as a skipping rhyme. All I kept is the start: amber for the harbour, first, always."', do: [{ flag: 'amber' }] },
+        { id: 'lamps', ask: 'What did he say about the lamps?', reply: '"That there is an order to them. He made me say it as a skipping rhyme. All I kept is the start: {l1} for the harbour, first, always."', do: [{ flag: 'amber' }] },
         { id: 'marlowe', ask: 'Did he know the landlady?', reply: '"She asked him to tea every Sunday for nine years. He always said no. Until this week."' },
         { id: 'wick', ask: 'Do you have anything of his?', reply: 'She presses a coil of new wick into your hand. "He said it helps to hold something that was made to burn."', do: [{ clue: 1 }] },
         { id: 'come', ask: 'Will you come in with us?', reply: '"Someone has to stay where the street can see her. If that door shuts, I will knock until it opens."' }
@@ -262,8 +262,8 @@
       colors: ['Amber', 'Green', 'Red', 'Blue', 'White'],
       answer: ['Amber', 'Red', 'Green', 'Blue'],
       movesSkill: 'Lore',
-      hints: [ { if: 'amber', text: 'Ephraim\'s note: amber is first.' }, { if: 'greenSecond', text: 'The verse: after amber comes a green lamp, somewhere.' },
-               { if: 'redNote', text: 'The red bead is marked II.' }, { if: 'blueLast', text: 'The almanac: the last lens is blue.' } ],
+      hints: [ { if: 'amber', text: 'Ephraim\'s note: {l1} is first.' }, { if: 'greenSecond', text: 'The verse: somewhere after the {l1} lamp comes the {l3} one.' },
+               { if: 'redNote', text: 'The {l2} bead is marked II.' }, { if: 'blueLast', text: 'The almanac: the last lens is {l4}.' } ],
       solved: [{ node: 'lensboxOpen' }]
     }
   },

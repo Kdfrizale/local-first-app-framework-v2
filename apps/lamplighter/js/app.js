@@ -284,7 +284,7 @@
   const head = (title, kicker, art) => `<div class="head">${art || ''}<div>${kicker ? `<p class="kicker">${kicker}</p>` : ''}<h2>${esc(title)}</h2></div></div>`;
   const story = t => `<div class="parch story"><p>${esc(t)}</p></div>`;
   const rule = t => `<p class="rule">${t}</p>`;
-  const who = (list, sel, act, note = i => `${Engine.actionsLeft(st, i)} left`, disabled = () => false) =>
+  const who = (list, sel, act, note = () => '', disabled = () => false) =>
     `<div class="who">${list.map(i => `<button data-a="${act}" data-v="${i}" class="${[].concat(sel).includes(i) ? 'on' : ''}" aria-pressed="${[].concat(sel).includes(i)}" ${disabled(i) ? 'disabled' : ''}>${Art.investigator(st.inv[i].name, i)}<span>${first(st.inv[i].name)}</span><small>${note(i)}</small></button>`).join('')}</div>`;
   const bar = (label, val, max, cls) => `<div class="meter ${cls}"><span>${label}</span><i><b style="width:${Math.max(0, Math.min(100, (100 * val) / max))}%"></b></i><em>${val}/${max}</em></div>`;
   const monsterHead = (m, sub) => `<div class="talkhead">${Art.monster(m.type)}<div class="grow"><h2>${esc(m.name)}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}${bar('Health', m.hp, m.max, 'damage')}</div></div>`;
@@ -345,47 +345,77 @@
       `${story(sc.reveals[id].text)}<p class="muted">Put a matching token on each glowing marker. A printed doorway with nothing beyond it stays shut.</p>${nextBtn('It is placed')}`;
   }
 
+  // A puzzle is drawn the first time it is opened and then kept with the game, so it can be left and come back to.
+  function puzzleState(id) {
+    st.puz = st.puz || {};
+    if (!st.puz[id]) {
+      const p = sc.puzzles[id], kind = PUZZLES.get(p.type), level = prefs.difficulty === 'relaxed' ? 'Introductory' : sc.difficulty;
+      const start = Object.assign(kind.make(kind.byLevel ? PUZZLES.level(level) : PUZZLES.moves(level)), p.exit ? { exit: p.exit } : {});
+      st.puz[id] = { start, now: JSON.parse(JSON.stringify(start)) };
+      save();
+    }
+    return st.puz[id];
+  }
   function puzzle(c) {
+    const p = sc.puzzles[c.id];
+    if (!p.type) return lensBox(c);
+    const kind = PUZZLES.get(p.type), s = puzzleState(c.id), done = kind.solved(s.now);
+    return head(p.title, 'Puzzle', Art.icon('interact')) + story(p.text) +
+      `<p class="muted">${esc(p.how || kind.how)}${done || kind.byLevel ? '' : ` It can be done in ${s.now.need} moves from the start.`}</p><div class="pz">${kind.view(s.now)}</div>` +
+      (done ? `<p class="rule">Solved.</p><div class="row end">${btn('pzdone', 'Continue', 'go big')}</div>`
+        : `<div class="row end">${btn('cancel', 'Step away')}${btn('pzreset', 'Start over')}${btn('pzskip', draft.pzsure ? 'Tap again to skip it' : 'Call it solved')}</div>`);
+  }
+  // The lens code and its clues. An old save keeps the colours it was started with.
+  const lensCode = () => (st && st.lens) || { answer: sc.puzzles.lenses.answer, start: sc.puzzles.lenses.colors.slice(0, 4) };
+  function newLensCode(scn) {
+    const p = scn.puzzles && scn.puzzles.lenses;
+    if (!p) return undefined;
+    const pick = n => Math.floor(Math.random() * n), n = p.colors.length;
+    const answer = [...p.colors].map(c => [Math.random(), c]).sort().slice(0, p.answer.length).map(x => x[1]);
+    // Share the wanted number of taps out among the lenses, then start each that many taps short.
+    const taps = answer.map(() => 0);
+    for (let left = PUZZLES.moves(scn.difficulty); left; ) { const i = pick(taps.length); if (taps[i] < n - 1) { taps[i]++; left--; } }
+    return { answer, start: answer.map((c, i) => p.colors[(p.colors.indexOf(c) - taps[i] + n) % n]) };
+  }
+  const fillCodes = html => (sc && sc.puzzles && sc.puzzles.lenses ? html.replace(/\{([Ll])([1-4])\}/g, (m, l, i) => { const c = lensCode().answer[i - 1]; return l === 'L' ? c : c.toLowerCase(); }) : html);
+  function lensBox(c) {
     const p = sc.puzzles[c.id], g = st.guesses[c.id] || [];
-    draft.lens = draft.lens || p.colors.slice(0, p.answer.length);
+    draft.lens = draft.lens || [...lensCode().start];
     const hex = { Amber: '#f2b33d', Green: '#6fbf73', Red: '#d0634f', Blue: '#6f9bd8', White: '#e8e8df' };
     const hints = p.hints.filter(h => Engine.cond(st, h.if)).map(h => `<p class="rule">${esc(h.text)}</p>`).join('');
     const guesses = g.map(x => `<div class="guess">${x.g.map(k => `<span style="background:${hex[k]}" title="${k}"></span>`).join('')}<small>${x.exact} in place · ${x.near} elsewhere</small></div>`).join('');
-    const i = c.who ?? st.actor ?? 0, v = st.inv[i], moves = draft.moves ?? v.skills[p.movesSkill];
+    const i = c.who ?? st.actor ?? 0, v = st.inv[i];
     return head('The lens box', 'Puzzle', Art.icon('interact')) + `${hints || '<p class="muted">You have no hints yet. Searching the house may turn some up.</p>'}${guesses}
-      <p class="muted">${first(v.name)} gets one attempt per point of ${p.movesSkill}. Attempts left: <b>${moves}</b>. Tap a lens to turn it.</p>
+      <p class="muted">By the rules ${first(v.name)} gets one try for each point of ${p.movesSkill}, ${v.skills[p.movesSkill]} in all. The app does not count them. Tap a lens to turn it.</p>
       <div class="lenses">${draft.lens.map((k, n) => `<button class="lens" data-a="lens" data-v="${n}" style="--c:${hex[k]}">${k}</button>`).join('')}</div>
-      <div class="row end">${btn('cancel', 'Step away')}${btn('clue', `Spend a Clue for one more (${v.clues})`, '', i, v.clues ? '' : 'disabled')}${btn('guess', 'Try the catch', 'go big', '', moves > 0 ? '' : 'disabled')}</div>`;
+      <div class="row end">${btn('cancel', 'Step away')}${btn('guess', 'Try the catch', 'go big')}</div>`;
   }
 
   function nodeCard(c) {
     const n = sc.nodes[c.id], k = c.token && sc.tokenDefs[c.token], alive = Engine.alive(st);
     let out = head(n.title, k ? Engine.tileDef(k.tile).name : '', k ? Art.icon(k.type) : '') + story(n.text);
     if (c.token) {
-      if (!alive.some(i => Engine.canAct(st, i))) return out + rule('Everyone has used both actions. End the investigator phase.') + `<div class="row end">${btn('cancel', 'Close', 'go')}</div>`;
       if (!Engine.canAct(st, c.who)) c.who = alive.find(i => Engine.canAct(st, i));
-      out += `<p class="muted">Who is doing this? It takes 1 action.</p>${who(alive, c.who, 'actor', undefined, i => !Engine.canAct(st, i))}`;
+      out += `<p class="muted">Who is doing this?</p>${who(alive, c.who, 'actor')}`;
     }
     if (n.need && !Engine.cond(st, n.need)) return head(n.title, k ? Engine.tileDef(k.tile).name : '', k ? Art.icon(k.type) : '') + rule(n.locked) + `<div class="row end">${btn('cancel', 'Close', 'go')}</div>`;
     const i = c.who ?? alive[0], cancel = n.noCancel ? '' : btn('cancel', 'Not now');
     if (n.buttons) out += `<div class="choices">${n.buttons.map((b, j) => (Engine.cond(st, b.if) && b.do.length ? btn('choose', esc(b.label), '', j) : '')).join('')}</div><div class="row end">${cancel}</div>`;
     else if (n.test) out += (n.test.progress ? bar('Progress', st.progress[n.test.progress] || 0, Engine.total(st, n.test.total), 'prog') : '') + test(i, n.test.skill) + `<div class="row end">${cancel}</div>`;
-    else out += `<div class="row end">${c.token ? cancel : ''}${btn('ok', c.token ? 'Do it' : 'Continue', 'go big')}</div>`;
+    else out += `<div class="row end">${c.token ? cancel : ''}${btn('ok', !c.token ? 'Continue' : (n.do || []).some(f => f.puzzle) ? 'Take a closer look' : 'Do it', 'go big')}</div>`;
     return out;
   }
 
   function talkCard(c) {
     const p = sc.people[c.who_], alive = Engine.alive(st);
-    if (!c.paid && !Engine.canAct(st, c.who)) c.who = alive.find(i => Engine.canAct(st, i)) ?? c.who;
+    if (!Engine.canAct(st, c.who)) c.who = alive[0] ?? c.who;
     const bubbles = [{ from: 'them', text: p.greet }, ...(st.chat[c.who_] || [])].map(b => `<div class="say ${b.from}">${b.from === 'you' ? `<small>${first(b.name)}</small>` : ''}<p>${esc(b.text)}</p></div>`).join('');
-    const free = c.paid || alive.some(i => Engine.canAct(st, i));
     const t = draft.topic && p.topics.find(x => x.id === draft.topic);
     let foot;
     if (c.closed) foot = `<div class="row end">${btn('leave', 'End the conversation', 'go big')}</div>`;
-    else if (!free) foot = rule('Everyone has used both actions.') + `<div class="row end">${btn('leave', 'Close', 'go')}</div>`;
     else if (t) foot = `<p class="asking">“${esc(t.ask)}”</p>` + test(c.who, t.test.skill, 'This ends the conversation') + `<div class="row end">${btn('untopic', 'Ask something else')}</div>`;
-    else foot = (c.paid ? '' : `<p class="muted">Who is talking? It takes 1 action.</p>${who(alive, c.who, 'actor', undefined, i => !Engine.canAct(st, i))}`) +
-      `<div class="choices">${Engine.topics(sc, st, c.who_).map(x => btn('topic', `${esc(x.ask)}${x.test ? `<small>${x.test.skill} test</small>` : ''}`, '', x.id)).join('') || '<p class="muted">Nothing more to ask.</p>'}</div><div class="row end">${btn('leave', c.paid ? 'End the conversation' : 'Step away')}</div>`;
+    else foot = (c.begun ? '' : `<p class="muted">Who is talking?</p>${who(alive, c.who, 'actor')}`) +
+      `<div class="choices">${Engine.topics(sc, st, c.who_).map(x => btn('topic', `${esc(x.ask)}${x.test ? `<small>${x.test.skill} test</small>` : ''}`, '', x.id)).join('') || '<p class="muted">Nothing more to ask.</p>'}</div><div class="row end">${btn('leave', c.begun ? 'End the conversation' : 'Step away')}</div>`;
     return `<div class="talkhead">${Art.person(p.portrait)}<div><h2>${p.name}</h2><p class="muted">${p.role}</p></div></div><div class="chat" id="chat">${bubbles}</div><div class="foot">${foot}</div>`;
   }
 
@@ -393,12 +423,11 @@
     const m = st.monsters.find(x => x.uid === c.uid), alive = Engine.alive(st);
     if (!m) return head('Attack') + nextBtn();
     const out = monsterHead(m, `In the ${Engine.tileDef(m.tile).name}`);
-    if (!alive.some(i => Engine.canAct(st, i))) return out + rule('Everyone has used both actions.') + `<div class="row end">${btn('cancel', 'Close', 'go')}</div>`;
     if (!Engine.canAct(st, c.who)) c.who = alive.find(i => Engine.canAct(st, i));
     const v = st.inv[c.who], g = draft.weapon;
     if (!g) {
       const arms = [{ id: 'fists', name: 'Fists and elbows', type: 'unarmed', damage: 1 }, ...v.gear.filter(x => Engine.WEAPONS[x.type])];
-      return out + `<p class="muted">Who attacks? It takes 1 action.</p>${who(alive, c.who, 'actor', undefined, i => !Engine.canAct(st, i))}
+      return out + `<p class="muted">Who attacks?</p>${who(alive, c.who, 'actor')}
         <p><b>With what?</b></p><div class="choices">${arms.map(x => btn('weapon', `${esc(x.name)}<small>${x.type === 'spell' ? 'Lore test, damage from the card' : `${Engine.WEAPONS[x.type]} test · ${x.damage} damage`}</small>`, '', x.id)).join('')}</div>
         <div class="row end">${btn('cancel', 'Back')}${btn('invof', 'Add a weapon card', '', c.who)}</div>`;
     }
@@ -433,8 +462,8 @@
       case 'setup': return setupCard();
       case 'card': return takeCard(c);
       case 'figures': return head('Place the investigators') + rule(`Set every investigator figure in the <b>${Engine.tileDef(sc.start.tile).name}</b> ${tileBox(sc.start.tile)}.`) + nextBtn('Done');
-      case 'begin': return head('Investigator phase') + rule('Each investigator takes two actions, in any order you like.') + '<p>Tap a marker on the map to search, talk or explore. Tap a monster to attack it. Tap a portrait below to choose who is acting.</p>' + (st.secrets ? '<p>The Menu holds your secret, and a way to lock someone up if you stop trusting them.</p>' : '') + nextBtn('Start');
-      case 'newround': return head('Investigator phase') + '<p>Two actions each.</p>' + nextBtn();
+      case 'begin': return head('Investigator phase') + rule('Investigators usually take two actions each, in any order. The app does not count them. End the phase when you are ready.') + '<p>Tap a marker on the map to search, talk or explore. Tap a monster to attack it. Tap a portrait below to choose who is acting.</p>' + (st.secrets ? '<p>The Menu holds your secret, and a way to lock someone up if you stop trusting them.</p>' : '') + nextBtn('Start');
+      case 'newround': return head('Investigator phase') + '<p>Take your turns, then end the phase when you are ready.</p>' + nextBtn();
       case 'drop': return head('A car is lost') + rule(`Take ${c.tiles.map(t => `the <b>${Engine.tileDef(t).name}</b> ${tileBox(t)}`).join(' and ')} off the table, with anything on ${c.tiles.length > 1 ? 'them' : 'it'}. Monsters there are gone.`) + nextBtn('It is gone');
       case 'flip': { const t = sc.tiles[c.to]; return head('The room turns over', 'Explore') + match(c.to, `Other side of the ${Engine.tileDef(c.from).name}`) + rule(`Turn the <b>${Engine.tileDef(c.from).name}</b> over so the <b>${Engine.tileDef(c.to).name}</b> faces up, in the same spot, with its printed name at the <b>${{ 0: 'top left', 90: 'bottom left', 180: 'bottom right', 270: 'top right' }[t.r]}</b>. Figures and monsters stay. Take its old tokens away and lay the new markers.`) + story(sc.reveals[c.to].text) + nextBtn('It is turned'); }
       case 'check': return head(c.title) + (c.text ? story(c.text) : '') + group(checkSpec(c.check));
@@ -463,7 +492,7 @@
         if (!mon) return head('Evade') + nextBtn();
         const mt = sc.monsterText[mon.type];
         if (draft.result === undefined) return head(`Slip past ${mon.name}`, 'Evade check', Art.monster(mon.type)) + '<p>Needed to leave its space, or to do anything but attack or move.</p>' + test(c.who, 'Agility') + `<div class="row end">${btn('cancel', 'Back')}</div>`;
-        return head(draft.result ? 'You slip past' : 'It catches you', 'Evade check', Art.monster(mon.type)) + story(draft.result ? mt.evade : 'It is faster than you hoped. You lose that action.') + `<div class="row end">${btn('evaded', 'Continue', 'go big', draft.result)}</div>`;
+        return head(draft.result ? 'You slip past' : 'It catches you', 'Evade check', Art.monster(mon.type)) + story(draft.result ? mt.evade : 'It is faster than you hoped. By the rules that action is lost.') + `<div class="row end">${btn('evaded', 'Continue', 'go big', draft.result)}</div>`;
       }
       case 'mythos': return `<div class="banner"><h1>Mythos phase</h1><p>Hands off the investigators. The night takes its turn.</p>${nextBtn('Let it')}</div>`;
       case 'clock': { const k = sc.clock[c.i]; return phaseSteps(0) + head(k.title, 'The night') + story(k.text) + (k.check ? group(checkSpec(k.check)) : nextBtn()); }
@@ -562,9 +591,8 @@
     let out = head(s.title, Engine.tileDef(k.tile).name, Art.icon(k.type)) + bar(s.name, Math.min(need, st.progress[c.id] || 0), need, 'prog');
     const cancel = btn('cancel', 'Not now');
     if (s.needs && !Engine.cond(st, s.needs)) return out + rule(s.needsText) + `<div class="row end">${cancel}</div>`;
-    if (!alive.some(i => Engine.canAct(st, i))) return out + rule('Everyone has used both actions. End the investigator phase.') + `<div class="row end">${cancel}</div>`;
     if (!Engine.canAct(st, c.who)) c.who = alive.find(i => Engine.canAct(st, i));
-    out += `<p class="muted">Who is doing this? It takes 1 action.</p>${who(alive, c.who, 'actor', undefined, i => !Engine.canAct(st, i))}`;
+    out += `<p class="muted">Who is doing this?</p>${who(alive, c.who, 'actor')}`;
     if (st.secrets) return out + `<p>What you really do here is between you and the phone. The gauges move when the mythos phase ends.</p><div class="row end">${cancel}${btn('pwork', `Pass the phone to ${first(st.inv[c.who].name)}`, 'go big')}</div>`;
     return out + test(c.who, s.skill) + `<div class="row end">${cancel}</div>`;
   }
@@ -586,12 +614,12 @@
   }
 
   function brigPanel() {
-    const alive = Engine.alive(st), able = alive.filter(i => Engine.canAct(st, i));
-    if (!able.length || alive.length < 2) return head('Lock someone up') + rule('Nobody has an action left to do it.') + close();
-    const a = able.includes(draft.accuser) ? draft.accuser : able[0];
+    const alive = Engine.alive(st);
+    if (alive.length < 2) return head('Lock someone up') + rule('There is nobody left to do it.') + close();
+    const a = alive.includes(draft.accuser) ? draft.accuser : alive[0];
     const t = alive.includes(draft.accused) && draft.accused !== a ? draft.accused : null;
-    return head('Lock someone up') + '<p>Do it if you think they are working against you. They lose the rest of this turn and the next one. You only get two chances all night, and no one learns whether you were right until the end.</p>' +
-      `<p><b>Who takes them down?</b> It costs 1 action.</p>${who(able, a, 'baccuser', () => '')}<p><b>Who goes in?</b></p>${who(alive.filter(i => i !== a), t ?? [], 'baccused', () => '')}
+    return head('Lock someone up') + '<p>Do it if you think they are working against you. By the rules they lose the rest of this turn and the next one, and you get two chances a night. No one learns whether you were right until the end.</p>' +
+      `<p><b>Who takes them down?</b></p>${who(alive, a, 'baccuser', () => '')}<p><b>Who goes in?</b></p>${who(alive.filter(i => i !== a), t ?? [], 'baccused', () => '')}
       <div class="row end">${btn('panel', 'Cancel')}${btn('block', t === null ? 'Lock them up' : `Lock up ${first(st.inv[t].name)}`, 'go big', '', t === null ? 'disabled' : '')}</div>`;
   }
 
@@ -662,8 +690,8 @@
       baccuser: v => { draft.accuser = Number(v); render(); },
       baccused: v => { draft.accused = Number(v); render(); },
       block: () => {
-        const alive = Engine.alive(st), able = alive.filter(i => Engine.canAct(st, i));
-        const a = able.includes(draft.accuser) ? draft.accuser : able[0], t = draft.accused;
+        const alive = Engine.alive(st);
+        const a = alive.includes(draft.accuser) ? draft.accuser : alive[0], t = draft.accused;
         act(() => { panel = null; Engine.confine(st, a, t); });
         sound('clank');
         keep();
@@ -704,10 +732,11 @@
   function inventory(i) {
     const v = st.inv[i];
     const track = (label, val, max, key) => `<div class="track">${bar(label, val, max, key)}${btn('adj', '−', 'round', `${i}|${key}|-1`, `aria-label="Less ${label}"`)}${btn('adj', '+', 'round', `${i}|${key}|1`, `aria-label="More ${label}"`)}</div>`;
-    return who(st.inv.map((_, n) => n), i, 'invof', n => (st.inv[n].out ? 'out' : `${Engine.actionsLeft(st, n)} left`)) +
+    return who(st.inv.map((_, n) => n), i, 'invof', n => (st.inv[n].out ? 'out' : '')) +
       head(v.name, [v.out && 'Eliminated', v.wounded && 'Wounded', v.insane && 'Insane'].filter(Boolean).join(' · ') || 'Investigator') +
+      (v.out ? `<p class="rule">Eliminated. If you are bending the rules, you can bring them back.</p><div class="row end">${btn('revive', 'Put back in play', 'go', i)}</div>` : '') +
       track('Damage', v.damage, v.health, 'damage') + track('Horror', v.horror, v.sanity, 'horror') +
-      `<div class="steps">${stepper('Clues', v.clues, 'adj', `${i}|clues`)}${stepper('Actions used', v.used, 'adj', `${i}|used`)}</div>
+      `<div class="steps">${stepper('Clues', v.clues, 'adj', `${i}|clues`)}</div>
       <h3>Carrying</h3>${v.gear.map(g => `<div class="item"><span><b>${esc(g.name)}</b><small>${TYPES[g.type]}${Engine.WEAPONS[g.type] && g.type !== 'spell' ? ` · ${g.damage} damage` : ''}</small></span>
         ${Engine.WEAPONS[g.type] && g.type !== 'spell' ? btn('gdmg', '−', 'round', `${i}|${g.id}|-1`, `aria-label="Less damage for ${esc(g.name)}"`) + btn('gdmg', '+', 'round', `${i}|${g.id}|1`, `aria-label="More damage for ${esc(g.name)}"`) : ''}
         ${st.inv.length > 1 ? `<select data-give="${i}|${g.id}" id="give-${g.id}" aria-label="Give ${esc(g.name)} to"><option value="">Give to…</option>${st.inv.map((o, n) => (n !== i && !o.out ? `<option value="${n}">${first(o.name)}</option>` : '')).join('')}</select>` : ''}
@@ -738,7 +767,7 @@
     if (kind === 'secret') return secretPanel();
     if (kind === 'brig') return brigPanel();
     if (kind === 'sound') return head('Sound') + soundControls() + close();
-    return head('Menu') + `<div class="choices">${st.secrets || st.inv.some(v => v.madness) ? btn('panel', 'My secret', '', 'secret') : ''}${st.secrets ? btn('panel', `Lock someone up<small>${2 - st.confines} time${st.confines === 1 ? '' : 's'} left tonight</small>`, '', 'brig', st.phase === 'investigator' && st.confines < 2 ? '' : 'disabled') : ''}${btn('undo', 'Undo my last tap', '', '', history.length ? '' : 'disabled')}${btn('panel', 'Journal', '', 'journal')}${btn('screen', 'My tile photos', '', 'sets')}${btn('panel', `Sound<small>${prefs.sound ? 'On' : 'Off'}</small>`, '', 'sound')}${btn('giveup', draft.sure ? 'Tap again to end the game as a loss' : 'Give up this game')}${btn('screen', 'Save and leave', '', 'home')}</div>${close()}`;
+    return head('Menu') + `<div class="choices">${st.secrets || st.inv.some(v => v.madness) ? btn('panel', 'My secret', '', 'secret') : ''}${st.secrets ? btn('panel', `Lock someone up<small>${st.confines} so far. The rules allow two a night</small>`, '', 'brig', st.phase === 'investigator' ? '' : 'disabled') : ''}${btn('undo', 'Undo my last tap', '', '', history.length ? '' : 'disabled')}${btn('panel', 'Journal', '', 'journal')}${btn('screen', 'My tile photos', '', 'sets')}${btn('panel', `Sound<small>${prefs.sound ? 'On' : 'Off'}</small>`, '', 'sound')}${btn('giveup', draft.sure ? 'Tap again to end the game as a loss' : 'Give up this game')}${btn('screen', 'Save and leave', '', 'home')}</div>${close()}`;
   }
 
   // ---------- the board ----------
@@ -755,7 +784,6 @@
     for (const m of st.monsters) if (shown.includes(m.tile)) { const n = (count[m.tile] = (count[m.tile] || 0) + 1) - 1, [x, y] = spot(m, n); s += `<g class="mon" data-mon="${m.uid}" role="button" tabindex="0" aria-label="${m.name}">${nest(Art.monster(m.type), x - .8, y - .8, 1.6)}</g>`; }
     return { html: s, shown, hi };
   }
-  const unused = () => Engine.alive(st).reduce((n, i) => n + Engine.actionsLeft(st, i), 0);
   function game() {
     const c = card(), inv = st.phase === 'investigator' && !c;
     const content = c ? cardHTML(c) : panel ? panelHTML() : '';
@@ -766,8 +794,7 @@
     const meters = Object.entries(sc.stations || {}).map(([k, s]) => { const need = Engine.total(st, s.need); return gauge(s.name, Math.min(need, st.progress[k] || 0), need); })
       .concat(sc.noise ? gauge(sc.noise.name || 'Noise', st.noise, sc.noise.max, 'loud') : [], sc.supplies ? gauge('Supplies', st.supplies, 0) : []);
     const gauges = meters.length ? `<div class="gauges">${meters.join('')}</div>` : '';
-    const dock = st.inv.map((v, i) => `<button class="pc ${i === sel ? 'on' : ''} ${v.out ? 'out' : ''} ${st.secrets && Engine.confined(st, i) ? 'brig' : ''}" data-a="pc" data-v="${i}" aria-label="${v.name}, ${Engine.actionsLeft(st, i)} actions left">${Art.investigator(v.name, i)}<span class="pips">${[0, 1].map(k => `<i class="${k < Engine.actionsLeft(st, i) ? 'full' : ''}"></i>`).join('')}</span><span class="nm">${st.secrets && Engine.confined(st, i) ? 'Locked up' : first(v.name)}</span><span class="mini"><i class="d" style="width:${(100 * v.damage) / v.health}%"></i></span><span class="mini"><i class="h" style="width:${(100 * v.horror) / v.sanity}%"></i></span></button>`).join('');
-    const acts = inv && Engine.canAct(st, sel) ? btn('spend', 'Move', '', sel) + btn('spend', 'Other', '', sel) : '';
+    const dock = st.inv.map((v, i) => `<button class="pc ${i === sel ? 'on' : ''} ${v.out ? 'out' : ''} ${st.secrets && Engine.confined(st, i) ? 'brig' : ''}" data-a="pc" data-v="${i}" aria-label="${v.name}">${Art.investigator(v.name, i)}<span class="nm">${st.secrets && Engine.confined(st, i) ? 'Locked up' : first(v.name)}</span><span class="mini"><i class="d" style="width:${(100 * v.damage) / v.health}%"></i></span><span class="mini"><i class="h" style="width:${(100 * v.horror) / v.sanity}%"></i></span></button>`).join('');
     return `<div class="game ${st.phase === 'mythos' ? 'myth' : ''}"><div class="top"><button class="obj" data-a="panel" data-v="journal"><small>Objective</small>${esc(st.objective)}</button>${gauges}</div>
       <div class="stage"><svg id="map" aria-label="Map"></svg>
         <div class="rail">${st.monsters.map(m => `<button data-a="panel" data-v="mon:${m.uid}" aria-label="${m.name}" style="--hp:${(360 * m.hp) / m.max}deg">${Art.monster(m.type)}</button>`).join('')}</div>
@@ -775,7 +802,7 @@
         <button class="mute" data-a="mute" aria-label="${prefs.sound ? 'Turn sound off' : 'Turn sound on'}" aria-pressed="${!prefs.sound}">${SPEAKER(prefs.sound)}</button>
         ${content ? `<div class="sheet ${full ? 'full' : ''} k-${c ? c.t : 'panel'}" id="sheet">${content}</div>` : ''}</div>
       <div class="dock"><div class="party">${dock}</div>
-        <div class="acts">${btn('invof', 'Bag', '', sel)}${btn('panel', 'Menu', '', 'menu')}${acts}<button class="go end ${inv && !unused() ? 'ready' : ''}" data-a="end" ${inv ? '' : 'disabled'}>${draft.endSure ? `${unused()} unused. End?` : 'End phase'}</button></div></div></div>`;
+        <div class="acts">${btn('invof', 'Bag', '', sel)}${btn('panel', 'Menu', '', 'menu')}<button class="go end" data-a="end" ${inv ? '' : 'disabled'}>End phase</button></div></div></div>`;
   }
 
   // ---------- the installable version ----------
@@ -805,7 +832,7 @@
     const c = screen === 'game' && card();
     const key = screen + (screen === 'game' ? JSON.stringify([c && [c.t, c.id, c.uid, c.tile, c.who], draft.priv && draft.priv.step, panel, draft.topic, draft.target, draft.weapon && draft.weapon.id, draft.group && draft.group.at]) : screen === 'sets' ? openSet : screen === 'game' ? '' : draft.sid || '');
     if (st && st.ended && !st.shelved && sc) shelve();
-    $app.innerHTML = { home, sets, story: storyPage, setup, game }[screen]();
+    $app.innerHTML = fillCodes({ home, sets, story: storyPage, setup, game }[screen]());
     const now = document.querySelector('.page, .sheet');
     if (now && key === lastKey) now.scrollTop = top;
     if (now && key !== lastKey && screen !== 'game') now.classList.add('enter');
@@ -928,7 +955,7 @@
     rost: v => { const [i, key, d] = v.split('|'), r = roster(Number(i)); if (key === 'health' || key === 'sanity') r[key] = Math.min(15, Math.max(3, r[key] + Number(d))); else r.skills[key] = Math.min(7, Math.max(1, r.skills[key] + Number(d))); prefs.roster[i] = r; draft.open = Number(i); save(); render(); },
     start: () => { sc = SCENARIOS.find(x => x.id === draft.sid); const carry = carried(sc), n = carry ? carry.inv.length : prefs.players; st = Engine.newGame(sc, { players: n, carry, difficulty: prefs.difficulty, figures: prefs.figures,
       // The other stories this shelf has finished, for a story that looks back over them.
-      past: SCENARIOS.filter(x => x.id !== sc.id && played(x.id).endings.length).map(x => ({ title: x.title, ending: x.endings[played(x.id).endings[played(x.id).endings.length - 1]]?.title })).filter(x => x.ending).slice(-4), investigators: Array.from({ length: n }, (_, i) => roster(i)) }); st.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); history = []; view = null; laid = new Set(); draft = {}; panel = null; screen = 'game'; sound('door'); save(); render(); },
+      past: SCENARIOS.filter(x => x.id !== sc.id && played(x.id).endings.length).map(x => ({ title: x.title, ending: x.endings[played(x.id).endings[played(x.id).endings.length - 1]]?.title })).filter(x => x.ending).slice(-4), investigators: Array.from({ length: n }, (_, i) => roster(i)) }); st.lens = newLensCode(sc); st.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); history = []; view = null; laid = new Set(); draft = {}; panel = null; screen = 'game'; sound('door'); save(); render(); },
     resume: () => { screen = 'game'; view = null; laid = null; draft = {}; render(); },
     madsay: v => { const [i, yes] = v.split('|'); st.inv[Number(i)].answer = Number(yes); save(); render(); },
     finish: () => {
@@ -992,33 +1019,34 @@
       const c = card(), ev = c.t === 'event' && sc.events.find(e => e.id === c.id), g = draft.group;
       if (ev && !ev.check.skill) act(() => Engine.resolve(sc, st, g.sel.map(i => ({ i, s: 1 })))); else { g.at = 0; render(); }
     },
-    clue: v => act(() => { const p = sc.puzzles[card().id]; draft.moves = (draft.moves ?? st.inv[v].skills[p.movesSkill]) + 1; Engine.addClues(st, Number(v), -1); }),
     lens: v => { const p = sc.puzzles[card().id]; draft.lens[v] = p.colors[(p.colors.indexOf(draft.lens[v]) + 1) % p.colors.length]; sound('tap'); render(); },
+    pz: v => { const id = card().id, kind = PUZZLES.get(sc.puzzles[id].type), s = puzzleState(id), [a, x] = v.split(':'); if (!kind.solved(s.now) && kind.tap(s.now, a, x)) { sound(kind.solved(s.now) ? 'success' : 'tap'); save(); render(); } },
+    pzreset: () => { const s = puzzleState(card().id); s.now = JSON.parse(JSON.stringify(s.start)); save(); render(); },
+    pzskip: () => { if (draft.pzsure) act(() => Engine.resolve(sc, st, 'solved')); else { draft.pzsure = true; render(); } },
+    pzdone: () => act(() => { sound('tap'); Engine.resolve(sc, st, 'solved'); }),
     guess: () => {
-      const c = card(), p = sc.puzzles[c.id], g = [...draft.lens];
+      const c = card(), p = { ...sc.puzzles[c.id], answer: lensCode().answer }, g = [...draft.lens];
       const exact = g.filter((k, i) => k === p.answer[i]).length;
       const near = p.colors.reduce((n, k) => n + Math.min(g.filter(x => x === k).length, p.answer.filter(x => x === k).length), 0) - exact;
-      const moves = (draft.moves ?? st.inv[c.who ?? 0].skills[p.movesSkill]) - 1;
-      act(() => { (st.guesses[c.id] = st.guesses[c.id] || []).push({ g, exact, near }); draft.moves = moves; if (exact === p.answer.length) Engine.resolve(sc, st, 'solved'); });
+      act(() => { (st.guesses[c.id] = st.guesses[c.id] || []).push({ g, exact, near }); if (exact === p.answer.length) Engine.resolve(sc, st, 'solved'); });
     },
 
     pc: v => { const i = Number(v); if ((st.actor ?? 0) === i && !card()) return A.panel('inv:' + i); st.actor = i; if (panel && panel.startsWith('inv')) panel = 'inv:' + i; save(); render(); },
     invof: v => { if (card() && card().t === 'attack') Engine.resolve(sc, st, 'cancel'); if (card()) return; st.actor = Number(v); A.panel('inv:' + v); },
-    spend: v => act(() => { sound('tap'); Engine.spend(st, Number(v)); }),
+    revive: v => act(() => { Engine.revive(st, Number(v)); }),
     adj: v => {
       const [i, key, d] = v.split('|');
       act(() => {
         const inv = st.inv[i], n = Number(d);
         if (key === 'damage' || key === 'horror') { if (n > 0) st.queue.push(...Engine.harm(st, Number(i), { [key]: 1 }).slice(1)); else inv[key] = Math.max(0, inv[key] - 1); }
         else if (key === 'clues') Engine.addClues(st, Number(i), n);
-        else if (key === 'used') inv.used = Math.min(2, Math.max(0, inv.used + n));
         else { inv.skills[key] = Math.min(7, Math.max(1, inv.skills[key] + n)); draft.open = 'skills'; }
       });
     },
     drop: v => { const [i, id] = v.split('|'); act(() => { st.inv[i].gear = st.inv[i].gear.filter(g => g.id !== id); }); },
     attack: v => act(() => { panel = null; Engine.attack(st, Number(v), actor()); }),
     evade: v => act(() => { panel = null; Engine.evade(st, Number(v), st.actor ?? 0); }),
-    end: () => { if (unused() && !draft.endSure) { draft.endSure = true; return render(); } act(() => { panel = null; Engine.endPhase(sc, st); }); },
+    end: () => act(() => { panel = null; Engine.endPhase(sc, st); }),
     panel: v => { panel = v || null; draft = {}; render(); },
     fit: () => { view = null; wholeMap = true; drawMap(); },
     undo: () => { st = JSON.parse(history.pop()); draft = {}; panel = null; save(); render(); },

@@ -60,6 +60,11 @@
     ['Basement', 'GeneralShop', 'Porter\'s door', 'Somebody has wedged it open for you.']
   ],
 
+  puzzles: {
+    ledger: { type: 'gas', title: 'The lab lamps', text: 'Get the lamps going and read the ledger.',
+      solved: [{ say: 'Every patient who took the remedy stopped dreaming. Something else started using the dreams.' }, { flag: 'remedy' }, { clue: 1 }, { remove: 'ledger' }] }
+  },
+
   nodes: {
     lockers: { title: 'Bed lockers', text: 'Small tin doors.', do: [{ say: 'Your own shoes and coat, and something in the pocket.' }, { card: 'lucky_cigarette_case' }, { remove: 'lockers' }] },
     keys: { title: 'Key board', text: 'Hooks, mostly empty.', test: { skill: 'Observation' },
@@ -73,9 +78,7 @@
     phono: { title: 'Phonograph', text: 'You lift the needle and set it back.', test: { skill: 'Will' },
       pass: [{ say: 'Your own voice: "If you are hearing this, do not let them give you the wrong bottle."' }, { clue: 1 }, { remove: 'phono' }],
       fail: [{ say: 'The voice tells you to sit down, and you do.' }, { harm: { horror: 1 } }] },
-    ledger: { title: 'Dosing ledger', text: 'Names down the side, nights across the top.', test: { skill: 'Lore' },
-      pass: [{ say: 'Every patient who took the remedy stopped dreaming. Something else started using the dreams.' }, { flag: 'remedy' }, { clue: 1 }, { remove: 'ledger' }],
-      fail: [{ say: 'The columns swim.' }] },
+    ledger: { title: 'Dosing ledger', text: 'Names down the side, nights across the top, and not enough light to read them by.', do: [{ puzzle: 'ledger' }] },
     trolley: { title: 'Laundry trolley', text: 'Heavy.', do: [{ say: 'Under the sheets, a length of pipe.' }, { card: 'lead_pipe' }, { remove: 'trolley' }] },
     table: { title: 'The table', text: 'Leather straps.', test: { skill: 'Observation' },
       pass: [{ say: 'Scratched in the leather: DRINK IT AWAKE.' }, { clue: 1 }, { remove: 'table' }],

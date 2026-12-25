@@ -63,11 +63,18 @@
     ['CrackedChamber', 'AltarChamber', 'Jade door', 'The jade key sits in it like a tooth in a jaw.', { need: 'item:Jade key', locked: 'A green stone door with a small square socket. Somebody has the piece that fits it.' }]
   ],
 
+  puzzles: {
+    seat: { type: 'sigils', title: 'The stone drum', text: 'Turn the signs until the hollow opens.',
+      solved: [{ say: 'The jade key, on a braided cord.', if: '!item:Jade key' }, { item: 'Jade key' }, { say: 'A map of the temple, drawn on skin. You gain your bearings.' }, { clue: 1 }, { remove: 'seat' }] },
+    carving: { type: 'seal', title: 'The carved lintel', text: 'Set the stones in order to read the carving.',
+      solved: [{ say: 'The last figure in the line holds a square green stone, and the hole closes before them.' }, { flag: 'keystone' }, { clue: 1 }, { remove: 'carving' }] },
+    niche: { type: 'candles', title: 'The ringed niche', text: 'Put out every flame before you reach in.',
+      solved: [{ say: 'You take it without touching the trigger stone.' }, { card: 'timeworn_brand' }, { remove: 'niche' }] }
+  },
+
   nodes: {
     tent: { title: 'Torn tent', text: 'Slashed from the inside.', do: [{ supplies: 2 }, { say: 'Under the canvas, tinned meat. You gain 2 supplies.' }, { remove: 'tent' }] },
-    carving: { title: 'Carved lintel', text: 'Figures in procession.', test: { skill: 'Lore' },
-      pass: [{ say: 'The last figure in the line holds a square green stone, and the hole closes before them.' }, { flag: 'keystone' }, { clue: 1 }, { remove: 'carving' }],
-      fail: [{ say: 'Weathered past reading.' }] },
+    carving: { title: 'Carved lintel', text: 'A lintel of carved stones that slide in their frame. Somebody has scrambled them.', do: [{ puzzle: 'carving' }] },
     pool: { title: 'The black water', text: 'Something square glints two feet down.', test: { skill: 'Will' },
       pass: [{ say: 'Your arm comes back with a small jade key, and with all its fingers.' }, { item: 'Jade key' }, { remove: 'pool' }],
       fail: [{ say: 'The water takes hold of your wrist.' }, { harm: { damage: 1, horror: 1 } }] },
@@ -78,12 +85,8 @@
       pass: [{ say: 'Dried fruit, centuries old and somehow sweet. You gain 2 supplies.' }, { supplies: 2 }, { remove: 'jars' }],
       fail: [{ say: 'Not food.' }, { harm: { horror: 1 } }, { remove: 'jars' }] },
     body: { title: 'The surveyor', text: 'His notebook is buttoned into his shirt.', do: [{ say: '"She sits with them now. She says they are only hungry. She has the green stone."' }, { flag: 'stone' }, { clue: 1 }, { remove: 'body' }] },
-    niche: { title: 'Offering niche', text: 'A blade lies where it was left.', test: { skill: 'Agility' },
-      pass: [{ say: 'You take it without touching the trigger stone.' }, { card: 'timeworn_brand' }, { remove: 'niche' }],
-      fail: [{ say: 'Darts.' }, { harm: { damage: 2 } }, { remove: 'niche' }] },
-    seat: { title: 'The long seat', text: 'A hollow under one arm.', test: { skill: 'Observation' },
-      pass: [{ say: 'The jade key, on a braided cord.', if: '!item:Jade key' }, { item: 'Jade key' }, { say: 'A map of the temple, drawn on skin. You gain your bearings.' }, { clue: 1 }, { remove: 'seat' }],
-      fail: [{ say: 'You sit, to look closer. It is hard to get up again.' }, { harm: { horror: 1 } }] },
+    niche: { title: 'Offering niche', text: 'A blade lies where it was left, ringed by small flames that have no business still burning.', do: [{ puzzle: 'niche' }] },
+    seat: { title: 'The long seat', text: 'A hollow under one arm, closed by a stone drum carved with signs.', do: [{ puzzle: 'seat' }] },
     crack: { title: 'The split floor', text: 'Something green wedged in the gap.', test: { skill: 'Strength' },
       pass: [{ say: 'A square green stone, snapped in half. It was cut to fit something.' }, { item: 'Broken keystone' }, { remove: 'crack' }],
       fail: [{ say: 'The floor exhales in your face.' }, { harm: { horror: 1 } }] },

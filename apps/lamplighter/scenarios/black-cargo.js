@@ -107,6 +107,11 @@
     winch:    { tile: 'ShipDeck1', type: 'interact', label: 'Cargo winch', at: [0.5, 0.5], station: 'winch' }
   },
 
+  puzzles: {
+    chest: { type: 'seal', title: 'The chest lid', text: 'Put the inlay back together and the lock gives.',
+      solved: [{ say: 'Wrapped in a signal flag: a small green figure, heavier than it looks.', if: 'idol:chart' }, { item: 'The green figure', if: 'idol:chart' }, { say: 'Old charts and a bottle. Not what you are after, though one chart is worth keeping.', if: '!idol:chart' }, { card: 'map_of_the_ley_lines', if: '!idol:chart' }, { remove: 'chest' }] }
+  },
+
   nodes: {
     toLounge:  { title: 'Lounge door', text: 'Music, then none.', do: [{ remove: 'toLounge' }, { reveal: 'LoungeCar' }] },
     toBaths:   { title: 'Stair to the baths', text: 'The handrail is wet all the way down.', do: [{ remove: 'toBaths' }, { reveal: 'Pool' }] },
@@ -123,9 +128,7 @@
     water:     { title: 'The slanting water', text: 'You follow where it points.', test: { skill: 'Will' },
       pass: [{ say: 'It points at the chart room.', if: 'idol:chart' }, { say: 'It points at the surgery.', if: 'idol:medical' }, { say: 'It points at the hold, aft and below.', if: 'idol:hold' }, { flag: 'compass' }, { clue: 1 }, { remove: 'water' }],
       fail: [{ say: 'You lean too far, and something leans up to meet you.' }, { harm: { horror: 1 } }] },
-    chest:     { title: 'Sea chest', text: 'The lock is stiff.', test: { skill: 'Strength' },
-      pass: [{ say: 'Wrapped in a signal flag: a small green figure, heavier than it looks.', if: 'idol:chart' }, { item: 'The green figure', if: 'idol:chart' }, { say: 'Old charts and a bottle. Not what you are after, though one chart is worth keeping.', if: '!idol:chart' }, { card: 'map_of_the_ley_lines', if: '!idol:chart' }, { remove: 'chest' }],
-      fail: [{ say: 'The lid holds. Try again.' }] },
+    chest:     { title: 'Sea chest', text: 'The lid is inlaid with sliding tiles, badly out of order. The lock is worked by the picture.', do: [{ puzzle: 'chest' }] },
     cabinet:   { title: 'Tied cabinet', text: 'You unwind the bandage.',
       do: [{ say: 'Between the bottles sits a small green figure, sweating salt water.', if: 'idol:medical' }, { item: 'The green figure', if: 'idol:medical' }, { say: 'Dressings. Discard 1 facedown Damage or Horror card, and take 1 off your total in the Bag.', if: '!idol:medical' }, { remove: 'cabinet' }] },
     stove:     { title: 'Galley stove', text: 'You damp the fire.', do: [{ say: 'Behind the coal scuttle, something useful.' }, { card: 'meat_cleaver' }, { remove: 'stove' }] },

@@ -52,17 +52,20 @@
     ['Study', 'Balcony', 'French windows', 'The night air is very cold.']
   ],
 
+  puzzles: {
+    piano: { type: 'sigils', title: 'The latch under the lid', text: 'Find the order that frees it.',
+      solved: [{ say: 'The latch wire slips free. A panel clicks somewhere behind you.' }, { flag: 'panel' }, { remove: 'piano' }] },
+    safe: { type: 'seal', title: 'The wall safe', text: 'Complete the picture and the door swings.',
+      solved: [{ say: 'Inside, a second will, witnessed and signed.' }, { item: 'The true will' }, { card: 'snubnose_revolver' }, { remove: 'safe' }] }
+  },
+
   nodes: {
     umbrellas: { title: 'Hall stand', text: 'Twelve umbrellas, all wet, and no guests.', do: [{ say: 'Somebody else was invited.' }, { clue: 1 }, { remove: 'umbrellas' }] },
-    piano: { title: 'The piano', text: 'One key is silent.', test: { skill: 'Observation' },
-      pass: [{ say: 'Under the lid, a latch wire. A panel clicks somewhere behind you.' }, { flag: 'panel' }, { remove: 'piano' }],
-      fail: [{ say: 'You strike a chord. Upstairs, something answers it.' }] },
+    piano: { title: 'The piano', text: 'One key is silent. Under the lid, a latch is held by a row of small turning signs.', do: [{ puzzle: 'piano' }] },
     portrait: { title: 'Family portrait', text: 'Nine Vellmouths.', test: { skill: 'Lore' },
       pass: [{ say: 'Every eldest has the same wide eyes, and none of them has a grave.' }, { clue: 1 }, { flag: 'c:eyes' }, { remove: 'portrait' }],
       fail: [{ say: 'They look alike, as families do.' }] },
-    safe: { title: 'Wall safe', text: 'A good safe.', test: { skill: 'Agility' },
-      pass: [{ say: 'Inside, a second will, witnessed and signed.' }, { item: 'The true will' }, { card: 'snubnose_revolver' }, { remove: 'safe' }],
-      fail: [{ say: 'The dial slips.' }] },
+    safe: { title: 'Wall safe', text: 'A good safe, with a sliding picture where the dial should be.', do: [{ puzzle: 'safe' }] },
     shelves: { title: 'The family shelves', text: 'One volume is written up to this year.', test: { skill: 'Observation' },
       pass: [{ item: 'The family ledger' }, { flag: 'c:ledger' }, { say: 'It lists what each generation received, and what each gave back to the sea. Your names are written at the end, in wet ink.' }, { remove: 'shelves' }],
       fail: [{ say: 'So many ledgers. Look again.' }] },

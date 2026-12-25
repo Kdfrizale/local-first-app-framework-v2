@@ -54,11 +54,14 @@
     ['PoolChamber', 'AltarChamber', 'The last door', 'It opens before you touch it.']
   ],
 
+  puzzles: {
+    offerings: { type: 'candles', title: 'The offering candles', text: 'Put them all out before you touch anything.',
+      solved: [{ say: 'Among them, the bell, where someone laid it for the collectors.', if: '!item:The tide bell' }, { item: 'The tide bell', if: '!item:The tide bell' }, { harm: { horror: 1 }, if: '!c:bell' }, { say: 'Something useful, left as payment by a soldier.' }, { card: 'tommy_gun' }, { remove: 'offerings' }] }
+  },
+
   nodes: {
     lockers: { title: 'Deck lockers', text: 'Flares and rope.', do: [{ card: 'flare_gun' }, { remove: 'lockers' }] },
-    offerings: { title: 'Offerings', text: 'Watches, christening cups, one small shoe.', test: { skill: 'Observation' },
-      pass: [{ say: 'Among them, the bell, where someone laid it for the collectors.', if: '!item:The tide bell' }, { item: 'The tide bell', if: '!item:The tide bell' }, { harm: { horror: 1 }, if: '!c:bell' }, { say: 'Something useful, left as payment by a soldier.' }, { card: 'tommy_gun' }, { remove: 'offerings' }],
-      fail: [{ say: 'You cannot make yourself look.' }] },
+    offerings: { title: 'Offerings', text: 'Watches, christening cups, one small shoe, and a candle for each. Nobody takes from the dead while those burn.', do: [{ puzzle: 'offerings' }] },
     line: { title: 'Coil of line', text: 'Good tarred line.', do: [{ card: 'rope' }, { remove: 'line' }] },
     throne: { title: 'The throne', text: 'Names are cut in its arms.', test: { skill: 'Strength' },
       pass: [{ say: 'You strike your own names out of the stone. It hurts, and then it does not.' }, { flag: 'struck' }, { clue: 1 }, { remove: 'throne' }],

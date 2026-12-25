@@ -64,6 +64,13 @@
     ['Alley1', 'ChapelMAD25', 'The far end', 'You hear an organ with one note held.']
   ],
 
+  puzzles: {
+    desk2: { type: 'sigils', title: 'The desk lock', text: 'Set the signs and try the lid.',
+      solved: [{ say: 'Fifty drafts of one letter, all beginning "My dear Tom".' }, { flag: 'tom' }, { clue: 1 }, { remove: 'desk2' }] },
+    glass: { type: 'seal', title: 'The slow mirror', text: 'Make the reflection whole and it will look away.',
+      solved: [{ say: 'You wait until it looks away, and take a sealed letter from its side.' }, { item: 'The unsent letter' }, { remove: 'glass' }] }
+  },
+
   nodes: {
     clocks: { title: 'The clocks', text: 'You put your ear to them.', test: { skill: 'Observation' },
       pass: [{ say: 'The backwards one is counting toward the night she was nineteen.' }, { flag: 'nineteen' }, { clue: 1 }, { remove: 'clocks' }],
@@ -73,9 +80,7 @@
       fail: [{ say: 'Her eyes open. There is nothing behind them.' }, { harm: { horror: 1 } }] },
     vanity: { title: 'Dressing table', text: 'Combs, pins, a faded photograph.', do: [{ say: 'A vial of her salts. One investigator may discard 1 facedown Horror card, and take 1 off their total in the Bag.' }, { remove: 'vanity' }] },
     bread: { title: 'Bread crock', text: 'The dough sighs as you press it.', do: [{ say: 'A thin gold ring comes up on your finger.' }, { item: 'Her ring' }, { remove: 'bread' }] },
-    desk2: { title: 'Writing desk', text: 'Locked.', test: { skill: 'Agility' },
-      pass: [{ say: 'Fifty drafts of one letter, all beginning "My dear Tom".' }, { flag: 'tom' }, { clue: 1 }, { remove: 'desk2' }],
-      fail: [{ say: 'Your pin snaps.' }] },
+    desk2: { title: 'Writing desk', text: 'Locked. Where the keyhole should be there is a row of little turning signs.', do: [{ puzzle: 'desk2' }] },
     chair: { title: 'Rocking chair', text: 'It would be easy to sit, and close your eyes.', buttons: [
       { label: 'Close your eyes', do: [{ remove: 'chair' }, { flip: ['Attic', 'ParkPond'] }] } ] },
     toys: { title: 'Toy box', text: 'Under the lid, a tin soldier and worse.', test: { skill: 'Observation' },
@@ -92,9 +97,7 @@
     marks: { title: 'Height marks', text: 'The last one has a date.', test: { skill: 'Observation' },
       pass: [{ say: 'The day she stopped growing up and started waiting.' }, { clue: 1 }, { say: 'Behind the loose board there, a weapon.' }, { card: 'enchanted_blade' }, { remove: 'marks' }],
       fail: [{ say: 'The marks climb as you watch.' }] },
-    glass: { title: 'The slow mirror', text: 'Your reflection is still arriving.', test: { skill: 'Will' },
-      pass: [{ say: 'You wait until it looks away, and take a sealed letter from its side.' }, { item: 'The unsent letter' }, { remove: 'glass' }],
-      fail: [{ say: 'It catches your wrist.' }, { harm: { damage: 1, horror: 1 } }] },
+    glass: { title: 'The slow mirror', text: 'Your reflection is still arriving, a piece at a time, in all the wrong places.', do: [{ puzzle: 'glass' }] },
     other: { title: 'The other sleeper', text: '"Out there I am old," she says, "and in here nobody has died."', buttons: [
       { label: 'Give her everything back', if: 'item:Her ring', do: [{ node: 'give' }] },
       { label: 'Let her stay', do: [{ end: 'stay' }] },
