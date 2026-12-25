@@ -13,12 +13,12 @@ import { memoryStore } from './lib/memory-store.js';
 import { carryOver } from './lib/carry-over.js';
 import { FOLDER, cached, shownEntries, keepLocal, pullLessons } from './lib/files.js';
 import { useFiles, fileProblems, lessons, lesson, states, prefs, savePrefs, mark, setStatus, grade, undoGrade, skipCard, addMissed, today } from './lib/library.js';
-import { buildQueue, lessonCards, stateKey, strength, interleave, forecast, nextDue } from './lib/review.js';
+import { buildQueue, lessonCards, stateKey, strength, nextDue } from './lib/review.js';
 import { schedule, label } from './lib/fsrs.js';
 import { createIndex, snippet } from './lib/search.js';
 import { pageText } from './lib/text.js';
 import { frameDoc, widgetFile } from './lib/frame.js';
-import { byNewest, byOldest, dayLabel, shortDate } from './lib/dates.js';
+import { byNewest, dayLabel } from './lib/dates.js';
 import { glanceOf, subjectOf } from './lib/glance.js';
 import { sequences, sequenceKey, placeOf, isDone } from './lib/sequence.js';
 import { picture } from './lib/pictures.js';
@@ -78,7 +78,6 @@ function pull(force = false) {
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const go = (hash) => { location.hash = hash; };
 const part = encodeURIComponent;
-const byCourse = (a, b) => a.manifest.course.localeCompare(b.manifest.course) || (a.manifest.order ?? Infinity) - (b.manifest.order ?? Infinity) || 0 || a.manifest.title.localeCompare(b.manifest.title);
 // A colour per course, handed out in the order the courses began, so a new
 // course never changes the colour of one already known.
 const PALETTE = ['blue', 'orange', 'plum', 'teal', 'red'];
@@ -115,6 +114,8 @@ function rich(text, tag = 'p', cls) {
 const button = (text, onclick, cls) => h('button', { type: 'button', onclick, class: cls }, text);
 const link = (text, href, cls) => h('a', { href, class: cls }, text);
 const section = (title, ...children) => [h('h3', {}, title), ...children];
+/** Move along a sequence without stacking up history, so Back leaves it. */
+const step = (hash) => location.replace(hash);
 const copy = (text) => navigator.clipboard.writeText(text).then(() => toast('Copied'), () => toast('Copy was blocked'));
 
 // Keep folds open when the screen redraws under them.
@@ -157,27 +158,6 @@ function meter(l, review) {
   const pct = Math.round(s.recall * 100);
   return h('span', { class: 'meter', title: `About ${pct}% likely to recall ${plural(s.seen, 'card')} now` },
     h('span', { class: 'track' }, h('span', { class: 'fill', style: `width:${pct}%` })), `${pct}%`);
-}
-
-const badge = (l) => (l.status === 'reviewing' ? h('span', { class: 'badge on' }, 'In review') : l.status === 'archived' ? h('span', { class: 'badge' }, 'Archived') : null);
-const counts = (m) => [m.widgets?.length ? plural(m.widgets.length, 'widget') : null, m.cards?.length ? plural(m.cards.length, 'card') : null].filter(Boolean).join(' · ');
-
-/** A lesson in a list: its idea, what it covers and one number to remember it by. */
-function lessonCard(l, review, { latest, lead } = {}) {
-  const m = l.manifest;
-  const g = glanceOf(m);
-  const [first] = g.stats;
-  const inside = [m.widgets?.length ? plural(m.widgets.length, 'widget') : null, m.questions?.length ? `${m.questions.length} quiz` : null].filter(Boolean).join(' · ');
-  return h('li', { class: lead ? 'lead' : null, style: tint(m.course) },
-    h('a', { href: `#/lesson/${part(l.id)}` },
-      h('span', { class: 'kick' }, latest ? h('span', { class: 'new' }, 'Newest') : null, h('span', {}, where(l)), h('span', { class: 'when' }, l.when ? shortDate(l.when.at) : '')),
-      h('strong', {}, m.title),
-      h('span', { class: 'gist' }, g.idea),
-      g.topics.length ? h('span', { class: 'tags' }, ...g.topics.map((t) => h('span', {}, t))) : null,
-      h('span', { class: 'foot' },
-        first ? h('b', {}, first.value) : null,
-        first ? h('span', { class: 'what' }, first.label) : null,
-        h('span', { class: 'side' }, badge(l) ?? (done(l) ? h('span', { class: 'badge' }, '✓ Done') : null), meter(l, review), inside ? h('span', { class: 'facts' }, inside) : null))));
 }
 
 const widgetCard = (l, w) => h('li', { class: 'widget', style: tint(l.manifest.course) },
@@ -226,166 +206,121 @@ function emptyScreen() {
   ];
 }
 
-const weekday = (offset) => new Date(Date.now() + offset * 86_400_000).toLocaleDateString(undefined, { weekday: 'narrow' });
-function comingUp(all, review) {
-  const days = forecast(all, review, Date.now());
-  if (!nextDue(all, review)) return null;
-  const top = Math.max(1, ...days);
-  return [h('h3', {}, 'Coming up'),
-    h('ol', { class: 'days', 'aria-label': 'Cards due over the next seven days' }, ...days.map((n, i) => h('li', { 'aria-label': `In ${plural(i + 1, 'day')}: ${plural(n, 'card')}` },
-      h('span', { class: 'n' }, n ? String(n) : ''),
-      h('span', { class: 'col' }, h('span', { style: `height:${n ? Math.max(8, (n / top) * 100) : 0}%` })),
-      h('span', { class: 'd' }, weekday(i + 1)))))];
+// ------------------------------------------------------------------- home ----
+// One screen: what to do now, then every course. Subjects and courses come from
+// the lesson files, so there is nothing to file by hand.
+let byDate = false;
+try { byDate = localStorage.getItem('lessons-view') === 'date'; } catch { /* stays by course */ }
+function showByDate(value, remember = true) {
+  byDate = value;
+  if (!remember) return;
+  try { localStorage.setItem('lessons-view', value ? 'date' : 'course'); } catch { /* remembered until closed */ }
 }
+// Courses opened or closed by hand. Untouched, only the one being continued is open.
+const openCourses = new Map();
 
-function todayScreen() {
-  const all = lessons(store).sort(byCourse);
-  if (!all.length) return emptyScreen();
-  const q = queue();
-  const review = states(store);
-  const reviewing = all.filter((l) => l.status === 'reviewing');
-  const latest = newest(all);
-  // The next step of each sequence, the ones already begun first, then lessons
-  // that stand alone and are still unread.
+/** The lesson to pick up: a sequence already begun, then one not begun, then a loose lesson. */
+function resume(all) {
   const open = [...paths.values()]
     .map((sequence) => ({ sequence, l: sequence.steps.find((x) => !done(x) && x.status !== 'archived'), begun: sequence.steps.some(done) }))
     .filter((x) => x.l)
-    .sort((x, y) => y.begun - x.begun);
-  const alone = all.filter((l) => !done(l) && l.status !== 'archived' && l !== latest && !placeOf(paths, l)).sort(byNewest).map((l) => ({ l }));
-  const next = [...open, ...alone].slice(0, 3);
-  const due = nextDue(all, review);
-  const questions = all.some((l) => l.status !== 'archived' && l.manifest.questions?.length);
-  const detail = q.items.length
-    ? [q.due ? `${q.due} due` : null, q.fresh ? `${q.fresh} new` : null, q.waiting ? `${q.waiting} more another day` : null].filter(Boolean).join(' · ')
-    : !reviewing.length ? 'Turn on review for a lesson you want to keep.'
-    : due && due > Date.now() ? `The next card is due in ${inTime(due - Date.now())}.` : 'Nothing is due right now.';
-  return [
-    h('section', { class: 'panel hero' },
-      h('p', { class: 'big' }, q.items.length ? String(q.items.length) : reviewing.length ? '✓' : '0'),
-      h('div', {},
-        h('h2', {}, q.items.length ? (q.items.length === 1 ? 'card to review' : 'cards to review') : reviewing.length ? 'All caught up' : 'Nothing to review'),
-        h('p', { class: 'muted' }, detail)),
-      q.items.length ? button('Start review', () => go('#/review'), 'primary') : null),
-    questions ? button('Quiz me on a mix', () => go('#/quiz/mix'), 'wide') : null,
-    ...(next.length ? section(open.some((x) => x.begun) ? 'Continue' : 'Start here', h('ul', { class: 'cards next' }, ...next.map(({ sequence, l }) => h('li', { style: tint(l.manifest.course) },
-      h('a', { href: `#/lesson/${part(l.id)}` }, h('span', { class: 'kick' }, where(l)), h('strong', {}, l.manifest.title), sequence ? track(sequence, l.id) : null))))) : []),
-    ...(comingUp(all, review) ?? []),
-    ...(latest ? section('Latest lesson', h('ul', { class: 'cards' }, lessonCard(latest, review, { latest: true, lead: true }))) : []),
-    ...(reviewing.length ? section('In review', h('ul', { class: 'rows' }, ...reviewing.map((l) => h('li', {},
-      link(l.manifest.title, `#/lesson/${part(l.id)}`), meter(l, review) ?? h('span', { class: 'muted' }, 'new'))))) : []),
-  ];
+    // The one most recently worked on comes first.
+    .sort((x, y) => y.begun - x.begun || lastTouched(y.sequence) - lastTouched(x.sequence));
+  if (open.length) return open[0];
+  const l = all.filter((x) => !done(x) && x.status !== 'archived').sort(byNewest)[0];
+  return l ? { l, sequence: null, begun: false } : null;
+}
+const lastTouched = (sequence) => Math.max(0, ...sequence.steps.map((l) => l.read ?? 0));
+
+/** A lesson as one line. */
+function row(l, { mark: sign, sub, fresh, current } = {}) {
+  return h('a', { class: current ? 'row current' : 'row', href: `#/lesson/${part(l.id)}`, style: tint(l.manifest.course) },
+    h('span', { class: 'tick', 'aria-label': done(l) ? 'Done' : null }, done(l) ? '✓' : sign ?? '•'),
+    h('span', { class: 'txt' }, h('b', {}, l.manifest.title), sub ? h('small', {}, sub) : null),
+    fresh ? h('span', { class: 'fresh' }, 'New') : null);
 }
 
-// ---------------------------------------------------------------- lessons ----
-// Lessons sit on shelves: one per subject, and inside a subject one per course.
-// Both come from the lesson files, so there is nothing to file by hand.
-let filter = 'all';
-let shelf = 'lessons';
-let subject = null;
-let course = null;
-let find = '';
-const SORTS = { newest: 'Newest first', oldest: 'Oldest first', course: 'Course order' };
-const STATUSES = { all: 'All lessons', reviewing: 'In review', new: 'Not in review', archived: 'Archived' };
-// All lessons open as a timeline; one subject opens in course order.
-let sortAll = 'newest';
-let sortOne = 'course';
-try { sortAll = SORTS[localStorage.getItem('lessons-sort')] ? localStorage.getItem('lessons-sort') : sortAll; } catch { /* stays newest */ }
-const sorting = () => (subject ? sortOne : sortAll);
-function sortBy(next) {
-  if (subject) sortOne = next;
-  else {
-    sortAll = next;
-    try { localStorage.setItem('lessons-sort', next); } catch { /* remembered until closed */ }
+/** A course that is a sequence: its progress, opening to the lessons in order. */
+function courseBlock(sequence, here, fresh) {
+  const count = sequence.steps.filter(done).length;
+  const expanded = openCourses.get(sequence.key) ?? here?.sequence?.key === sequence.key;
+  const head = h('button', { type: 'button', class: 'coursehead', 'aria-expanded': String(expanded), onclick: () => { openCourses.set(sequence.key, !expanded); render(); } },
+    h('span', { class: 'txt' }, h('b', {}, sequence.course), h('span', { class: 'meter2' }, h('i', { style: `width:${(count / sequence.steps.length) * 100}%` }))),
+    h('span', { class: 'count' }, `${count} of ${sequence.steps.length}`),
+    fresh && sequence.steps.includes(fresh) && !expanded ? h('span', { class: 'fresh' }, 'New') : null,
+    h('span', { class: 'sign', 'aria-hidden': 'true' }, '›'));
+  return h('div', { class: 'courseblock', style: tint(sequence.course) }, head,
+    expanded ? h('div', { class: 'steps-list' },
+      ...sequence.steps.map((l, i) => (l.status === 'archived' ? null : row(l, { mark: String(i + 1), fresh: l === fresh, current: here?.l.id === l.id }))),
+      ...sequence.upcoming.map((title) => h('div', { class: 'row planned' }, h('span', { class: 'tick' }), h('span', { class: 'txt' }, h('b', {}, title), h('small', {}, 'Not written yet'))))) : null);
+}
+
+function byCourseView(live, here, fresh) {
+  // Subjects and courses with the freshest lesson come first.
+  const subjects = new Map();
+  for (const l of [...live].sort(byNewest)) {
+    const subject = subjectOf(l.manifest);
+    const courses = subjects.get(subject) ?? new Map();
+    const key = sequenceKey(l.manifest);
+    courses.set(key, [...(courses.get(key) ?? []), l]);
+    subjects.set(subject, courses);
   }
+  return [...subjects].flatMap(([subject, courses]) => {
+    const items = [...courses].flatMap(([key, list]) => {
+      const sequence = paths.get(key);
+      const loose = list.filter((l) => !sequence?.steps.some((x) => x.id === l.id));
+      return [
+        ...(sequence ? [courseBlock(sequence, here, fresh)] : []),
+        ...loose.map((l) => row(l, { sub: l.manifest.course === subject ? null : l.manifest.course, fresh: l === fresh })),
+      ];
+    });
+    // A heading only where it says something the rows do not.
+    const [only] = courses.values();
+    const named = courses.size > 1 || only[0].manifest.course !== subject;
+    return [named ? h('h3', { class: 'sec' }, subject) : h('div', { class: 'gap' }), h('div', { class: 'group' }, ...items)];
+  });
 }
 
-const haystack = (l) => {
-  const m = l.manifest;
-  const g = glanceOf(m);
-  return [m.title, m.course, subjectOf(m), g.idea, ...g.topics, ...(m.tags ?? []), ...g.parts.flatMap((p) => [p.title, p.gist, ...p.points]), ...(m.widgets ?? []).map((w) => w.title), ...g.examples.map((e) => e.who)].join(' ').toLowerCase();
-};
-
-/** Lessons (or their widgets) by date, a heading for each day. */
-function timeline(shown, review, latest, order) {
+function byDateView(live, fresh) {
   const days = new Map();
-  for (const l of [...shown].sort(order === 'oldest' ? byOldest : byNewest)) {
+  for (const l of [...live].sort(byNewest)) {
     const day = l.when ? new Date(l.when.at).toDateString() : '';
     days.set(day, [...(days.get(day) ?? []), l]);
   }
-  return [...days.values()].flatMap((list) => {
-    const items = shelf === 'widgets'
-      ? list.flatMap((l) => (l.manifest.widgets ?? []).map((w) => widgetCard(l, w)))
-      : list.map((l) => lessonCard(l, review, { latest: l.id === latest?.id, lead: l.id === latest?.id && order === 'newest' }));
-    return items.length ? [h('h3', { class: 'day' }, list[0].when ? dayLabel(list[0].when.at) : 'No date'), h('ul', { class: 'cards' }, ...items)] : [];
-  });
+  return [...days.values()].flatMap((list) => [
+    h('h3', { class: 'day' }, list[0].when ? dayLabel(list[0].when.at) : 'No date'),
+    h('div', { class: 'group' }, ...list.map((l) => row(l, { sub: where(l), fresh: l === fresh }))),
+  ]);
 }
 
-function byCourseList(shown, review, latest, whole) {
-  return [...new Set(shown.map((l) => sequenceKey(l.manifest)))].flatMap((key) => {
-    const inCourse = shown.filter((l) => sequenceKey(l.manifest) === key);
-    const { course: name } = inCourse[0].manifest;
-    const sequence = shelf === 'lessons' ? paths.get(key) : null;
-    const items = shelf === 'widgets'
-      ? inCourse.flatMap((l) => (l.manifest.widgets ?? []).map((w) => widgetCard(l, w)))
-      : inCourse.map((l) => lessonCard(l, review, { latest: l.id === latest?.id }));
-    if (sequence && whole) items.push(...sequence.upcoming.map((title) => h('li', { class: 'planned' }, h('strong', {}, title), h('span', {}, 'Planned, not written yet'))));
-    const resume = sequence?.steps.find((l) => !done(l) && l.status !== 'archived');
-    return items.length ? [
-      h('h3', { class: 'course', style: tint(name) }, name,
-        h('span', {}, sequence ? `${sequence.steps.filter(done).length} of ${sequence.steps.length} done` : String(items.length)),
-        resume ? link(sequence.steps.some(done) ? 'Continue' : 'Start', `#/lesson/${part(resume.id)}`, 'resume') : null),
-      h('ul', { class: 'cards' }, ...items),
-    ] : [];
-  });
-}
-
-function libraryScreen() {
-  const all = lessons(store).sort(byCourse);
+function homeScreen() {
+  const all = lessons(store);
   if (!all.length) return emptyScreen();
+  const live = all.filter((l) => l.status !== 'archived');
+  const reviewing = live.filter((l) => l.status === 'reviewing');
+  const archived = all.filter((l) => l.status === 'archived');
+  const due = queue().items.length;
+  const here = resume(all);
+  const latest = newest(all);
+  const fresh = latest && !done(latest) ? latest : null;
   const review = states(store);
-  // Subjects with the freshest lesson come first.
-  const subjects = [...new Set([...all].sort(byNewest).map((l) => subjectOf(l.manifest)))];
-  if (subject && !subjects.includes(subject)) subject = course = null;
-  const inSubject = all.filter((l) => !subject || subjectOf(l.manifest) === subject);
-  const courses = subject ? [...new Set(inSubject.map((l) => l.manifest.course))] : [];
-  if (course && !courses.includes(course)) course = null;
-
-  const results = h('div', {});
-  const show = () => {
-    const terms = find.toLowerCase().split(/\s+/).filter(Boolean);
-    const shown = inSubject.filter((l) => (!course || l.manifest.course === course)
-      && (filter === 'all' ? l.status !== 'archived' : l.status === filter)
-      && (!terms.length || terms.every((t) => haystack(l).includes(t))));
-    const order = sorting();
-    const list = order === 'course' ? byCourseList(shown, review, newest(all), filter === 'all' && !terms.length) : timeline(shown, review, terms.length ? null : newest(all), order);
-    results.replaceChildren(...(list.length ? list : [h('p', { class: 'empty' }, shelf === 'widgets' && shown.length ? 'No widgets in these lessons.' : 'Nothing here.')]));
-  };
-
-  const press = (text, on, pick, cls, style) => h('button', { type: 'button', class: cls, style, 'aria-pressed': String(on), onclick: () => { pick(); render(); } }, text);
-  const select = (id, name, options, value, pick) => {
-    const node = h('select', { id, 'aria-label': name, onchange: (e) => { pick(e.target.value); render(); } }, ...Object.entries(options).map(([v, text]) => h('option', { value: v }, text)));
-    node.value = value;
-    return node;
-  };
-  const box = h('input', { type: 'search', id: 'filter', placeholder: 'Find an idea, a topic or a widget', 'aria-label': 'Filter lessons' });
-  box.value = find;
-  box.addEventListener('input', () => { find = box.value; show(); });
-  show();
   return [
-    box,
-    h('div', { class: 'chips', role: 'group', 'aria-label': 'Subjects' },
-      press('All', !subject, () => { subject = course = null; }, 'chip'),
-      ...subjects.map((name) => press(name, subject === name, () => { subject = name; course = null; sortOne = 'course'; }, 'chip'))),
-    courses.length > 1 ? h('div', { class: 'chips sub', role: 'group', 'aria-label': 'Courses' },
-      press('Every course', !course, () => { course = null; }, 'chip'),
-      ...courses.map((name) => press(name, course === name, () => { course = name; }, 'chip', tint(name)))) : null,
-    h('div', { class: 'controls' },
-      h('div', { class: 'segment' }, press('Lessons', shelf === 'lessons', () => (shelf = 'lessons')), press('Widgets', shelf === 'widgets', () => (shelf = 'widgets'))),
-      select('sort', 'Sort', SORTS, sorting(), sortBy),
-      select('status', 'Show', STATUSES, filter, (v) => (filter = v))),
-    results,
+    due ? button(`Review ${plural(due, 'card')}`, () => go('#/review'), 'primary wide reviewbtn') : null,
+    here ? h('a', { class: 'continue', href: `#/lesson/${part(here.l.id)}`, style: tint(here.l.manifest.course) },
+      h('span', { class: 'kick' }, `${here.begun ? 'Continue' : 'Start here'} · ${where(here.l)}`),
+      h('strong', {}, here.l.manifest.title),
+      h('span', { class: 'gist' }, glanceOf(here.l.manifest).idea),
+      here.sequence ? track(here.sequence, here.l.id) : null) : null,
+    h('div', { class: 'ordering' }, button(byDate ? 'By course' : 'By date', () => { showByDate(!byDate); render(); }, 'small quiet')),
+    ...(byDate ? byDateView(live, fresh) : byCourseView(live, here, fresh)),
+    reviewing.length ? fold('in-review', `In review · ${reviewing.length}`, [h('div', { class: 'group' }, ...reviewing.map((l) => row(l, { sub: [where(l), strengthNote(l, review)].filter(Boolean).join(' · ') })))], 'quiet-fold') : null,
+    archived.length ? fold('archived', `Archived · ${archived.length}`, [h('div', { class: 'group' }, ...archived.map((l) => row(l, { sub: where(l) })))], 'quiet-fold') : null,
   ];
 }
+const strengthNote = (l, review) => {
+  const s = strength(l.manifest, review, Date.now());
+  return s ? `${Math.round(s.recall * 100)}% remembered` : '';
+};
 
 // ----------------------------------------------------------------- lesson ----
 // Which widget is open in which part, kept while the screen redraws.
@@ -409,13 +344,11 @@ function playground(l, key, ids) {
 /** "What's inside": each part shows its gist, and opens for detail and widgets. */
 function inside(l, parts) {
   if (!parts.length) return [];
-  const id = l.id;
-  const all = h('button', { type: 'button', class: 'all' });
   const rows = parts.map((p, i) => {
-    const key = `${id}:part:${i}`;
+    const key = `${l.id}:part:${i}`;
     let filled = false;
     const more = h('div', { class: 'more' });
-    const head = h('button', { type: 'button', class: 'head', onclick: () => { if (unfolded.has(key)) unfolded.delete(key); else unfolded.add(key); sync(); } },
+    const head = h('button', { type: 'button', class: 'head', onclick: () => { if (unfolded.has(key)) unfolded.delete(key); else unfolded.add(key); draw(); } },
       h('span', { class: 'n' }, String(i + 1)),
       h('span', {}, h('b', {}, p.title), h('span', { class: 'take' }, p.gist), p.widgets.length ? h('span', { class: 'play' }, `▶ ${plural(p.widgets.length, 'widget')}`) : null),
       h('span', { class: 'sign', 'aria-hidden': 'true' }, '›'));
@@ -430,40 +363,10 @@ function inside(l, parts) {
         more.append(...[p.points.length ? h('ul', {}, ...p.points.map((x) => rich(x, 'li'))) : null, ...playground(l, key, p.widgets)].filter(Boolean));
       }
     };
-    return { key, node, draw };
+    draw();
+    return node;
   });
-  const every = () => rows.every((r) => unfolded.has(r.key));
-  const sync = () => {
-    rows.forEach((r) => r.draw());
-    all.textContent = every() ? 'Close all' : 'Open all';
-  };
-  all.onclick = () => {
-    const open = !every();
-    rows.forEach((r) => (open ? unfolded.add(r.key) : unfolded.delete(r.key)));
-    sync();
-  };
-  sync();
-  return [h('h3', { class: 'sec' }, `What’s inside, ${plural(parts.length, 'part')}`, parts.length > 1 ? all : null), h('div', { class: 'parts' }, ...rows.map((r) => r.node))];
-}
-
-/** Previous, "Lesson 3 of 7", next; the whole path opens underneath. */
-function pathBar(l, place) {
-  if (!place) return null;
-  const { sequence, at, previous, next } = place;
-  const key = `${l.id}:path`;
-  const step = (to, mark, name) => (to
-    ? h('a', { class: 'round', href: `#/lesson/${part(to.id)}`, 'aria-label': `${name}: ${to.manifest.title}` }, mark)
-    : h('span', { class: 'round off', 'aria-hidden': 'true' }, mark));
-  const list = h('ol', { hidden: !unfolded.has(key) },
-    ...sequence.steps.map((x) => h('li', { class: x.id === l.id ? 'here' : null },
-      h('a', { href: `#/lesson/${part(x.id)}`, 'aria-current': x.id === l.id ? 'step' : null }, h('span', {}, x.manifest.title), done(x) ? h('b', { 'aria-label': 'done' }, '✓') : null))),
-    ...sequence.upcoming.map((title) => h('li', { class: 'planned' }, h('span', {}, title), h('small', {}, 'not written yet'))));
-  const toggle = h('button', { type: 'button', class: 'now', 'aria-expanded': String(!list.hidden), onclick: () => {
-    list.hidden = !list.hidden;
-    if (list.hidden) unfolded.delete(key); else unfolded.add(key);
-    toggle.setAttribute('aria-expanded', String(!list.hidden));
-  } }, h('span', {}, `Lesson ${at} of ${sequence.steps.length}`), track(sequence, l.id));
-  return h('div', { class: 'path', role: 'navigation', 'aria-label': `${sequence.course} lessons` }, step(previous, '‹', 'Previous lesson'), toggle, step(next, '›', 'Next lesson'), list);
+  return [h('h3', { class: 'sec' }, 'What’s inside'), h('div', { class: 'parts' }, ...rows)];
 }
 
 /** Your own mark, which then outranks what the app would guess from reading. */
@@ -473,42 +376,35 @@ function setDone(id, value, undone) {
   toast(value ? 'Marked done' : 'Marked not done', 'Undo', () => { mark(store, id, { done: was }); undone?.(); });
 }
 
-/** At the end of a lesson: mark it done and move on. */
-function upNext(l, place) {
-  if (!place) return [];
-  const { sequence, at, next } = place;
-  const planned = sequence.upcoming[0];
-  const ask = () => copy(planned
-    ? `Write the next lesson in my "${sequence.course}" sequence for the Lessons app: ${planned}`
-    : `Add the next lesson to my "${sequence.course}" sequence in the Lessons app, after "${l.manifest.title}".`);
-  return [
-    h('h3', { class: 'sec' }, next ? 'Next' : planned ? 'Next, planned' : `End of ${sequence.course}, for now`),
-    next
-      ? h('a', { class: 'upnext', href: `#/lesson/${part(next.id)}` }, h('span', { class: 'kick' }, `Lesson ${at + 1} of ${sequence.steps.length}`), h('strong', {}, next.manifest.title), h('span', { class: 'gist' }, glanceOf(next.manifest).idea))
-      : h('section', { class: 'panel row' }, h('span', {}, planned ?? 'You are on the newest lesson.'), button('Copy a request for it', ask, 'small')),
-    done(l)
-      ? button('Mark this lesson not done', () => setDone(l.id, false), 'wide quiet')
-      : button(next ? `Mark done, go to lesson ${at + 1}` : 'Mark done', () => { setDone(l.id, true); if (next) go(`#/lesson/${part(next.id)}`); }, 'primary wide'),
-  ];
+/** The bottom bar: the one done mark, the quiz and the full lesson. */
+function dock(l, place) {
+  const finished = done(l);
+  const questions = l.manifest.questions?.length ?? 0;
+  const last = store.all('attempts').filter((a) => a.lesson === l.id).sort((a, b) => b.at - a.at)[0];
+  const next = place?.next;
+  return h('div', { class: 'dock3', style: tint(l.manifest.course) },
+    finished && next ? h('button', { type: 'button', class: 'nextline', onclick: () => step(`#/lesson/${part(next.id)}`) }, `Next: ${next.manifest.title}  ›`) : null,
+    h('div', {},
+      h('button', { type: 'button', class: finished ? 'btn on' : 'btn', 'aria-pressed': String(finished), onclick: () => setDone(l.id, !finished) }, finished ? '✓ Done' : 'Mark done'),
+      questions ? link(last ? `Quiz · ${last.right}/${last.total}` : 'Quiz', `#/quiz/${part(l.id)}`, 'btn') : null,
+      link('Read', `#/read/${part(l.id)}`, 'btn go')));
 }
 
 function lessonScreen(id) {
   const l = lesson(store, id);
-  if (!l) return [h('p', {}, 'That lesson is not here.'), link('Go to your lessons', '#/library')];
+  if (!l) return [h('p', {}, 'That lesson is not here.'), link('Go to your lessons', '#/')];
   const m = l.manifest;
   const g = glanceOf(m);
   const review = states(store);
   const cards = lessonCards(m, review);
   const asked = cards.filter((c) => !review.get(stateKey(id, c.id))?.off);
-  const last = store.all('attempts').filter((a) => a.lesson === id).sort((a, b) => b.at - a.at)[0];
-  const questions = m.questions?.length ?? 0;
   const status = async (next, message) => {
     const was = l.status;
     await setStatus(store, id, next);
     keepStorage();
     if (message) toast(message, 'Undo', () => setStatus(store, id, was));
   };
-  const notes = h('textarea', { rows: 3, id: 'notes', placeholder: 'Your own words stick better than the lesson’s.' });
+  const notes = h('textarea', { rows: 3, id: 'notes', placeholder: 'Your own words stick better than the lesson’s.', 'aria-label': 'My notes' });
   notes.value = l.notes;
   let timer;
   const keep = () => { clearTimeout(timer); if (notes.value !== (lesson(store, id)?.notes ?? '')) mark(store, id, { notes: notes.value }); };
@@ -521,41 +417,43 @@ function lessonScreen(id) {
     return fold(key, c.front, [rich(c.back), button(off ? 'Ask this again' : 'Stop asking this', () => skipCard(store, key, !off), 'small')], off ? 'fact off' : 'fact');
   });
   const place = placeOf(paths, l);
+  const planned = place?.sequence.upcoming[0];
+  const ask = () => copy(planned
+    ? `Write the next lesson in my "${m.course}" sequence for the Lessons app: ${planned}`
+    : `Add the next lesson to my "${m.course}" sequence in the Lessons app, after "${m.title}".`);
+  // Back to the list, with this course open.
+  const home = h('a', { class: 'backc', href: '#/' }, `‹ ${where(l)}`);
+  home.addEventListener('click', () => { if (place) openCourses.set(place.sequence.key, true); });
   return [
     h('div', { class: 'glance', style: tint(m.course) }, ...[
-      h('p', { class: 'kick' }, h('span', {}, [subjectOf(m) === m.course ? null : subjectOf(m), m.course].filter(Boolean).join(' · ')), h('span', { class: 'when' }, l.when ? dayLabel(l.when.at) : '')),
-      pathBar(l, place),
-      h('p', { class: done(l) ? 'donerow is-done' : 'donerow' },
-        h('span', {}, done(l) ? '✓ Done' : 'Not done yet'),
-        button(done(l) ? 'Mark not done' : 'Mark done', () => setDone(id, !done(l)), 'small')),
+      h('div', { class: 'ltop' }, home, h('span', {}, l.when ? dayLabel(l.when.at) : '')),
       h('h2', { class: 'title' }, m.title),
       g.idea ? h('p', { class: 'idea' }, g.idea) : null,
-      l.status === 'archived' ? h('section', { class: 'panel row' }, h('span', {}, 'Archived. It will not ask for review.'), button('Reopen', () => status('reviewing', 'Back in review'))) : null,
-      g.stats.length ? h('div', { class: 'stats' }, ...g.stats.map((s) => h('div', {}, h('b', {}, s.value), h('span', {}, s.label)))) : null,
-      g.footnote ? h('p', { class: 'fine' }, g.footnote) : null,
+      l.status === 'archived' ? h('section', { class: 'panel row-panel' }, h('span', {}, 'Archived. It will not ask for review.'), button('Reopen', () => status('reviewing', 'Back in review'))) : null,
       g.warning ? h('p', { class: 'warn' }, g.warning) : null,
-      !l.read && questions ? button('Guess first, then read', () => go(`#/guess/${part(id)}`), 'wide quiet') : null,
+      g.stats.length ? h('dl', { class: 'nums' }, ...g.stats.map((s) => h('div', {}, h('dt', {}, s.value), h('dd', {}, s.label)))) : null,
+      g.footnote ? h('p', { class: 'fine' }, g.footnote) : null,
       ...picture(g.picture),
       ...inside(l, g.parts),
       g.loose.length ? h('div', { class: 'loose' }, h('h3', { class: 'sec' }, g.parts.length ? 'More widgets' : 'Widgets'), ...playground(l, `${id}:loose`, g.loose)) : null,
-      ...(g.examples.length ? [h('h3', { class: 'sec' }, 'In real systems'), h('div', { class: 'examples' }, ...g.examples.map((e) => h('div', {}, h('b', {}, e.who), e.what, e.result ? h('em', {}, e.result) : null)))] : []),
-      ...(cards.length ? [
-        h('h3', { class: 'sec' }, 'Worth remembering', asked.length ? link('Practise these', `#/review/${part(id)}`, 'all') : null),
-        l.status !== 'archived' ? h('section', { class: 'panel row' },
+      h('div', { class: 'gap' }),
+      cards.length ? fold(`${id}:facts`, `${plural(cards.length, 'fact')} to remember`, [
+        asked.length ? link('Practise these', `#/review/${part(id)}`, 'practise') : null,
+        h('div', { class: 'facts-list' }, ...facts),
+      ].filter(Boolean), 'group') : null,
+      g.examples.length ? fold(`${id}:examples`, `In real systems · ${g.examples.length}`, [h('div', { class: 'examples' }, ...g.examples.map((e) => h('div', {}, h('b', {}, e.who), e.what, e.result ? h('em', {}, e.result) : null)))], 'group') : null,
+      fold(`${id}:more`, 'Notes and more', [
+        notes,
+        cards.length && l.status !== 'archived' ? h('div', { class: 'row-panel keep' },
           h('div', {}, h('strong', {}, 'Keep it in review'), h('p', { class: 'muted' }, on ? 'Cards come back just before you would forget.' : 'Off. Nothing will remind you.')),
           meter(l, review),
           h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(on), 'aria-label': 'Keep it in review', onclick: () => status(on ? 'new' : 'reviewing') }, h('span', {}))) : null,
-        h('div', { class: 'facts-list' }, ...facts),
-      ] : []),
-      m.drill?.length ? fold(`${id}:drill`, 'Questions to ask your AI next', m.drill.map((d) => h('p', { class: 'drill' }, h('span', {}, d), button('Copy', () => copy(`${m.title}, drill-down: ${d}`), 'small'))), 'group') : null,
-      ...upNext(l, place),
-      h('label', { for: 'notes' }, h('h3', { class: 'sec' }, 'My notes')),
-      notes,
-      l.status !== 'archived' ? button('Archive lesson', () => status('archived', 'Archived. It will not ask for review.'), 'wide quiet') : null,
+        ...(m.drill?.length ? [h('h4', {}, 'Questions to ask your AI next'), ...m.drill.map((d) => h('p', { class: 'drill' }, h('span', {}, d), button('Copy', () => copy(`${m.title}, drill-down: ${d}`), 'small')))] : []),
+        place && !place.next ? button(planned ? `Copy a request for “${planned}”` : 'Copy a request for the next lesson', ask, 'wide') : null,
+        l.status !== 'archived' ? button('Archive lesson', () => status('archived', 'Archived. It will not ask for review.'), 'wide quiet') : null,
+      ].filter(Boolean), 'group'),
     ].filter(Boolean)),
-    h('div', { class: 'lessondock', style: tint(m.course) },
-      questions ? link(last ? `Quiz, last time ${last.right} of ${last.total}` : `Quiz, ${plural(questions, 'question')}`, `#/quiz/${part(id)}`, 'btn go') : null,
-      link('Full lesson', `#/read/${part(id)}`, 'btn')),
+    dock(l, place),
   ];
 }
 
@@ -576,14 +474,16 @@ function readMark(l, position) {
   return node;
 }
 
+const along = (l, name, text) => h('button', { type: 'button', class: 'turnlink', 'aria-label': name, onclick: () => step(`#/read/${part(l.id)}`) }, text);
+
 function turn(l) {
   const place = placeOf(paths, l);
   if (!place) return null;
   const { sequence, at, previous, next } = place;
   return h('div', { class: 'turn', role: 'navigation', style: tint(l.manifest.course), 'aria-label': `${sequence.course} lessons` },
-    previous ? h('a', { href: `#/read/${part(previous.id)}`, 'aria-label': `Previous lesson: ${previous.manifest.title}` }, '‹ Previous') : h('span', {}),
+    previous ? along(previous, `Previous lesson: ${previous.manifest.title}`, '‹ Previous') : h('span', {}),
     readMark(l, `${at} of ${sequence.steps.length}`),
-    next ? h('a', { href: `#/read/${part(next.id)}`, 'aria-label': `Next lesson: ${next.manifest.title}` }, 'Next ›') : h('span', {}));
+    next ? along(next, `Next lesson: ${next.manifest.title}`, 'Next ›') : h('span', {}));
 }
 
 function readScreen(id, anchor) {
@@ -592,7 +492,6 @@ function readScreen(id, anchor) {
   if (!l.read) mark(store, id, { read: Date.now() });
   return [
     h('div', { class: 'bar' }, link('‹', `#/lesson/${part(id)}`, 'round'), h('strong', {}, l.manifest.title),
-      l.status === 'new' ? button('Keep it', async (e) => { e.target.hidden = true; await setStatus(store, id, 'reviewing'); toast('Added to review'); }, 'small primary') : null,
       l.manifest.questions?.length ? button('Quiz', () => go(`#/quiz/${part(id)}`), 'small') : null),
     lessonFrame(l, { anchor }, 'reader', l.manifest.title),
     turn(l),
@@ -634,6 +533,17 @@ function buildIndex() {
   }
   return createIndex(docs);
 }
+/** All widgets, newest lessons first, built only when opened. */
+function everyWidget() {
+  const all = lessons(store).sort(byNewest).flatMap((l) => (l.manifest.widgets ?? []).map((w) => [l, w]));
+  if (!all.length) return null;
+  const list = h('ul', { class: 'cards' });
+  const node = fold('all-widgets', `All widgets · ${all.length}`, [list], 'quiet-fold');
+  const fill = () => { if (node.open && !list.childElementCount) list.append(...all.map(([l, w]) => widgetCard(l, w))); };
+  node.addEventListener('toggle', fill);
+  fill();
+  return node;
+}
 function searchScreen() {
   const results = h('div', {});
   const box = h('input', { type: 'search', id: 'q', placeholder: 'Half remember it? Type what you can', 'aria-label': 'Search lessons, widgets and facts', autocomplete: 'off' });
@@ -647,6 +557,7 @@ function searchScreen() {
       return results.replaceChildren(...[
         h('p', { class: 'muted' }, 'Finds lessons, single widgets and single facts.'),
         common.length ? h('div', { class: 'chips wrap' }, ...common.map((tag) => button(tag, () => { box.value = tag; run(); }, 'chip'))) : null,
+        everyWidget(),
       ].filter(Boolean));
     }
     index ??= buildIndex();
@@ -818,20 +729,14 @@ addEventListener('keydown', (event) => {
 // ------------------------------------------------------------------- quiz ----
 let quiz = null;
 function startQuiz(id) {
-  let items;
-  if (id === 'mix') {
-    const pool = lessons(store).filter((l) => l.status !== 'archived' && (l.status === 'reviewing' || l.read));
-    const from = pool.length ? pool : lessons(store).filter((l) => l.status !== 'archived');
-    const all = from.flatMap((l) => (l.manifest.questions ?? []).map((q) => ({ lessonId: l.id, q, r: Math.random() })));
-    items = interleave(all.sort((a, b) => a.r - b.r)).slice(0, 10);
-  } else items = (lesson(store, id)?.manifest.questions ?? []).map((q) => ({ lessonId: id, q }));
+  const items = (lesson(store, id)?.manifest.questions ?? []).map((q) => ({ lessonId: id, q }));
   return { id, items, at: 0, results: [] };
 }
 
 function quizScreen(id) {
   if (!quiz || quiz.id !== id) quiz = startQuiz(id);
   const box = h('div', { class: 'session' });
-  const back = id === 'mix' ? '#/' : `#/lesson/${part(id)}`;
+  const back = `#/lesson/${part(id)}`;
   const finish = async () => {
     const right = quiz.results.filter((r) => r.score === 1).length;
     const perLesson = new Map();
@@ -843,7 +748,7 @@ function quizScreen(id) {
     const missed = quiz.results.filter((r) => r.score < 1);
     const total = quiz.results.length;
     quiz = null;
-    for (const [lessonId, p] of perLesson) await store.insert('attempts', { lesson: lessonId, at: Date.now(), ...p, mixed: id === 'mix' });
+    for (const [lessonId, p] of perLesson) await store.insert('attempts', { lesson: lessonId, at: Date.now(), ...p, mixed: false });
     for (const r of missed) await addMissed(store, r.lessonId, r.q);
     const outside = [...new Set(missed.map((r) => r.lessonId))].map((x) => lesson(store, x)).filter((l) => l && l.status !== 'reviewing');
     box.replaceChildren(
@@ -887,28 +792,11 @@ function quizScreen(id) {
     }
     box.replaceChildren(
       focusBar(back, quiz.at, quiz.items.length, `${quiz.at + 1} of ${quiz.items.length}`),
-      h('p', { class: 'eyebrow', style: tint(l.manifest.course) }, [id === 'mix' ? l.manifest.course : l.manifest.title, q.tag].filter(Boolean).join(' · ')),
+      h('p', { class: 'eyebrow', style: tint(l.manifest.course) }, [l.manifest.title, q.tag].filter(Boolean).join(' · ')),
       rich(q.q, 'h2', 'front'), body, feedback, dock);
   };
   draw();
   return [box];
-}
-
-// Trying to answer before reading helps what you read stick, even when the guess
-// is wrong. Nothing is scored or saved.
-function guessScreen(id) {
-  const l = lesson(store, id);
-  const items = (l?.manifest.questions ?? []).slice(0, 3);
-  if (!items.length) return [h('p', {}, 'This lesson has no questions.'), link('Back', `#/lesson/${part(id)}`)];
-  return [
-    h('p', { class: 'eyebrow', style: tint(l.manifest.course) }, `Before you read ${l.manifest.title}`),
-    h('h2', { class: 'title' }, 'Take a guess at these'),
-    h('p', {}, 'Say or type an answer to each. You are not meant to know them yet; you will notice the answers as you read.'),
-    ...items.map((q) => h('div', { class: 'guess' }, rich(q.q, 'h3'),
-      q.options ? h('ul', { class: 'options' }, ...q.options.map((o) => rich(o, 'li'))) : null,
-      h('textarea', { rows: 2, 'aria-label': 'Your guess' }))),
-    button('Now read the lesson', () => go(`#/read/${part(id)}`), 'primary wide'),
-  ];
 }
 
 // --------------------------------------------------------------- settings ----
@@ -943,6 +831,7 @@ function settingsScreen() {
         ...problems.map((x) => h('p', {}, h('code', {}, x.path), ` ${x.errors[0]}`))) : null,
       h('div', { class: 'stack' },
         connection ? button('Check for new lessons', check, 'primary') : scheduler ? button('Connect GitHub', () => $('#sync').click(), 'primary') : null,
+        connection && scheduler ? button('Sync and GitHub connection', () => $('#sync').click()) : null,
         button('Copy what to ask your AI', () => copy(askForLesson())))),
     h('h3', {}, 'Review'),
     h('section', { class: 'panel' },
@@ -953,44 +842,40 @@ function settingsScreen() {
   ];
 }
 
-/** From the "new lesson" message: the list, newest at the top. */
+/** From the "new lesson" message: the list by date, newest at the top. */
 function showNewest() {
-  shelf = 'lessons';
-  filter = 'all';
-  subject = course = null;
-  find = '';
-  sortBy('newest');
-  if (location.hash === '#/library') render();
-  else go('#/library');
+  showByDate(true, false);
+  if (location.hash === '#/') render();
+  else go('#/');
 }
 
 // ----------------------------------------------------------------- router ----
-const screens = { '': todayScreen, library: libraryScreen, lesson: lessonScreen, read: readScreen, widget: widgetScreen, search: searchScreen, review: reviewScreen, quiz: quizScreen, guess: guessScreen, settings: settingsScreen };
-const TITLES = { '': 'Today', library: 'Lessons', search: 'Search', settings: 'Settings' };
+const screens = { '': homeScreen, library: homeScreen, lesson: lessonScreen, read: readScreen, widget: widgetScreen, search: searchScreen, review: reviewScreen, quiz: quizScreen, settings: settingsScreen };
+const TITLES = { '': 'Lessons', library: 'Lessons', search: 'Search', settings: 'Settings' };
 let current = '';
 function render() {
-  const [name = '', ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
-  const screen = screens[name] ?? todayScreen;
+  let [name = '', ...args] = location.hash.replace(/^#\/?/, '').split('/').map(decodeURIComponent);
+  if (!screens[name]) name = '';
+  if (name === 'library') name = '';
   keys = null;
   paint();
-  document.body.dataset.screen = name || 'today';
-  const title = screens[name] ? TITLES[name] : TITLES[''];
+  document.body.dataset.screen = name || 'home';
+  const title = TITLES[name];
   $('#title').textContent = title ?? '';
   $('#title').hidden = !title;
-  $('#back').hidden = !!title;
-  view.replaceChildren(...screen(...args).filter(Boolean));
-  const tab = { '': '#/', library: '#/library', lesson: '#/library', read: '#/library', widget: '#/search', guess: '#/library', search: '#/search', settings: '#/settings' }[name] ?? '#/';
-  document.querySelectorAll('nav a').forEach((a) => a.toggleAttribute('aria-current', a.getAttribute('href') === tab));
+  $('#back').hidden = !name;
+  $('#tools').hidden = !!name;
+  view.replaceChildren(...screens[name](...args).filter(Boolean));
   if (current !== location.hash) { current = location.hash; scrollTo(0, 0); }
 }
 // Redraw, but never under someone's hands or a running frame.
 function redraw(change) {
-  if (['read', 'widget', 'review', 'quiz', 'guess'].includes(document.body.dataset.screen)) return;
+  if (['read', 'widget', 'review', 'quiz'].includes(document.body.dataset.screen)) return;
   if (/TEXTAREA|INPUT/.test(document.activeElement?.tagName) && change?.source !== 'remote') return;
   render();
 }
 let moved = 0;
-$('#back').addEventListener('click', () => (moved ? history.back() : go('#/library')));
+$('#back').addEventListener('click', () => (moved ? history.back() : go('#/')));
 // Set the hash ourselves, so links also work where the page sits inside a frame
 // with a different base address.
 document.addEventListener('click', (event) => {

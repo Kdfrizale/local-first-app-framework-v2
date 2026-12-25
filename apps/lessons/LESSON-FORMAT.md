@@ -103,7 +103,7 @@ or merge subjects, change the field in each of those lessons.
 
 Lessons that build on each other form a sequence: same `subject`, same `course`
 (spelled exactly), each with an `order` of 1, 2, 3 and so on. The app shows
-"Lesson 3 of 7", previous and next, what is done, and where to continue.
+"3 of 7", the course's progress, the next lesson and where to continue.
 **Leave `order` out of a lesson that stands alone**, such as a reference page or a
 one-off; it can share a course name without joining the sequence.
 
@@ -168,8 +168,8 @@ no HTML; `` `code` `` is allowed in `points`.
   the app's frame). Phone first: 360 px wide with no sideways scrolling.
 - Give each widget a question to answer (“predict what happens when…”). Guided
   play teaches more than free play.
-- The first three questions in the manifest double as the “Guess first” set shown
-  before reading, so make them understandable without the lesson.
+- Start with two or three questions that make sense before reading: the person may
+  take the quiz first, as a guess, which helps the reading stick.
 - Real examples from real companies, with links in a Sources section.
 
 ## Writing cards (reviewed for weeks, so write them with care)
