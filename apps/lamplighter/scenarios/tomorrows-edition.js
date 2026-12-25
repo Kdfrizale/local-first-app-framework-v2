@@ -65,7 +65,7 @@
       fail: [{ say: 'The pendulum swings straight through your fingers.' }, { harm: { horror: 1 } }] },
     supper: { title: 'Supper table', text: 'Places are laid for you.', do: [{ say: 'Beside your plate, something a careful host might leave for a guest who was going to need it.' }, { card: 'bandages' }, { remove: 'supper' }] },
     copy: { title: 'Her typed copy', text: 'Page after page, with her corrections in blue pencil.', test: { skill: 'Lore' },
-      pass: [{ say: 'Across the top of every sheet: NOTHING IS NEWS UNTIL IT IS READ. You begin to see how the press works.' }, { flag: 'rule' }, { clue: 1 }, { remove: 'copy' }],
+      pass: [{ say: 'Across the top of every sheet: NOTHING IS NEWS UNTIL IT IS READ. You begin to see how the paper works.' }, { flag: 'rule' }, { clue: 1 }, { remove: 'copy' }],
       fail: [{ say: 'The words crawl when you try to hold them still.' }] },
     window: { title: 'Window and gas tap', text: 'The room swims.', buttons: [
       { label: 'Break the window', if: '!dead', do: [{ node: 'smash' }] },
@@ -96,7 +96,7 @@
       topics: [
         { id: 'crale', ask: 'Who is E. Crale?', reply: '"She had the back study. We buried her a year ago tonight. I still hear the machine."', do: [{ clue: 1 }] },
         { id: 'varney', ask: 'Where is Mr. Varney?', reply: '"Upstairs. Came in pleased with himself and said he was not to be disturbed till morning."' },
-        { id: 'key', ask: 'We need the cellar key.', test: { skill: 'Influence' },
+        { id: 'key', if: ['revealed:DiningRoom', '!item:Cellar key'], ask: 'We need the cellar key.', test: { skill: 'Influence' },
           pass: { reply: '"If it stops that thumping, take it."', do: [{ item: 'Cellar key' }] },
           fail: { reply: '"It isn\'t mine to lend to people in the newspaper." You might try the hooks on the stairs.' } }
       ] },
@@ -104,7 +104,7 @@
       topics: [
         { id: 'who', ask: 'You wrote that one of us did it.', reply: '"I write what is handed in. That was handed in, and paid for."', do: [{ clue: 1 }] },
         { id: 'stop', ask: 'How do we stop the paper?', reply: '"Take the last page out of my old press and set your own. It will not set a line it can\'t make true. It likes a writer who has done some finding out."' },
-        { id: 'how', ask: 'Why does it come true?', test: { skill: 'Influence' },
+        { id: 'how', ask: 'How can a paper know what has not happened?', test: { skill: 'Influence' },
           pass: { reply: '"Because people read it. Did you think ink could do anything by itself? Nothing unread has ever happened."', do: [{ flag: 'rule' }] },
           fail: { reply: '"Read your paper," she says, and goes back to typing.' } },
         { id: 'buyer', ask: 'Show her the receipt. Who paid?', if: 'item:The paid notice', reply: '"Varney, at my counter. He was due, you see. He bought a front page with other names on it to go in his place."', do: [{ flag: 'truth' }, { clue: 1 }] }
@@ -113,7 +113,7 @@
       topics: [
         { id: 'awake', ask: 'Are you all right?', if: 'saved', reply: '"You opened it. You fool. It was only ever waiting for someone to let it in to help."' },
         { id: 'why', ask: 'Why is your name first?', if: 'saved', reply: '"Because the others were meant to be instead of it," he says, and then hears himself.', do: [{ clue: 1 }] },
-        { id: 'own', ask: 'Did you buy that front page?', if: 'saved', test: { skill: 'Influence' },
+        { id: 'own', ask: 'Did you buy that front page?', if: ['saved', 'buyer|asked:crale:who'], test: { skill: 'Influence' },
           pass: { reply: '"I paid. Other names for mine. She said a page has to have somebody on it."', do: [{ flag: 'truth' }, { flag: 'buyer' }] },
           fail: { reply: 'His eyes slide away, and nothing comes of it.' } }
       ] }
@@ -156,7 +156,7 @@
     text: 'The last page is blank. Each of you will write it, alone, and the press will print one line only. It will not set a line that it cannot make true.',
     lines: [
       { id: 'nobody', text: 'NOBODY DIES AT NUMBER FOURTEEN', note: 'Only true if Mr. Varney is breathing and you have learned how the press works', need: ['saved', 'rule'], to: 'retracted' },
-      { id: 'buyer', text: 'VARNEY BOUGHT THEIR DEATHS', if: 'buyer', note: 'Only true if someone has confirmed what the receipt means', need: ['truth'], to: 'retracted' },
+      { id: 'buyer', text: 'VARNEY BOUGHT THEIR DEATHS', if: 'buyer', note: 'Only true if somebody has confirmed who paid for it', need: ['truth'], to: 'retracted' },
       { id: 'culprit', text: 'THE KILLER WAS {name}', name: true, note: 'The press will always print a culprit', to: 'culprit' },
       { id: 'byline', text: '{me} REPORTS FOR THIS PAPER FROM TONIGHT', note: 'The press will always take on a writer', to: 'byline' }
     ]
@@ -185,20 +185,20 @@
 
   madness: [
     { id: 'accused', title: 'It should be me', text: 'The paper has seen what you are. You win only if the last line printed names you as the killer.', check: ['named:me'] },
-    { id: 'lastword', title: 'My words or none', text: 'Nobody else is fit to finish this. You win only if the line that prints is the one you wrote.', check: ['printed:me'] },
+    {"id":"lastword","title":"My words or none","text":"Nobody else is fit to have the last word on this. You win only if the final line that prints is your own.","check":["printed:me"]},
     { id: 'extra', title: 'Let it run', text: 'A story this good should not be spiked. You win only if the paper comes true as first printed.', check: ['end:extra'] },
     { id: 'reader', title: 'Every edition', text: 'You must know all of it, every line. You win only if you end the night holding 3 or more Clues.', check: ['clues>=3'] },
-    { id: 'writer', title: 'A desk of your own', text: 'You have wanted a column all your life. You win only if you write the last page and take the byline yourself.', check: ['printed:me', 'end:byline'] },
-    { id: 'lodger', title: 'He paid for it', text: 'A man who buys a notice should get his money\'s worth. You win only if Mr. Varney is never saved.', check: ['!saved'], can: ['!saved'] },
-    { id: 'notebook', title: 'Her pencil', text: 'The notebook belongs with someone who will use it. You win only if you hold Crale\'s notebook at the end, and nobody is named a killer.', check: ['holds:Crale\'s notebook', 'end:retracted|byline'], can: ['!item:Crale\'s notebook'], solo: false },
-    { id: 'crale', title: 'Her last story', text: 'She should not finish alone. You win only if you speak with the reporter again, and her paper stops for good.', check: ['did:crale', 'end:retracted'] },
-    { id: 'table', title: 'A place laid', text: 'Somebody laid your place and you will not be rude about it. You win only if your figure is in the dining room when the night ends.', ask: 'Is {name}\'s figure in the Dining Room?' }
+    {"id":"writer","title":"A desk of your own","text":"You have wanted a column all your life. You win only if the paper takes you on as its new reporter.","check":["printed:me","end:byline"]},
+    {"id":"lodger","title":"He paid for it","text":"Some stories need a body, and this one already has a name for it. You win only if Mr. Varney is never saved.","check":["!saved"],"can":["!saved"]},
+    {"id":"notebook","title":"Her pencil","text":"The notebook belongs with someone who will use it. You win only if you hold Crale's notebook at the end, and nobody is named a killer.","check":["holds:Crale's notebook","end:retracted|byline"],"can":["revealed:Attic","!item:Crale's notebook"],"solo":false},
+    {"id":"crale","title":"Her last story","text":"She should not finish alone. You win only if you speak with the reporter, and her paper stops for good.","check":["did:crale","end:retracted"],"can":["revealed:Study"]},
+    {"id":"table","title":"A place laid","text":"Somebody went to trouble over that supper and you will not be rude about it. You win only if your figure is in the dining room when the night ends.","ask":"Is {name}'s figure in the Dining Room?","can":["revealed:DiningRoom"]}
   ],
 
   endings: {
-    retracted: { win: true, title: 'Retraction', text: 'The press takes your line, thinks about it for a long moment, and prints it across the whole width of the page. Then it slows, and for the first time in a year it stops.\n\nIn the morning there is no paper at all on Orrery Street. There is only the milk, on the step of number fourteen, and somebody well enough to take it in.' },
-    culprit: { win: true, title: 'Police make an arrest', text: 'The press is delighted. It prints the name in letters two inches high, and nobody dies, because the story no longer needs them to.\n\nBy noon there are constables at the door, asking for one of you by name. There is no evidence whatever. It has been in the paper, and that will have to do.' },
-    byline: { win: false, title: 'By our new reporter', text: 'The line prints cleanly. Everyone walks out into a grey morning, alive, and very nearly laughing.\n\nThen one of you stops, turns back, and says there is a piece to finish. The study door closes. All that winter, the rest of you buy the evening paper, and do not dare to open it.' },
+    retracted: { win: true, title: 'Retraction', text: 'The press takes your line, thinks about it for a long moment, and prints it across the whole width of the page. Then it slows, and for the first time in a year it stops.\n\nIn the morning there is no paper at all on Orrery Street. There is only the milk, on the step of number fourteen, and someone at the door to take it in.' },
+    culprit: { win: true, title: 'Police make an arrest', text: 'The press is delighted. It prints the name in letters two inches high, and the rest of you live, because the story no longer needs you dead.\n\nBy noon there are constables at the door, asking for one of you by name. There is no evidence whatever. It has been in the paper, and that will have to do.' },
+    byline: { win: false, title: 'By our new reporter', text: 'The line prints cleanly. You all walk out into a grey morning, alive, and very nearly laughing.\n\nThen one of you stops, turns back, and says there is a piece to finish. The study door closes. All that winter, the rest of you buy the evening paper, and do not dare to open it.' },
     extra: { win: false, title: 'As reported', text: 'The press runs on. Nothing you have done has troubled a single letter of it.\n\nAt a little before the milk is left, number fourteen goes quiet. The evening paper is very thorough. It gives the house, the hour and the names, and says that one of them did it. Nobody is left to say which.' },
     fallen: { win: false, title: 'Stop press', text: 'There is no one left standing to argue with the column.\n\nIt runs on the front page, above the price of coal. The next night there is a fresh edition, dated the day after, with a new list of names.' }
   }

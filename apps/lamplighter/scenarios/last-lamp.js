@@ -181,7 +181,7 @@
     tidelamp: { title: 'The Tide Lamp', text: 'The great lamp is nearly dry.',
       buttons: [
         { label: 'Pour oil and coax the flame', if: 'item:Lamp oil', do: [{ node: 'feedLamp' }] },
-        { label: 'We have no oil', if: '!item:Lamp oil', do: [{ say: 'Search the Sideboard upstairs or the Coal chute in the flooded room. Oil is in both.' }] },
+        { label: 'We have no oil', if: '!item:Lamp oil', do: [{ say: 'There must be clean lamp oil somewhere in this house. Search for it, and bring it here.' }] },
         { label: 'Step back', do: [] }
       ] },
     feedLamp: { title: 'Feeding the lamp', text: 'Cup the flame and do not look at the water. Successes carry over between attempts and between investigators.',
@@ -225,10 +225,10 @@
         { id: 'tea', ask: 'Accept the tea', reply: 'It tastes of brine. For a moment you see the room as it is, streaming with water, and one door that leads down.', do: [{ harm: { damage: 1 } }, { clue: 1 }, { flag: 'knowsCellar' }] },
         { id: 'supper', if: 'revealed:DiningRoom', ask: 'Who are your supper guests?', reply: '"My regulars. They are so very hard to get rid of."' },
         { id: 'under', if: 'knowsCellar', ask: 'What is under the house?', reply: '"The old sea wall. And what it was built to hold back."' },
-        { id: 'press', ask: 'You are lying. Where is he really?', test: { skill: 'Influence' },
+        { id: 'press', if: 'asked:marlowe:where', ask: 'You are lying. Where is he really?', test: { skill: 'Influence' },
           pass: { reply: '"The tide comes up through this house," she says, and puts her fingers to her lips as if the words tasted strange. "Somebody must hold the light down there. Better him than one of mine."', do: [{ clue: 1 }, { flag: 'knowsCellar' }] },
           fail: { reply: '"Upstairs," she repeats, and smiles until you look away.' } },
-        { id: 'register', if: 'register', ask: 'Lay the register in her lap', test: { skill: 'Will' },
+        { id: 'register', if: ['register', '!item:Cellar key'], ask: 'Lay the register in her lap', test: { skill: 'Will' },
           pass: { reply: 'Her hands shake. She unpins a small black key from her collar. "Go down, then. It will be glad of the company."', do: [{ item: 'Cellar key' }, { remove: 'marlowe' }] },
           fail: { reply: 'She stares without blinking until your eyes water.', do: [{ harm: { horror: 1 } }] } }
       ]
@@ -238,9 +238,9 @@
       greet: 'He speaks without turning. "I was the keeper before the lamplighter. Would you like to see what it did to my face?"',
       topics: [
         { id: 'who', ask: 'Who are you?', reply: '"I held the lamp before Tull. Before me, a woman called Harriet. It only ever asks for one at a time."' },
-        { id: 'down', ask: 'How do we get down there?', reply: '"She wears a key. Her study holds its twin in a box that likes colours. Or there is your shoulder."' },
+        { id: 'down', ask: 'Have you seen Ephraim Tull?', reply: '"Below the house. She wears the key to the cellar. Her study holds its twin in a box that likes colours. Or there is your shoulder."' },
         { id: 'turn', ask: 'Turn around. Show us.', test: { skill: 'Will' },
-          pass: { reply: 'You hold your ground while he turns. "Then you can hear it," he says. "Drive the Warden off if you like; it will only come back. The lamp is what shuts the door. Oil, and a steady heart. And the chain comes off only if someone means to take his place, or means never to let the flame go out."', do: [{ flag: 'truth' }, { clue: 1 }, { remove: 'guest' }] },
+          pass: { reply: 'You hold your ground while he turns. "Then you can hear it," he says. "The thing in the water, the Warden. Drive it off if you like; it will only come back. The lamp is what shuts the door. Oil, and a steady heart. And whoever tends it is chained to it. That chain comes off only if someone means to take his place, or means never to let the flame go out."', do: [{ flag: 'truth' }, { clue: 1 }, { remove: 'guest' }] },
           fail: { reply: 'He turns. You cannot make yourself look. His scream fills the room.', do: [{ remove: 'guest' }, { spawn: { type: 'Ghost', name: 'The Old Keeper', tile: 'Bedroom1' } }] } }
       ]
     },
@@ -333,13 +333,14 @@
 
   // Secret goals for investigators who go Insane, written for this story.
   madness: [
+    {"id":"names","title":"Every name","text":"Somebody has to know what happened to every one of them. You win only if you finish holding 3 or more Clues.","check":["clues>=3"]},
     {"id": "dark", "title": "Put it out", "text": "All these years of light, and what has it been keeping out? You want to see. You win only if the last flame dies.", "check": ["end:tide"]},
-    {"id": "keeper", "title": "Every street needs one", "text": "The old man looks so right down there. You win only if Ephraim stays below as keeper.", "check": ["end:keeper|chosen"]},
-    {"id": "pole", "title": "The lamplighter's pole", "text": "It fits your hand. It was waiting for you. You win only if you hold the lighting pole when the story ends.", "check": ["holds:Lighting pole"], "can": ["!item:Lighting pole"], "solo": false},
-    {"id": "tea", "title": "You will have tea", "text": "Mrs. Marlowe poured it just the way your mother did. You win only if you speak with her again, and the lamps are saved.", "check": ["did:marlowe", "won"], "can": ["left:marlowe"]},
-    {"id": "guest", "title": "Room Four", "text": "The man on the bed has been waiting for company. You win only if you speak with him again, and Ephraim comes home.", "check": ["did:guest", "end:home"], "can": ["left:guest"]},
-    {"id": "oil", "title": "Clean oil", "text": "Only you can be trusted not to spill it. You win only if the lamp oil is yours when the story ends.", "check": ["holds:Lamp oil"], "can": ["!item:Lamp oil"], "solo": false},
-    {"id": "cellar", "title": "Close to the flame", "text": "You cannot bear to be far from the light. You win only if your figure is beside Ephraim when the story ends.", "ask": "Is {name}'s figure in the same room as Ephraim (Root Cellar)?"}
+    {"id":"keeper","title":"Every street needs one","text":"A lamplighter belongs with the last lamp. Let him stay where his light is. You win only if Ephraim stays on as its keeper.","check":["end:keeper|chosen"]},
+    {"id":"pole","title":"The lamplighter's pole","text":"It fits your hand. It was waiting for you. You win only if you hold the lighting pole when the story ends.","check":["holds:Lighting pole"],"can":["revealed:Bedroom1","!item:Lighting pole"],"solo":false},
+    {"id":"tea","title":"You will have tea","text":"Mrs. Marlowe pours it just the way your mother did. You win only if you speak with her, and the lamps are saved.","check":["did:marlowe","won"],"can":["revealed:Lobby","left:marlowe"]},
+    {"id":"guest","title":"Room Four","text":"The man on the bed has been waiting for company. You win only if you speak with him, and Ephraim comes home.","check":["did:guest","end:home"],"can":["revealed:Bedroom1","left:guest"]},
+    {"id":"oil","title":"Clean oil","text":"If there is oil to carry, only you can be trusted not to spill it. You win only if the lamp oil is yours when the story ends.","check":["holds:Lamp oil"],"can":["!item:Lamp oil"],"solo":false},
+    {"id":"cellar","title":"Close to the flame","text":"You cannot bear to be far from the light. You win only if your figure is beside Ephraim when the story ends.","ask":"Is {name}'s figure in the same room as Ephraim (Root Cellar)?","can":["revealed:RootCellar"]}
   ],
   variants: [{"from": "keeper", "if": ["freed"], "to": "chosen"}],
   endings: {

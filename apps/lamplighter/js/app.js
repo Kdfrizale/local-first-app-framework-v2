@@ -323,7 +323,7 @@
 
   const stakes = c => [c.damage && `suffer ${c.damage} Damage`, c.horror && `suffer ${c.horror} Horror`, c.actions && 'lose an action'].filter(Boolean).join(' and ');
   const checkSpec = c => ({ who: c.who, pick: c.pick, skill: c.skill, stakes: [stakes(c) && `With no successes, ${stakes(c)}`, c.gain && (c.gain > 1 ? `A success gains ${c.gain} Clues` : 'A success gains a Clue')].filter(Boolean).join('. ') });
-  const phaseSteps = k => `<div class="steps4">${['Tide', 'Event', 'Monsters', 'Horror'].map((n, i) => `<span class="${i === k ? 'on' : i < k ? 'done' : ''}">${n}</span>`).join('')}</div>`;
+  const phaseSteps = k => `<div class="steps4">${['Night', 'Event', 'Monsters', 'Horror'].map((n, i) => `<span class="${i === k ? 'on' : i < k ? 'done' : ''}">${n}</span>`).join('')}</div>`;
 
   // ---------- cards ----------
   function placement(id) {
@@ -465,8 +465,8 @@
         if (draft.result === undefined) return head(`Slip past ${mon.name}`, 'Evade check', Art.monster(mon.type)) + '<p>Needed to leave its space, or to do anything but attack or move.</p>' + test(c.who, 'Agility') + `<div class="row end">${btn('cancel', 'Back')}</div>`;
         return head(draft.result ? 'You slip past' : 'It catches you', 'Evade check', Art.monster(mon.type)) + story(draft.result ? mt.evade : 'It is faster than you hoped. You lose that action.') + `<div class="row end">${btn('evaded', 'Continue', 'go big', draft.result)}</div>`;
       }
-      case 'mythos': return `<div class="banner"><h1>Mythos phase</h1><p>Hands off the investigators. ${sc.stations ? 'The sea' : 'The house'} takes its turn.</p>${nextBtn('Let it')}</div>`;
-      case 'clock': { const k = sc.clock[c.i]; return phaseSteps(0) + head(k.title, 'The tide') + story(k.text) + (k.check ? group(checkSpec(k.check)) : nextBtn()); }
+      case 'mythos': return `<div class="banner"><h1>Mythos phase</h1><p>Hands off the investigators. The night takes its turn.</p>${nextBtn('Let it')}</div>`;
+      case 'clock': { const k = sc.clock[c.i]; return phaseSteps(0) + head(k.title, 'The night') + story(k.text) + (k.check ? group(checkSpec(k.check)) : nextBtn()); }
       case 'return': return phaseSteps(0) + head('The water rises again') + story('The thing under the house has not gone. It has only been waiting.') + nextBtn();
       case 'event': { const ev = sc.events.find(e => e.id === c.id); return phaseSteps(1) + head(ev.title, 'Mythos event') + story(ev.text) + (ev.check ? group(checkSpec(ev.check)) : nextBtn()); }
       case 'activate': return mythosMonster(c);

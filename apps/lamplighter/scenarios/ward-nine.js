@@ -86,7 +86,7 @@
     bblue:  { title: 'Blue', text: 'You all take a swallow.', do: [{ say: 'The fog lifts. You remember the ward round, and who was missing.', if: 'dose:blue' }, { flag: 'lucid', if: 'dose:blue' }, { heal: 1, if: 'dose:blue' }, { say: 'The room lengthens.', if: '!dose:blue' }, { harmAll: { horror: 1 }, if: '!dose:blue' }, { remove: 'bottles', if: 'dose:blue' }] },
     bclear: { title: 'Clear', text: 'You all take a swallow.', do: [{ say: 'The fog lifts. You remember the ward round, and who was missing.', if: 'dose:clear' }, { flag: 'lucid', if: 'dose:clear' }, { heal: 1, if: 'dose:clear' }, { say: 'The room lengthens.', if: '!dose:clear' }, { harmAll: { horror: 1 }, if: '!dose:clear' }, { remove: 'bottles', if: 'dose:clear' }] },
     drawer: { title: 'Your drawer', text: 'Long enough for you.', test: { skill: 'Will' },
-      pass: [{ say: 'Inside, only a bundle: your friends\' belongings, and a note: "All three went down. Only you came up."' }, { item: 'Their belongings' }, { remove: 'drawer' }],
+      pass: [{ say: 'Inside, only a bundle: your friends\' belongings, and a note: "All three went down. Only you came up."', if: 'item:Your file' }, { say: 'Inside, only a bundle: three strangers\' belongings, and a note in your own hand: "All three went down. Only you came up."', if: '!item:Your file' }, { item: 'Their belongings' }, { remove: 'drawer' }],
       fail: [{ say: 'You very nearly climb in.' }, { harm: { horror: 1 } }] },
     doors: { title: 'Three doors', text: 'No labels. What did you see?', buttons: [
       { label: 'Where the bell rings', do: [{ node: 'dbell' }] }, { label: 'Where water drips', do: [{ node: 'dwater' }] }, { label: 'The narrow stairs', do: [{ node: 'dstairs' }] }, { label: 'Not yet', do: [] } ] },
@@ -101,7 +101,7 @@
   people: {
     tam: { name: 'Mr. Tam', role: 'Bed six', portrait: 'tam', greet: '"You again. You asked me to remind you: you are not ill."',
       topics: [
-        { id: 'friends', ask: 'Who did I come with?', reply: '"You did not come with anyone. You came after three."' },
+        { id: 'friends', ask: 'Did I come here with anyone?', reply: '"You did not come with anyone. You came after three."' },
         { id: 'night', ask: 'What happens at night?', test: { skill: 'Influence' },
           pass: { reply: '"They give us a remedy and then something sits on our chests and borrows us."', do: [{ clue: 1 }, { flag: 'remedy' }] },
           fail: { reply: 'He pulls the sheet up to his eyes.' } }
@@ -109,14 +109,14 @@
     nurse: { name: 'Sister Coyle', role: 'Night nurse', portrait: 'coyle', greet: '"Back to bed."',
       topics: [
         { id: 'water', ask: 'Just a cup of water.', reply: 'She goes to fetch it, and leaves the lamp and the drawer.', do: [{ say: 'In the drawer, dressings. One investigator may discard 1 facedown Damage card, and take 1 off their total in the Bag.' }] },
-        { id: 'truth', ask: 'You know this is wrong.', test: { skill: 'Influence' },
-          pass: { reply: 'Her hands stop. "The doctor says they are resting." She does not believe it, and tells you which press swings.', do: [{ clue: 1 }, { flag: 'coyle' }] },
+        { id: 'truth', if: 'remedy', ask: 'You know this is wrong.', test: { skill: 'Influence' },
+          pass: { reply: 'Her hands stop. "The doctor says they are resting." She does not believe it, and tells you about the linen press that swings.', do: [{ clue: 1 }, { flag: 'coyle' }] },
           fail: { reply: 'She rings the bell.', do: [{ spawn: { type: 'HiredGun', name: 'Night Orderly' } }] } }
       ] },
     aske: { name: 'Dr. Aske', role: 'Superintendent', portrait: 'aske', greet: '"You came up so well. Most do not. Would you like to sit down and tell me what you saw?"',
       topics: [
-        { id: 'what', ask: 'What did you do to them?', reply: '"I took away their bad dreams. Something was grateful for the vacancy."', do: [{ clue: 1 }] },
-        { id: 'stop', ask: 'Stop the remedy.', test: { skill: 'Will' },
+        { id: 'what', ask: 'What are you doing to the patients?', reply: '"I took away their bad dreams. Something was grateful for the vacancy."', do: [{ clue: 1 }] },
+        { id: 'stop', if: 'remedy', ask: 'Stop the remedy.', test: { skill: 'Will' },
           pass: { reply: 'He reads your face for a long time and begins, slowly, to pour the bottles away.', do: [{ flag: 'lucid' }] },
           fail: { reply: '"You are overwrought."', do: [{ harm: { horror: 1 } }] } }
       ] }
@@ -139,14 +139,14 @@
 
   clock: [
     { at: 3, title: 'First round', text: 'Lamps move along the corridor.', check: { who: 'all', skill: 'Agility', actions: 1 } },
-    { at: 7, title: 'The remedy', text: 'The smell of it is in the vents.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { at: 7, title: 'A sweet smell', text: 'Something medicinal is coming through the vents.', check: { who: 'all', skill: 'Will', horror: 1 } },
     { at: 10, title: 'Something sits', text: 'Every sleeper on the ward begins to breathe in time.', effects: [{ spawn: { type: 'Lloigor', name: 'The Borrower', tile: 'InteriorHall' } }] },
     { at: -1, title: 'Morning medicine', text: 'The trolley is being loaded. Whatever you mean to do, do not save it for later.' }
   ],
 
   events: [
     { id: 'bell', title: 'The night bell', text: 'Someone has found your empty bed.', effects: [{ spawn: { type: 'HiredGun', name: 'Night Orderly', tile: 'InteriorHall' } }] },
-    { id: 'face', title: 'A face at the hatch', text: 'It is one of yours.', check: { who: 'one', pick: 'Whose face?', skill: 'Will', horror: 1 } },
+    { id: 'face', title: 'A face at the hatch', text: 'It is someone you know.', check: { who: 'one', pick: 'Whose face?', skill: 'Will', horror: 1 } },
     { id: 'lapse', title: 'Lost time', text: 'You are holding something and do not know why.', check: { who: 'one', pick: 'Who lost a minute?', skill: 'Lore', horror: 1, gain: 1 } },
     { id: 'pipes', title: 'The pipes knock', text: 'In a pattern.', check: { who: 'all', skill: 'Observation', gain: 1 } },
     { id: 'chill', title: 'A window bangs', text: 'Cold floods the floor.', check: { who: 'some', pick: 'Who is barefoot?', skill: 'Strength', damage: 1 } },
@@ -161,9 +161,9 @@
   // Secret goals for investigators who go Insane, written for this story.
   madness: [
     {"id": "admit", "title": "Voluntary", "text": "You signed because you are ill. You were right to sign. You win only if nobody leaves and the morning trolley finds you all.", "check": ["end:admitted"]},
-    {"id": "aske", "title": "The good doctor", "text": "Doctor Aske has been very kind to you. You win only if you speak with him again, and you leave without taking the others.", "check": ["did:aske", "end:out"], "can": ["left:aske"]},
-    {"id": "drawer", "title": "Your own drawer", "text": "You have to see whether you are already in it. You win only if you open your drawer yourself, and you all get out.", "check": ["did:drawer", "won"], "can": ["left:drawer"]},
-    {"id": "bundle", "title": "All that is left", "text": "Their things are your things now. Nobody else may carry them. You win only if you hold their belongings when the story ends.", "check": ["holds:Their belongings"], "can": ["!item:Their belongings"], "solo": false},
+    {"id":"aske","title":"The good doctor","text":"Doctor Aske has been very kind to you. You win only if you speak with him, and you leave without taking the others.","check":["did:aske","end:out"],"can":["revealed:GeneralShop","left:aske"]},
+    {"id":"drawer","title":"Your own drawer","text":"You have to see whether you are already in it. You win only if you open your drawer yourself, and you all get out.","check":["did:drawer","won"],"can":["revealed:Basement","left:drawer"]},
+    {"id":"bundle","title":"All that is left","text":"Something in your drawer belongs to people you cannot quite remember. Nobody else may carry it. You win only if it is in your hands when the story ends.","check":["holds:Their belongings"],"can":["revealed:Basement","!item:Their belongings"],"solo":false},
     {"id": "closed", "title": "Board it up", "text": "Getting out is not enough. This place has to die. You win only if the sanatorium is shut down for good.", "check": ["end:closed"]},
     {"id": "bedside", "title": "Lights out", "text": "It is safest in your own bed. You win only if your figure is back in Ward Nine when the story ends.", "ask": "Is {name}'s figure in Ward Nine (Bedroom 2)?"}
   ],
@@ -171,7 +171,7 @@
   endings: {
     closed: {"win": true, "title": "Struck off", "text": "By dawn there is a line of people in nightclothes on the road to town, holding hands, and wide awake.\n\nYou know what was in the bottles, and you say so, to anyone who will listen. Within the month there are boards across the windows of the sanatorium, and nobody sleeps there again."},
     all: {"win": true, "title": "Discharged", "text": "By dawn there is a line of people in nightclothes on the road to town, holding hands, and wide awake.\n\nNobody at the police station believes a word. It hardly matters. You are all outside, you all know your own names, and you do not intend to close your eyes."},
-    out: {"win": true, "title": "Over the wall", "text": "You are over the wall and in the wet grass, with your name, and a bundle of other people's things.\n\nYou do not look back until the road. When you do, one window is still lit, and a lamp is moving slowly from bed to bed, to bed, to bed."},
+    out: {"win": true, "title": "Over the wall", "text": "You are over the wall and in the wet grass, breathing real air in great gulps.\n\nYou do not look back until the road. When you do, one window is still lit, and a lamp is moving slowly from bed to bed, to bed, to bed."},
     admitted: {"win": false, "title": "Voluntary", "text": "The morning trolley rattles in. The doctor is kind, and has a pen ready.\n\nYou have had a restless night, he says, full of strange ideas. You agree that you have. You sign again where he shows you, in a very steady hand."},
     fallen: {"win": false, "title": "Resting", "text": "Doctor Aske is pleased to report that the patients of Ward Nine are all much calmer.\n\nThey sleep soundly. They do not dream at all. Something else is doing that for them, now, and it is very grateful for the room."}
   }

@@ -236,10 +236,10 @@
     {"id": "down", "title": "She belongs below", "text": "A ship is only borrowed from the sea. You win only if the Corvina is lost.", "check": ["end:sunk|adrift|lifeboats"]},
     {"id": "drift", "title": "Nobody must come", "text": "Rescuers would take you back, and you are not going back. You win only if she stays afloat and no call ever reaches the coast.", "check": ["end:adrift"]},
     {"id": "boats", "title": "Women and children", "text": "The ship is finished. Saving people is what matters. You win only if the call gets out and the Corvina goes down anyway.", "check": ["end:lifeboats"]},
-    {"id": "selwyn", "title": "Clean hands", "text": "Doctor Selwyn is the only clean man aboard. You win only if you speak with him again, and you all reach harbour.", "check": ["did:selwyn", "end:port"], "can": ["left:selwyn"]},
-    {"id": "song", "title": "Six notes", "text": "You know the seventh. You win only if you sit at the piano yourself, and the Corvina reaches harbour.", "check": ["did:piano", "end:port"], "can": ["left:piano"]},
+    {"id":"selwyn","title":"Clean hands","text":"The surgeon is the only clean man aboard. You win only if you speak with Doctor Selwyn, and you all reach harbour.","check":["did:selwyn","end:port"],"can":["revealed:MedicalOffice","left:selwyn"]},
+    {"id": "song", "title": "Six notes", "text": "You know the seventh. You win only if you sit at the piano yourself, and the Corvina reaches harbour.", "check": ["did:piano", "end:port"], "can": ["revealed:DiningRoomMAD27", "left:piano"]},
     {"id": "count", "title": "The head count", "text": "Somebody must know exactly who is what. You win only if you finish holding 3 or more Clues.", "check": ["clues>=3"]},
-    {"id": "davits", "title": "Mind the boat", "text": "One boat is left, and you intend to be near it. You win only if your figure is on the after deck when the night ends.", "ask": "Is {name}'s figure on the after deck (Ship Deck 2)?"}
+    {"id":"davits","title":"Mind the boat","text":"One boat is left, and you intend to be near it. You win only if your figure is on the after deck when the night ends.","ask":"Is {name}'s figure on the after deck (Ship Deck 2)?","can":["revealed:ShipDeck2"]}
   ],
   variants: [{"from": "sunk", "if": ["done:pumps"], "to": "adrift"}, {"from": "sunk", "if": ["done:wireless"], "to": "lifeboats"}],
   endings: {
@@ -247,6 +247,6 @@
     adrift: {"win": false, "title": "Afloat and alone", "text": "The pumps hold. The Corvina will not sink, not tonight, and perhaps not ever.\n\nBut no call went out, and nobody is looking. The fog closes, the engines stay silent, and each evening there are a few more heads in the water, keeping pace."},
     lifeboats: {"win": false, "title": "Answered", "text": "Your call reaches the coast. Searchlights are already on the water when the Corvina rolls over.\n\nSome are hauled into the boats, shivering and alive. The ship is gone, and the passenger list will never quite add up. Not everyone pulled from the sea was lost in it."},
     sunk: {"win": false, "title": "She goes down", "text": "The Corvina rolls over quietly, as if settling to sleep.\n\nThe lamps burn a long while under the water. And all around you in the dark, heads come up that did not go in with you."},
-    fallen: {"win": false, "title": "No hands left", "text": "There are not enough of you left to work the ship.\n\nBelow decks the singing grows louder, and very glad. The water climbs the stairs one step at a time, in no hurry at all."}
+    fallen: {"win": false, "title": "No hands left", "text": "There are not enough of you left to work the ship.\n\nBelow decks something begins to sing, and sounds very glad. The water climbs the stairs one step at a time, in no hurry at all."}
   }
 });

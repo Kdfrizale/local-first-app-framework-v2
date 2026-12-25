@@ -26,8 +26,8 @@
   },
 
   intro: [
-    {"if": "item:The tide bell", "title": "The bell in your coat", "text": "You have their bell. The boatman takes one look at the shape of it under your coat, and does not look again."},
-    {"if": "!item:The tide bell", "title": "Without the bell", "text": "Someone else has the bell. You go anyway, because your names are still written in the book."},
+    {"if": "item:The tide bell", "title": "The bell in your coat", "text": "You have their bell. The man waiting to row you out takes one look at the shape of it under your coat, and does not look again."},
+    {"if": "!item:The tide bell", "title": "Without the bell", "text": "Someone else has the bell. You go anyway, because your names are still written down, in their ink."},
     {"if": "c:ledger", "title": "The ledger", "text": "The last page of the family ledger shows a landing, a stair, and a throne. You know roughly where you are going. It does not help you sleep."},
     {"title": "Spring tide", "text": "The boat puts you aboard a rotting hulk, anchored over a reef. The sea is drawing back further than any sea should.\n\nBeneath you, uncovered for one night, stands something older than the town, where the Vellmouths have always paid what they owe. End it."}
   ],
@@ -89,7 +89,7 @@
       topics: [
         { id: 'end', ask: 'How do we end it?', reply: '"Ring their bell where they hear it from the inside. Or strike your names from the chair and break the stone."' },
         { id: 'you', ask: 'Come away with us.', test: { skill: 'Will' },
-          pass: { reply: '"No. But I will hold the collector\'s eye while you work."', do: [{ flag: 'c:truth' }] },
+          pass: { reply: '"No. But I will hold the eye of the one that collects while you work."', do: [{ flag: 'c:truth' }] },
           fail: { reply: '"Where would I go, like this?"' } }
       ] }
   },
@@ -111,19 +111,19 @@
   // Secret goals for investigators who go Insane, written for this story.
   madness: [
     {"id": "paid", "title": "Take the money", "text": "Two hundred years of good dinners cannot all be wrong. You win only if the family pays, and you row home rich.", "check": ["end:paid"]},
-    {"id": "hands", "title": "With bare hands", "text": "Ringing is too gentle. You want to feel it break. You win only if the stone is split by hand.", "check": ["end:shattered"]},
+    {"id":"hands","title":"With bare hands","text":"Ringing is too gentle. You want to feel something break under your hands. You win only if the bargain is broken by force, not by ringing.","check":["end:shattered"]},
     {"id": "bell", "title": "Yours to ring", "text": "Nobody else has the wrist for it. You win only if the tide bell is yours when the night ends.", "check": ["holds:The tide bell"], "can": ["!item:The tide bell"], "solo": false},
     {"id": "tide", "title": "Let it come", "text": "The water is warm and it knows your name. You win only if the tide returns over all of you with nothing settled.", "check": ["end:collected"]},
-    {"id": "eldest", "title": "Grandmother", "text": "She has your eyes, or you have hers. You win only if you speak with the eldest again, and the bargain is ended.", "check": ["did:elder", "end:broken|shattered"]},
-    {"id": "offerings", "title": "One small shoe", "text": "Something in that heap was yours as a child. You win only if you search the offerings yourself, and the night ends with the bargain broken or paid.", "check": ["did:offerings", "end:broken|shattered|paid"], "can": ["left:offerings"]},
-    {"id": "pool", "title": "Steps down", "text": "You only want to see how deep it goes. You win only if your figure is in the Pool Chamber when the night ends.", "ask": "Is {name}'s figure in the Pool Chamber?"}
+    {"id":"eldest","title":"Grandmother","text":"Someone very old out here has your eyes, or you have hers. You win only if you speak with the eldest, and the bargain is ended.","check":["did:elder","end:broken|shattered"],"can":["revealed:SunlitChamber"]},
+    {"id":"offerings","title":"One small shoe","text":"Something in that heap was yours as a child. You win only if you search the offerings yourself, and the night ends with the bargain broken or paid.","check":["did:offerings","end:broken|shattered|paid"],"can":["revealed:StorageHold","left:offerings"]},
+    {"id":"pool","title":"Steps down","text":"You only want to see how deep it goes. You win only if your figure is in the Pool Chamber when the night ends.","ask":"Is {name}'s figure in the Pool Chamber?","can":["revealed:PoolChamber"]}
   ],
   variants: [{"from": "broken", "if": ["smashed"], "to": "shattered"}],
   endings: {
     broken: {"win": true, "title": "Paid in full", "text": "The note rolls out over the water and does not fade. Under the sea, the lamps go out, one by one by one.\n\nIn the morning, the town of Vellmouth notices that the harbour smells, for the first time in two hundred years, of nothing but fish."},
     shattered: {"win": true, "title": "Broken by hand", "text": "With bleeding hands you strike the last blow, and the stone splits from end to end.\n\nThere is a sound like a great crowd drawing breath, and then only the sea, being the sea. The debt is not paid. There is simply nobody left to pay it to."},
     paid: {"win": false, "title": "The inheritance", "text": "You leave something of yourselves on the flat stone, and you row home rich.\n\nIt will be a generation before the bell need sound again. You will have a fine house, and good years, and a child who one day receives a letter."},
-    collected: {"win": false, "title": "The tide comes back", "text": "The sea returns all at once, over the throne, over the stair, and over you.\n\nOn the hulk above, the boatman waits exactly as long as he said he would. Then he rows home, and does not look over the side."},
-    fallen: {"win": false, "title": "Kept", "text": "Each of you finds a comfortable place in the warm water, and stops minding.\n\nYour names are cut into the arms of the throne, beneath all the others. There is room, under yours, for plenty more."}
+    collected: {"win": false, "title": "The tide comes back", "text": "The sea returns all at once, over the stair and over you.\n\nOn the hulk above, the boatman waits until the tide has turned, and not a minute after. Then he rows home, and does not look over the side."},
+    fallen: {"win": false, "title": "Kept", "text": "Each of you finds a comfortable place in the warm water, and stops minding.\n\nYour names are cut in stone down there, beneath all the others. There is room, under yours, for plenty more."}
   }
 });

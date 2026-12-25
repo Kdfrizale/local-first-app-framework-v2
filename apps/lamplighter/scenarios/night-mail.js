@@ -124,7 +124,7 @@
       ] },
     quill: { name: 'Miss Quill', role: 'Mail sorter', portrait: 'quill', greet: '"I sort what comes. I never used to read them."',
       topics: [
-        { id: 'parcel', ask: 'Where is the parcel for Innsby?', reply: '"The Inspector has it on his person. It does not matter now. It is the delivering that counts."' },
+        { id: 'parcel', if: 'parcel', ask: 'Where is the parcel for Innsby?', reply: '"The Inspector has it on his person. It does not matter now. It is the delivering that counts."' },
         { id: 'help', ask: 'Help us with the telegraph.', test: { skill: 'Influence' },
           pass: { reply: 'She flexes her fingers. "My Morse is better than yours."', do: [{ pot: { signal: 2 } }] },
           fail: { reply: '"And if he hears me?" She goes back to the letters.' } }
@@ -146,10 +146,10 @@
 
   goals: {
     human: [
-      { id: 'careful', text: 'Stop the train. Also: at least once, choose the careful way at the brakes or the telegraph.' },
+      { id: 'careful', text: 'Stop the train. Also: at least once, choose the careful way while you work to stop her.' },
       { id: 'clues', text: 'Stop the train. Also: finish holding 2 or more Clues.' },
       { id: 'unbroken', text: 'Stop the train. Also: finish without becoming Wounded or Insane.' },
-      { id: 'worker', text: 'Stop the train. Also: work at the brakes or the telegraph at least three times.' }
+      { id: 'worker', text: 'Stop the train. Also: work to stop her at least three times.' }
     ],
     hybrid: [
       { id: 'sink', text: 'The Night Mail must reach the end of its line. Foul the work when you dare.' },
@@ -163,7 +163,7 @@
     { at: 7, title: 'Another coupling', text: 'The line is collecting what it is owed, one car at a time.', effects: [{ dropRear: true }] },
     { at: 9, title: 'Something boards', text: 'The roof dents, one step at a time, toward the front.', effects: [{ spawn: { type: 'DimensionalShambler', name: 'The Collector', tile: 'rear' } }] },
     { at: 11, title: 'The last coupling', text: 'A long shriek of metal.', effects: [{ dropRear: true }] },
-    { at: -1, title: 'The viaduct', text: 'A whistle, far ahead, answering yours. Whatever you mean to do, do not save it for later.' }
+    { at: -1, title: 'A whistle ahead', text: 'Far up the line, something answers your own. Whatever you mean to do, do not save it for later.' }
   ],
 
   events: [
@@ -179,10 +179,10 @@
   // Secret goals for investigators who go Insane, written for this story.
   madness: [
     {"id": "terminus", "title": "Somebody is waiting", "text": "You remember now who you posted it to, and why. They are at the bottom, with the lamps lit. You win only if this train is never brought safely to a halt.", "check": ["end:terminus|halted"]},
-    {"id": "sacks", "title": "Dead letters", "text": "One of those letters is in your own handwriting. You did not write it yet. You win only if you go through the mail sacks yourself, and the train is stopped.", "check": ["did:sacks", "end:stopped|returned"], "can": ["left:sacks"]},
+    {"id":"sacks","title":"Dead letters","text":"One of those letters is in your own handwriting. You did not write it yet. You win only if you go through the mail sacks yourself, and the train is stopped.","check":["did:sacks","end:stopped|returned"],"can":["revealed:FreightCar1","left:sacks"]},
     {"id": "key", "title": "Post Office property", "text": "A van key is a sacred trust, and you are the only one aboard fit to hold it. You win only if the Van key is yours when the night ends.", "check": ["holds:Van key"], "can": ["!item:Van key"], "solo": false},
-    {"id": "gane", "title": "Knit one", "text": "The old woman in your carriage has been making something in your size. You win only if you speak with Mrs. Gane again, and the parcel is returned or the train runs to the end of the line.", "check": ["did:gane", "end:returned|terminus"], "can": ["left:gane"]},
-    {"id": "footplate", "title": "The driver", "text": "There is no driver. There should be. You win only if your figure is standing in the Engine when the night ends.", "ask": "Is {name}'s figure in the Engine?"},
+    {"id":"gane","title":"Knit one","text":"The old woman in your carriage has been making something in your size. You win only if you speak with Mrs. Gane again, and the parcel is returned or the train runs to the end of the line.","check":["did:gane","end:returned|terminus"],"can":["parcel","left:gane"]},
+    {"id":"footplate","title":"The driver","text":"Someone ought to be at the very front, driving this train, and it is going to be you. You win only if your figure is standing in the Engine when the night ends.","ask":"Is {name}'s figure in the Engine?"},
     {"id": "clues", "title": "Timetable", "text": "If you can only learn the whole timetable, it will all make sense. You win only if you finish holding 3 or more Clues.", "check": ["clues>=3"]}
   ],
   variants: [{"from": "stopped", "if": ["parcel"], "to": "returned"}, {"from": "terminus", "if": ["done:brakes"], "to": "halted"}],

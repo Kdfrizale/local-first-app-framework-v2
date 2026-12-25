@@ -69,7 +69,7 @@
     glass: { title: 'Spyglass', text: 'You put it to your eye.', do: [{ say: 'They are not boats.' }, { harm: { horror: 1 } }, { clue: 1 }, { card: 'pocket_watch' }, { remove: 'glass' }] },
     desk: { title: 'His desk', text: 'Everything is here to settle it. Who do you put your names beside?', buttons: [
       { label: 'Sign for the solicitor', if: 'item:The family ledger', do: [{ flag: 'c:lawyer' }, { flag: 'c:ledger' }, { end: 'lawyer' }] },
-      { label: 'Stand with Isobel', if: 'item:The true will', do: [{ flag: 'c:cousin' }, { end: 'cousin' }] },
+      { label: 'Stand with Isobel', if: ['item:The true will', 'revealed:HallStairs'], do: [{ flag: 'c:cousin' }, { end: 'cousin' }] },
       { label: 'Not yet', do: [] } ] }
   },
 
@@ -77,24 +77,24 @@
     abernethy: { name: 'Mr. Abernethy', role: 'Solicitor', portrait: 'abernethy', greet: '"Punctual. He would have liked that. Sit wherever you find a chair."',
       topics: [
         { id: 'us', ask: 'Why us?', reply: '"He chose names from those who had once been saved from drowning. Had you not?" None of you answers.' },
-        { id: 'what', ask: 'What is the residue?', reply: '"House, money, and the family\'s standing obligation. They cannot be separated." He taps the desk in the study as he says it.' },
+        { id: 'what', ask: 'What exactly are we being left?', reply: '"House, money, and the family\'s standing obligation. They cannot be separated." He nods down the hall, toward the old man\'s study.' },
         { id: 'press', ask: 'What did you put in your pocket?', test: { skill: 'Influence' },
           pass: { reply: '"A key. Very well. The panel by the piano; there is a catch under the lid."', do: [{ flag: 'panel' }] },
           fail: { reply: '"I beg your pardon."' } }
       ] },
     isobel: { name: 'Isobel Vellmouth', role: 'The last cousin', portrait: 'isobel', greet: '"If you are here for the money, take it and be damned. You will be."',
       topics: [
-        { id: 'oblige', ask: 'What is the obligation?', reply: '"Every generation something is taken down to the water. There is a bell that says when. It is in the family vault."', do: [{ clue: 1 }, { flag: 'c:bellrumour' }] },
+        { id: 'oblige', ask: 'What do you mean, we will be damned?', reply: '"The family owes something. Every generation something is taken down to the water. There is a bell that says when. It is in the family vault."', do: [{ clue: 1 }, { flag: 'c:bellrumour' }] },
         { id: 'will', ask: 'Is that the real will?', reply: '"No. The real one leaves the lot to whoever ends it. Abernethy has it shut up behind the panelling."' },
         { id: 'help', ask: 'Come with us.', test: { skill: 'Will' },
-          pass: { reply: '"All right. Watch the man on the other side of that panel."', do: [{ card: 'holy_cross' }] },
+          pass: { reply: '"All right. He keeps a man hidden behind the drawing room panelling. Watch him."', do: [{ card: 'holy_cross' }] },
           fail: { reply: '"I have trusted strangers before."' } }
       ] }
   },
 
   clock: [
     { at: 4, title: 'A knock at the door', text: 'The other heirs have arrived.', effects: [{ spawn: { type: 'Cultist', name: 'Cousin Obed', tile: 'EntryHall' } }] },
-    { at: 8, title: 'The lamps come ashore', text: 'Wet steps on the harbour stair.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { at: 8, title: 'Something comes ashore', text: 'Wet steps on the harbour stair.', check: { who: 'all', skill: 'Will', horror: 1 } },
     { at: -1, title: 'Toward midnight', text: 'Somewhere below, a clock is gathering itself. Settle it soon.' }
   ],
 
@@ -110,15 +110,15 @@
   madness: [
     {"id": "money", "title": "Every penny", "text": "You have been poor long enough. You win only if the will is signed in the solicitor's favour.", "check": ["end:lawyer"]},
     {"id": "unsigned", "title": "Sign nothing", "text": "That ink is not ink. You win only if midnight comes with nothing signed.", "check": ["end:forfeit"]},
-    {"id": "ledger", "title": "The family books", "text": "Your name is in there, and you will not let another soul turn the page. You win only if you hold the family ledger when the night ends.", "check": ["holds:The family ledger"], "can": ["!item:The family ledger"], "solo": false},
-    {"id": "portrait", "title": "Family likeness", "text": "You have seen those eyes in your own shaving mirror. You win only if you study the portrait yourself, and you all leave with something.", "check": ["did:portrait", "won"], "can": ["left:portrait"]},
-    {"id": "isobel", "title": "Kin", "text": "Isobel is the only one telling the truth. You would know: she is your sister. You win only if you speak with her again, and you take her side.", "check": ["did:isobel", "end:cousin|armed"]},
-    {"id": "window", "title": "Watch the water", "text": "Someone has to see them come in. You win only if your figure is on the balcony when the night ends.", "ask": "Is {name}'s figure on the Balcony?"}
+    {"id":"ledger","title":"Your name, written","text":"Somewhere on those shelves your name is written down, and you will not let another soul read it. You win only if the book with your name in it is yours when the night ends.","check":["holds:The family ledger"],"can":["revealed:Library","!item:The family ledger"],"solo":false},
+    {"id":"portrait","title":"Family likeness","text":"You have seen those eyes in your own mirror. You win only if you study the portrait yourself, and you all leave with something.","check":["did:portrait","won"],"can":["revealed:Lobby","left:portrait"]},
+    {"id":"isobel","title":"Kin","text":"The young woman in black is the only one here telling the truth. You would know: she is your sister. You win only if you speak with her, and you take her side.","check":["did:isobel","end:cousin|armed"]},
+    {"id":"window","title":"Watch the water","text":"Someone has to see them come in. You win only if your figure is on the balcony when the night ends.","ask":"Is {name}'s figure on the Balcony?","can":["revealed:Balcony"]}
   ],
   variants: [{"from": "cousin", "if": ["c:ledger"], "to": "armed"}],
   endings: {
-    armed: {"win": true, "title": "An alliance, and the ledger", "text": "Isobel burns the solicitor's copy in the candle, and holds your eye while it curls.\n\n\"We have until the next spring tide,\" she says, \"to find that bell. And now we have their own accounts to tell us what they fear.\" For the first time tonight, she smiles."},
-    cousin: {"win": true, "title": "An alliance", "text": "Isobel burns the solicitor's copy in the candle, and watches until there is nothing left to read.\n\n\"Now we have until the next spring tide,\" she says, \"to find that bell.\" Outside, the harbour lamps are still coming ashore. She does not offer you a bed."},
+    armed: {"win": true, "title": "An alliance, and the ledger", "text": "Isobel burns the solicitor's copy in the candle, and holds your eye while it curls.\n\n\"There is a bell that calls them,\" she says. \"We have until the next spring tide to find it. And now we have their own accounts to tell us what they fear.\" For the first time tonight, she smiles."},
+    cousin: {"win": true, "title": "An alliance", "text": "Isobel burns the solicitor's copy in the candle, and watches until there is nothing left to read.\n\n\"There is a bell that calls them,\" she says. \"We have until the next spring tide to find it.\" Outside, the harbour lamps are still coming ashore. She does not offer you a bed."},
     lawyer: {"win": true, "title": "Signed", "text": "Mr. Abernethy blots the page with enormous care, and shakes each of you warmly by the hand.\n\nThe money is real. The house is yours. So is the next payment, he mentions at the door, almost as an afterthought, and the one after that."},
     forfeit: {"win": false, "title": "Midnight", "text": "The clock strikes twelve. Mr. Abernethy closes his case with a small sad click.\n\nYou leave without a penny. But when you unfold the letter on the way home, your names are still written in it, and the ink is wet."},
     fallen: {"win": false, "title": "Heirs", "text": "You wake on the drawing room floor, with the taste of salt, and the pen still in your hand.\n\nBeside you a signature is drying. It looks exactly like yours. Somewhere below the house, very softly, a bell sounds once."}

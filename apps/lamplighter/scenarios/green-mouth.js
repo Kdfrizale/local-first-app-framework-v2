@@ -85,7 +85,7 @@
       pass: [{ say: 'The jade key, on a braided cord.', if: '!item:Jade key' }, { item: 'Jade key' }, { say: 'A map of the temple, drawn on skin. You gain your bearings.' }, { clue: 1 }, { remove: 'seat' }],
       fail: [{ say: 'You sit, to look closer. It is hard to get up again.' }, { harm: { horror: 1 } }] },
     crack: { title: 'The split floor', text: 'Something green wedged in the gap.', test: { skill: 'Strength' },
-      pass: [{ say: 'A second keystone, broken. Half a seal is better than none.' }, { item: 'Broken keystone' }, { remove: 'crack' }],
+      pass: [{ say: 'A square green stone, snapped in half. It was cut to fit something.' }, { item: 'Broken keystone' }, { remove: 'crack' }],
       fail: [{ say: 'The floor exhales in your face.' }, { harm: { horror: 1 } }] },
     mouth: { title: 'The Mouth', text: 'It is waiting to be fed or shut.', buttons: [
       { label: 'Set the green stone and leave', if: 'item:The green stone', do: [{ node: 'ending' }] },
@@ -109,14 +109,15 @@
       ] },
     blaine: { name: 'Dr. Blaine', role: 'Expedition leader', portrait: 'blaine', greet: '"Speak softly. They have only just gone to sleep, and I have been so busy."',
       topics: [
-        { id: 'stone', ask: 'Give us the green stone.', test: { skill: 'Influence' },
+        { id: 'holding', if: ['!stone', '!item:The green stone'], ask: 'What are you holding so carefully?', reply: '"The way to close it, or to keep it fed. A square green stone." It stays in her hand.', do: [{ flag: 'stone' }] },
+        { id: 'stone', if: ['stone', '!item:The green stone'], ask: 'Give us the green stone.', test: { skill: 'Influence' },
           pass: { reply: 'She weighs it, and weeps, and gives it over.', do: [{ item: 'The green stone' }] },
           fail: { reply: '"And starve them? No."', do: [{ spawn: { type: 'FeatheredSerpent', name: 'Her Favourite', tile: 'SunlitChamber' } }] } },
         { id: 'home', ask: 'Come home with us.', test: { skill: 'Will' },
-          pass: { reply: 'She looks at the daylight for a long time. "My sister will have kept my room."', do: [{ flag: 'freed' }, { item: 'The green stone' }] },
+          pass: { reply: 'She looks at the daylight for a long time. "My sister will have kept my room."', do: [{ say: 'She presses a square green stone into your hand.', if: '!item:The green stone' }, { flag: 'freed' }, { item: 'The green stone' }] },
           fail: { reply: '"I am home."' } },
         { id: 'crew', ask: 'Where are the others?', reply: '"Fed," she says, and then hears herself.', do: [{ clue: 1 }, { harm: { horror: 1 } }] },
-        { id: 'take', ask: 'Take the stone from her.', reply: 'It takes two of you. The snakes wake.', do: [{ item: 'The green stone' }, { spawn: { type: 'FeatheredSerpent', name: 'Her Favourite', tile: 'SunlitChamber' } }] }
+        { id: 'take', if: ['stone', '!item:The green stone'], ask: 'Take the stone from her.', reply: 'It takes two of you. The snakes wake.', do: [{ item: 'The green stone' }, { spawn: { type: 'FeatheredSerpent', name: 'Her Favourite', tile: 'SunlitChamber' } }] }
       ] }
   },
 
@@ -128,36 +129,37 @@
 
   clock: [
     { at: 4, title: 'The birds stop', text: 'All of them, together.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { at: 8, title: 'The river rises', text: 'Water seeps across the lower floors. Stores are spoiled.', effects: [{ supplies: -2 }] },
+    { at: 8, title: 'The river rises', text: 'Water creeps into the stores and spoils them.', effects: [{ supplies: -2 }] },
     { at: 12, title: 'Something long', text: 'A dry sound of scales on stone, taking its time.', effects: [{ spawn: { type: 'FeatheredSerpent', name: 'The Old One', tile: 'ThroneChamber' } }] },
-    { at: -1, title: 'The ground swallows', text: 'The temple leans toward the Mouth. Whatever you mean to do, do not save it for later.' }
+    { at: -1, title: 'The ground swallows', text: 'Everything leans one way, as if the ground were tipping. Whatever you mean to do, do not save it for later.' }
   ],
 
   events: [
     { id: 'fever', title: 'Fever', text: 'The sweat turns cold.', check: { who: 'one', pick: 'Who is shivering?', skill: 'Strength', damage: 1 } },
     { id: 'rot', title: 'Damp gets in', text: 'A tin has swelled and burst.', effects: [{ supplies: -1 }] },
-    { id: 'darts', title: 'A step that sinks', text: 'Click.', check: { who: 'one', pick: 'Who stepped?', skill: 'Agility', damage: 2 } },
-    { id: 'coils', title: 'In the roof', text: 'Something drops between you.', effects: [{ spawn: { type: 'SerpentPerson', name: 'Dropper', tile: 'Antechamber' } }] },
+    { id: 'darts', if: 'revealed:Antechamber', title: 'A step that sinks', text: 'Click.', check: { who: 'one', pick: 'Who stepped?', skill: 'Agility', damage: 2 } },
+    { id: 'coils', if: 'revealed:Antechamber', title: 'Something overhead', text: 'Something drops between you.', effects: [{ spawn: { type: 'SerpentPerson', name: 'Dropper', tile: 'Antechamber' } }] },
     { id: 'mimic', title: 'A friendly voice', text: 'One of you calls from up ahead, while standing right beside you.', check: { who: 'one', pick: 'Who goes to look?', skill: 'Observation', horror: 1, gain: 1 } },
-    { id: 'lull', title: 'Rain', text: 'Warm rain drips through the roof, and for a while it is only rain.' }
+    { id: 'lull', title: 'Rain', text: 'Warm rain comes down, and for a while it is only rain.' }
   ],
 
   // Secret goals for investigators who go Insane, written for this story.
   madness: [
-    {"id": "leaveher", "title": "She is where she belongs", "text": "Dr. Blaine smiled at the snakes the way you smile at family. You win only if the Mouth is shut with the green stone and she is left behind.", "check": ["end:sealed"]},
-    {"id": "feed", "title": "They are only hungry", "text": "Who are you to starve them? You win only if the Mouth is fed and never shut.", "check": ["end:swallowed"]},
+    {"id":"survey","title":"Finish the survey","text":"Nobody has ever written this place down properly, and you will. You win only if you finish holding 3 or more Clues.","check":["clues>=3"]},
+    {"id":"leaveher","title":"She is where she belongs","text":"Dr. Blaine smiled at the snakes the way you smile at family. You win only if the Mouth is shut with the green stone and she is left behind.","check":["end:sealed"],"can":["revealed:SunlitChamber","stone"]},
+    {"id":"feed","title":"They are only hungry","text":"Everything in a forest eats, and who are you to stop it? You win only if whatever lies under this one is fed and never shut away.","check":["end:swallowed"]},
     {"id": "larder", "title": "The last tin", "text": "You will not go hungry out here. Not you. You win only if 4 or more supplies are left when the story ends, and you are still standing.", "check": ["supplies>3"]},
-    {"id": "stone", "title": "Green is yours", "text": "It is warm, like something that was waiting for your hand. You win only if you hold the green stone when the story ends.", "check": ["holds:The green stone"], "can": ["!item:The green stone"], "solo": false},
-    {"id": "pool", "title": "Under the water", "text": "Something under the black water said your name, kindly. You win only if you put your own arm in the pool, and the Mouth is closed.", "check": ["did:pool", "won"], "can": ["left:pool"]},
-    {"id": "half", "title": "Leave a door ajar", "text": "It must sleep, but it must not die. You will want to come back. You win only if the Mouth is held by the broken half.", "check": ["end:cracked"]},
-    {"id": "throne", "title": "The long seat", "text": "Your legs are tired and the seat was made for someone very like you. You win only if your figure is in the Throne Chamber when the story ends.", "ask": "Is {name}'s figure in the Throne Chamber?"}
+    {"id":"stone","title":"Green is yours","text":"It is warm, like something that was waiting for your hand. You win only if you hold the green stone when the story ends.","check":["holds:The green stone"],"can":["stone","!item:The green stone"],"solo":false},
+    {"id":"pool","title":"Under the water","text":"Something under the black water said your name, kindly. You win only if you put your own arm in the pool, and the Mouth is closed.","check":["did:pool","won"],"can":["revealed:PoolChamber","left:pool"]},
+    {"id":"half","title":"Leave a door ajar","text":"It must sleep, but it must not die. You will want to come back. You win only if the Mouth is held by the broken half.","check":["end:cracked"],"can":["item:Broken keystone"]},
+    {"id":"throne","title":"The long seat","text":"Your legs are tired and the seat was made for someone very like you. You win only if your figure is in the Throne Chamber when the story ends.","ask":"Is {name}'s figure in the Throne Chamber?","can":["revealed:ThroneChamber"]}
   ],
   variants: [{"from": "sealed", "if": ["halfseal"], "to": "cracked"}],
   endings: {
     home: {"win": true, "title": "Downriver", "text": "The stone seats with a sound you feel in your teeth, and the warm breathing stops.\n\nTeo has waited seven days. He counts you, counts again, finds one more than he expected, and pushes off without a word. Dr. Blaine does not look back once. You are glad of that."},
     sealed: {"win": true, "title": "The Mouth is shut", "text": "The stone takes, and the warm breathing stops. You walk out into the noise of birds, and you walk out without her.\n\nBehind you, in a shaft of daylight, a woman sits very still among sleeping snakes, writing. You did what you came to do. It does not feel like it."},
     cracked: {"win": true, "title": "Half a seal", "text": "The broken stone grinds home and holds. The breathing does not stop, but it grows faint, and slow, and far away.\n\nYou mark the place on no map. In a year, or ten, someone will need to come back with the other half. You all take care not to say who."},
-    swallowed: {"win": false, "title": "Fed", "text": "The floor tips gently, the way a plate is tipped, and you slide, with the boxes and the jars, toward the only way down.\n\nThe forest is very quiet afterwards. On the riverbank Teo looks up once, as if he heard his name, and then goes back to his fishing."},
+    swallowed: {"win": false, "title": "Fed", "text": "The floor tips gently, the way a plate is tipped, and you slide, with everything you carried, toward the only way down.\n\nThe forest is very quiet afterwards. On the riverbank Teo looks up once, as if he heard his name, and then goes back to his fishing."},
     fallen: {"win": false, "title": "No one comes back", "text": "The green takes you one at a time, without hurry, and without any great cruelty.\n\nOn the sixth day the porters load the canoes. Teo leaves a tin of biscuit on the bank, just in case, and when he looks back it has already gone."}
   }
 });

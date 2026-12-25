@@ -17,7 +17,7 @@
     marks: [
       { at: 3, title: 'A torch beam', text: 'Somewhere a chair scrapes back, and keys jingle toward you.', effects: [{ spawn: { type: 'HiredGun', name: 'Night Guard', tile: 'ExhibitEntrance' } }] },
       { at: 6, title: 'The alarm wire', text: 'A bell begins, is strangled, and begins again. The collector has men of his own here, it seems.', effects: [{ spawn: { type: 'HiredGun', name: 'Second Guard', tile: 'MainExhibit' } }, { flag: 'alarm' }] },
-      { at: 9, title: 'The tenant wakes', text: 'Every glass case in the building cracks on the same side.', effects: [{ spawn: { type: 'Lloigor', name: 'The Night Tenant', tile: 'DungeonHall' } }] }
+      { at: 9, title: 'Something wakes below', text: 'Every glass case in the building cracks on the same side.', effects: [{ spawn: { type: 'Lloigor', name: 'The Night Tenant', tile: 'DungeonHall' } }] }
     ]
   },
 
@@ -80,7 +80,7 @@
       pass: [{ say: '"The mask is not to be faced." Somebody has scratched underneath: CARRY IT BACKWARDS.' }, { flag: 'backwards' }, { clue: 1 }, { remove: 'plaque' }],
       fail: [{ say: 'Latin, mostly.' }] },
     notes: { title: 'Her notes', text: 'Pages of careful drawings of one mask.', test: { skill: 'Observation' },
-      pass: [{ say: 'The case has a counting lock. She has written the number.' }, { flag: 'code' }, { clue: 1 }, { remove: 'notes' }],
+      pass: [{ say: 'Beside one drawing she has written four figures and the words "for the case".' }, { flag: 'code' }, { clue: 1 }, { remove: 'notes' }],
       fail: [{ say: 'She moves the papers away without looking at you.' }] },
     case: { title: 'The glass case', text: 'A counting lock with four brass wheels, and a wire running from the hinge.', buttons: [
       { label: 'Dial the number', if: 'code', do: [{ item: 'The Ashen Mask' }, { say: 'The lid lifts without a whisper.' }, { remove: 'case' }] },
@@ -102,17 +102,17 @@
     ambrose: { name: 'Ambrose', role: 'Night porter', portrait: 'ambrose', greet: '"You are not the milk. Lower your voices, he hears through the floor."',
       topics: [
         { id: 'who', ask: 'Who hears?', reply: '"The tenant. Came with the collection. We walk in our socks on his account."' },
-        { id: 'key', ask: 'We need the key to the cellar.', test: { skill: 'Influence' },
+        { id: 'key', if: ['revealed:MainExhibit', '!item:Vault key'], ask: 'We need the key to the cellar.', test: { skill: 'Influence' },
           pass: { reply: '"Take the thing out of my building and you are welcome to it."', do: [{ item: 'Vault key' }] },
           fail: { reply: '"Not for a stranger." He puts the key in his other pocket, loudly.', do: [{ noise: 1 }] } },
-        { id: 'again', ask: 'Please. The key.', if: 'lisle', reply: '"Lisle sent you? Then God help you. Here. Do not give it to him."', do: [{ item: 'Vault key' }] },
-        { id: 'pay', ask: 'Give him your payment in advance.', reply: 'He counts it twice. "That will do nicely."', do: [{ item: 'Vault key' }, { flag: 'paid' }] }
+        { id: 'again', if: ['lisle', '!item:Vault key'], ask: 'Mr. Lisle has been here forty days running. Why?', reply: '"Looking for a way down. He sent you? Then God help you. Here is the cellar key. Do not give him what is down there."', do: [{ item: 'Vault key' }] },
+        { id: 'pay', if: ['revealed:MainExhibit', '!item:Vault key'], ask: 'Offer him the money Lisle paid you.', reply: 'He counts it twice. "That will do nicely." He slides the cellar key across the ledger.', do: [{ item: 'Vault key' }, { flag: 'paid' }] }
       ] },
     varga: { name: 'Dr. Varga', role: 'Curator', portrait: 'varga', greet: '"You are the third this month. Sit, if you can do it quietly."',
       topics: [
         { id: 'mask', ask: 'What is the mask?', reply: '"A lid. It is shaped like a face so that people are careful with it."' },
         { id: 'help', ask: 'Help us get it out.', test: { skill: 'Influence' },
-          pass: { reply: '"Better with you than with him." She writes four figures on your palm.', do: [{ flag: 'code' }] },
+          pass: { reply: '"Better with you than with him." She writes four figures on your palm. "For the lock," she says.', do: [{ flag: 'code' }] },
           fail: { reply: '"Give me one reason." You cannot think of one quickly enough.' } },
         { id: 'lisle', ask: 'What does Lisle want with it?', if: 'seven', reply: '"Seven lids. Seven things that would like to get up."', do: [{ clue: 1 }, { flag: 'truth' }] }
       ] }
@@ -142,18 +142,19 @@
 
   // Secret goals for investigators who go Insane, written for this story.
   madness: [
+    {"id":"labels","title":"Read every label","text":"A museum explains everything if you read closely enough. You win only if you finish holding 3 or more Clues.","check":["clues>=3"]},
     {"id": "loud", "title": "Let them hear", "text": "The building has slept too long, and so has this city. You win only if you all leave with the mask and half the street awake to see it.", "check": ["end:loud"]},
-    {"id": "mask", "title": "It chose you", "text": "It looked up at you, not at them. You win only if the Ashen Mask is in your own hands when the night ends.", "check": ["holds:The Ashen Mask"], "can": ["!item:The Ashen Mask"], "solo": false},
-    {"id": "left", "title": "Put it back", "text": "Nothing that looks like that should ever leave its straw. You win only if the mask is put down and left behind.", "check": ["end:left"]},
-    {"id": "crates", "title": "Your own size", "text": "One of those crates is waiting for you. You must see which. You win only if you search the packing crates yourself, and the night ends without police whistles.", "check": ["did:crates", "end:clean|left"], "can": ["left:crates"]},
-    {"id": "varga", "title": "Her pupil", "text": "Dr. Varga is the only person in this building who understands you. You win only if you speak with the curator again, and the night ends quietly.", "check": ["did:varga", "end:clean|left"], "can": ["left:varga"]},
-    {"id": "backwards", "title": "Walk it backwards", "text": "Never turn your face to it. You win only if your figure is in the loading bay when the night ends.", "ask": "Is {name}'s figure in the loading bay (Warehouse)?"}
+    {"id":"mask","title":"It chose you","text":"The collector did not choose you. The mask did. You win only if the Ashen Mask is in your own hands when the night ends.","check":["holds:The Ashen Mask"],"can":["!item:The Ashen Mask"],"solo":false},
+    {"id":"left","title":"Put it back","text":"Some things should stay exactly where they are. You win only if the mask is put down and left behind.","check":["end:left"]},
+    {"id":"crates","title":"Your own size","text":"One of those crates is waiting for you. You must see which. You win only if you search the packing crates yourself, and the night ends without police whistles.","check":["did:crates","end:clean|left"],"can":["revealed:WarehouseMAD25","left:crates"]},
+    {"id":"varga","title":"Her pupil","text":"Dr. Varga is the only person in this building who understands you. You win only if you speak with the curator, and the night ends quietly.","check":["did:varga","end:clean|left"],"can":["revealed:ResearchLibrary","left:varga"]},
+    {"id":"backwards","title":"Walk it backwards","text":"Never turn your face to it. You win only if your figure is in the loading bay when the night ends.","ask":"Is {name}'s figure in the loading bay (Warehouse)?","can":["revealed:WarehouseMAD25"]}
   ],
   endings: {
     clean: {"win": true, "title": "Before the milk carts", "text": "The street is blue and empty. Mr. Lisle's motor is waiting at the kerb, and you walk straight past it.\n\nBy noon the mask lies at the bottom of the harbour, face down in the mud. Somewhere across town, a collector sits beside an empty crate, waiting. Let him wait."},
     loud: {"win": true, "title": "Whistles in the street", "text": "You burst out into the night with police whistles shrilling behind you and half the city waking to see why.\n\nYou have the mask. You also have torn coats, cut hands, and a description in the morning paper. Sleeping soundly again will take rather longer."},
     left: {"win": false, "title": "Empty handed", "text": "You set the mask down on the straw, very gently, and you walk away from it, and from the money.\n\nIt felt like the sensible thing. But someone else will be along to carry it out for him, someone who needs it more, and asks fewer questions."},
-    dawn: {"win": false, "title": "Opening time", "text": "At eight o'clock a key turns, and the great doors are unlocked from outside. Daylight finds you still there.\n\nIn the confusion nobody counts the cases until noon. Six are empty. By evening, a polite gentleman with a crate has arranged for the seventh."},
-    fallen: {"win": false, "title": "New exhibits", "text": "The night tenant is very tidy, and very patient, and it has all the time in the world.\n\nWhen the schoolchildren file through in the morning, there are new figures in the east gallery, posed with great care, and neatly labelled. One of them appears to be listening."}
+    dawn: {"win": false, "title": "Opening time", "text": "At eight o'clock a key turns, and the great doors are unlocked from outside. Daylight finds you still there.\n\nIn the confusion nobody counts the cases until noon. Several are empty. By evening, a polite gentleman with a crate has arranged for one more."},
+    fallen: {"win": false, "title": "New exhibits", "text": "Whatever lives under the floor is very tidy, and very patient, and it has all the time in the world.\n\nWhen the schoolchildren file through in the morning, there are new figures in the east gallery, posed with great care, and neatly labelled. One of them appears to be listening."}
   }
 });

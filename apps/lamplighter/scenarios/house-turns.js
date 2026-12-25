@@ -41,7 +41,7 @@
 
   reveals: {
     Lobby: { text: 'A tall hall. Every clock in it has stopped at a different hour, and one is running backwards.', things: [['daughter', 'person', 'Miss Ashcombe', 'daughter'], ['clocks', 'search', 'The clocks']] },
-    Bedroom2: { text: 'She lies on top of the covers, hands folded, lips moving.', things: [['sleeper', 'interact', 'The sleeper'], ['vanity', 'search', 'Dressing table']], objective: 'Find her ring, her winding key and the letter.' },
+    Bedroom2: { text: 'She lies on top of the covers, hands folded, lips moving.', things: [['sleeper', 'interact', 'The sleeper'], ['vanity', 'search', 'Dressing table']], objective: 'Learn what the sleeper is missing.' },
     Kitchen: { text: 'Bread has been set to rise nine times and never baked.', things: [['bread', 'search', 'Bread crock'], ['cook', 'person', 'The cook', 'cook']] },
     LibraryMAD23: { text: 'Every book is shelved spine inward.', things: [['desk2', 'search', 'Writing desk']], spawn: [{ type: 'Cultist', name: 'The Footman' }] },
     Attic: { text: 'An attic nursery kept just as it was. A rocking chair, still moving.', things: [['chair', 'interact', 'Rocking chair'], ['toys', 'search', 'Toy box']] },
@@ -69,7 +69,7 @@
       pass: [{ say: 'The backwards one is counting toward the night she was nineteen.' }, { flag: 'nineteen' }, { clue: 1 }, { remove: 'clocks' }],
       fail: [{ say: 'They tick over one another until you lose your place.' }] },
     sleeper: { title: 'The sleeper', text: 'You bend to catch the words.', test: { skill: 'Will' },
-      pass: [{ say: '"Ring in the dough. Key where I rocked. The letter I never sent is behind the glass."' }, { flag: 'told' }, { clue: 1 }, { remove: 'sleeper' }],
+      pass: [{ say: '"Ring in the dough. Key where I rocked. The letter I never sent is behind the glass."' }, { flag: 'told' }, { objective: 'Find her ring, her winding key and the letter.', if: '!revealed:ChapelMAD25' }, { clue: 1 }, { remove: 'sleeper' }],
       fail: [{ say: 'Her eyes open. There is nothing behind them.' }, { harm: { horror: 1 } }] },
     vanity: { title: 'Dressing table', text: 'Combs, pins, a faded photograph.', do: [{ say: 'A vial of her salts. One investigator may discard 1 facedown Horror card, and take 1 off their total in the Bag.' }, { remove: 'vanity' }] },
     bread: { title: 'Bread crock', text: 'The dough sighs as you press it.', do: [{ say: 'A thin gold ring comes up on your finger.' }, { item: 'Her ring' }, { remove: 'bread' }] },
@@ -82,7 +82,7 @@
       pass: [{ say: 'Something heavy and useful.' }, { card: 'lead_pipe' }, { remove: 'toys' }],
       fail: [{ say: 'The jack in the box has a real face.' }, { harm: { horror: 1 } }, { remove: 'toys' }] },
     soil: { title: 'Turned earth', text: 'Fingers first.', test: { skill: 'Strength' },
-      pass: [{ say: 'A biscuit tin of letters from Tom, and the last one is black edged.' }, { flag: 'lost' }, { clue: 1 }, { remove: 'soil' }],
+      pass: [{ say: 'A biscuit tin of old letters, all signed Tom. The last one is black edged.' }, { flag: 'lost' }, { clue: 1 }, { remove: 'soil' }],
       fail: [{ say: 'Something in the earth takes your hand.' }, { harm: { damage: 1 } }] },
     spare: { title: 'The warm bed', text: 'Only for a moment.', buttons: [
       { label: 'Lie down', do: [{ remove: 'spare' }, { flip: ['Bedroom1', 'Alley1'] }] } ] },
@@ -93,18 +93,18 @@
       pass: [{ say: 'The day she stopped growing up and started waiting.' }, { clue: 1 }, { say: 'Behind the loose board there, a weapon.' }, { card: 'enchanted_blade' }, { remove: 'marks' }],
       fail: [{ say: 'The marks climb as you watch.' }] },
     glass: { title: 'The slow mirror', text: 'Your reflection is still arriving.', test: { skill: 'Will' },
-      pass: [{ say: 'You wait until it looks away, and take the letter from its side.' }, { item: 'The unsent letter' }, { remove: 'glass' }],
+      pass: [{ say: 'You wait until it looks away, and take a sealed letter from its side.' }, { item: 'The unsent letter' }, { remove: 'glass' }],
       fail: [{ say: 'It catches your wrist.' }, { harm: { damage: 1, horror: 1 } }] },
-    other: { title: 'The other sleeper', text: '"Out there I am old," she says, "and he is still dead."', buttons: [
+    other: { title: 'The other sleeper', text: '"Out there I am old," she says, "and in here nobody has died."', buttons: [
       { label: 'Give her everything back', if: 'item:Her ring', do: [{ node: 'give' }] },
       { label: 'Let her stay', do: [{ end: 'stay' }] },
       { label: 'Not yet', do: [] } ] },
     give: { title: 'Everything back', text: 'She looks at what you hold.', buttons: [
-      { label: 'Ring, key and letter', if: 'item:Her winding key', do: [{ node: 'give2' }] },
-      { label: 'Something is missing', if: '!item:Her winding key', do: [{ say: '"Where is the key? I cannot go back without the key."' }] } ] },
-    give2: { title: 'Ring, key and letter', text: 'She holds them in her lap.', buttons: [
-      { label: 'Read her the letter', if: 'item:The unsent letter', do: [{ end: 'wake' }] },
-      { label: 'The letter is missing', if: '!item:The unsent letter', do: [{ say: '"Something I meant to say. It is behind a glass."' }] } ] }
+      { label: 'The ring and the key', if: 'item:Her winding key', do: [{ node: 'give2' }] },
+      { label: 'Something is missing', if: '!item:Her winding key', do: [{ say: '"There was a little key too, that wound the music. I cannot go back without it."' }] } ] },
+    give2: { title: 'Ring and key', text: 'She holds them in her lap.', buttons: [
+      { label: 'Read her what she wrote', if: 'item:The unsent letter', do: [{ end: 'wake' }] },
+      { label: 'Something is still missing', if: '!item:The unsent letter', do: [{ say: '"There was something I meant to say, and I wrote it down. It is behind a glass."' }] } ] }
   },
 
   people: {
@@ -145,12 +145,12 @@
 
   // Secret goals for investigators who go Insane, written for this story.
   madness: [
-    {"id": "stay", "title": "Do not wake her", "text": "It is so kind in there. Who would drag her back to being old? You win only if Mrs. Ashcombe is left to sleep.", "check": ["end:stay"]},
-    {"id": "ring", "title": "With this ring", "text": "The ring was always meant for you. You win only if you hold her ring when the story ends.", "check": ["holds:Her ring"], "can": ["!item:Her ring"], "solo": false},
-    {"id": "letter", "title": "Return to sender", "text": "Nobody else is fit to read it. You win only if you hold the unsent letter when the story ends.", "check": ["holds:The unsent letter"], "can": ["!item:The unsent letter"], "solo": false},
-    {"id": "bed", "title": "Just five minutes", "text": "The spare bed was turned down for you. You win only if you are the one who lies in it, and she wakes.", "check": ["did:spare", "end:wake|whole"], "can": ["left:spare"]},
-    {"id": "kept", "title": "Guests", "text": "You have never slept anywhere so soft. Why would anyone leave? You win only if the last clock strikes with all of you still in the house.", "check": ["end:kept"]},
-    {"id": "daughter", "title": "The daughter", "text": "Miss Ashcombe should hear it from you and nobody else. You win only if you speak with her again, and her mother wakes.", "check": ["did:daughter", "end:wake|whole"]},
+    {"id":"stay","title":"Do not wake her","text":"Whatever she is dreaming, it is kind. Who would drag her back to being old? You win only if Mrs. Ashcombe is left to sleep.","check":["end:stay"]},
+    {"id":"ring","title":"With this ring","text":"The ring was always meant for you. You win only if you hold her ring when the story ends.","check":["holds:Her ring"],"can":["told","!item:Her ring"],"solo":false},
+    {"id":"letter","title":"Return to sender","text":"Nobody else is fit to read it. You win only if you hold the unsent letter when the story ends.","check":["holds:The unsent letter"],"can":["told","!item:The unsent letter"],"solo":false},
+    {"id":"bed","title":"Just five minutes","text":"The spare bed was turned down for you. You win only if you are the one who lies in it, and she wakes.","check":["did:spare","end:wake|whole"],"can":["revealed:Bedroom1","left:spare"]},
+    {"id":"kept","title":"Guests","text":"You have never been anywhere so soft and warm. Why would anyone leave? You win only if the last clock strikes with all of you still in the house.","check":["end:kept"]},
+    {"id":"daughter","title":"The daughter","text":"Miss Ashcombe should hear it from you and nobody else. You win only if you speak with her, and her mother wakes.","check":["did:daughter","end:wake|whole"]},
     {"id": "bedside", "title": "At her side", "text": "If she stirs, yours must be the first face. You win only if your figure is beside the sleeper's bed when the story ends.", "ask": "Is {name}'s figure in her bedroom (Bedroom 2)?"}
   ],
   variants: [{"from": "wake", "if": ["lost"], "to": "whole"}],

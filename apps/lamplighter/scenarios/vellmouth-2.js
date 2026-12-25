@@ -62,7 +62,7 @@
     niches: { title: 'Niches', text: 'Offerings, and some things left for use.', do: [{ say: 'A heirloom blade among them.' }, { card: 'ritual_dagger' }, { remove: 'niches' }] },
     salts: { title: 'Salt jars', text: 'Grey salt in heavy glass.', do: [{ say: 'Salt steadies you.' }, { heal: 1 }, { remove: 'salts' }] },
     drawers: { title: 'The drawers', text: 'One holds a satchel, not a body.', test: { skill: 'Will' },
-      pass: [{ say: 'The vault seal, if the sexton has not already given it to you.', if: '!item:Vault seal' }, { item: 'Vault seal' }, { card: 'old_journal' }, { remove: 'drawers' }],
+      pass: [{ say: 'A heavy round seal on a loop of cord.', if: '!item:Vault seal' }, { item: 'Vault seal' }, { card: 'old_journal' }, { remove: 'drawers' }],
       fail: [{ say: 'A hand closes on yours.' }, { harm: { damage: 1, horror: 1 } }] },
     covenant: { title: 'The covenant', text: 'Vellmouth\'s own hand.', test: { skill: 'Lore' },
       pass: [{ say: '"The bell calls them to collect. Rung at their own door, it calls them to account."' }, { flag: 'c:truth' }, { clue: 1 }, { remove: 'covenant' }],
@@ -77,11 +77,11 @@
   },
 
   people: {
-    sexton: { name: 'Mortlake', role: 'Sexton', portrait: 'mortlake', greet: '"I dug for the father and the grandfather. Never had much to put in."',
+    sexton: { name: 'Mortlake', role: 'Sexton', portrait: 'mortlake', greet: '"I dug for the father and the grandfather. Never had much to put in." He is turning something round on a cord at his neck.',
       topics: [
         { id: 'where', ask: 'Where is the bell?', reply: '"Below the drawers. Behind iron."' },
-        { id: 'seal', ask: 'Give us the seal.', test: { skill: 'Influence' },
-          pass: { reply: 'He lifts the cord over his head. "I am very tired of it."', do: [{ item: 'Vault seal' }] },
+        { id: 'seal', if: '!item:Vault seal', ask: 'What is that on your cord?', test: { skill: 'Influence' },
+          pass: { reply: 'He lifts it over his head. "The seal for the iron. Take it. I am very tired of it."', do: [{ item: 'Vault seal' }] },
           fail: { reply: '"Family only." He smiles with too many teeth, and then will not speak of it.' } },
         { id: 'us', ask: 'Are we family?', reply: '"You are now."', do: [{ harm: { horror: 1 } }, { clue: 1 }] }
       ] }
@@ -111,7 +111,7 @@
     {"id": "bell", "title": "Little green bell", "text": "It wants to be rung, and it wants you to do it. You win only if the tide bell is in your hands when the night ends.", "check": ["holds:The tide bell"], "can": ["!item:The tide bell"], "solo": false},
     {"id": "names", "title": "Room for one more", "text": "Your date of death is missing from that wall. You win only if you read the carved names yourself, and the bell comes home with you.", "check": ["did:names", "end:bell|knowing"], "can": ["left:names"]},
     {"id": "flood", "title": "High water", "text": "The sea is owed, and you were raised to pay what you owe. You win only if the tide takes the vault before anyone leaves.", "check": ["end:flooded"]},
-    {"id": "sexton", "title": "The gravedigger", "text": "Old Mortlake knows where you will lie. You win only if you speak with the sexton again, and you leave the vault alive.", "check": ["did:sexton", "end:bell|knowing|empty"]},
+    {"id":"sexton","title":"The gravedigger","text":"The old gravedigger knows where you will lie. You win only if you speak with the sexton, and you leave the vault alive.","check":["did:sexton","end:bell|knowing|empty"],"can":["revealed:ChapelMAD25"]},
     {"id": "drawers", "title": "Lie still", "text": "You are so tired, and one of the drawers is your length. You win only if your figure is among the family's drawers when the night ends.", "ask": "Is {name}'s figure with the drawers (Basement)?"}
   ],
   variants: [{"from": "bell", "if": ["c:truth"], "to": "knowing"}],

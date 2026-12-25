@@ -77,7 +77,12 @@
   const pick = a => a[rand(a.length)];
   E.cond = function (st, c) {
     if (!c) return true;
+    // A list means all of them; "a|b" means either.
+    if (Array.isArray(c)) return c.every(x => E.cond(st, x));
+    if (c.includes('|')) return c.split('|').some(x => E.cond(st, x));
     if (c[0] === '!') return !E.cond(st, c.slice(1));
+    // asked:who:question — that has already come up in conversation.
+    if (c.startsWith('asked:')) { const [, who, id] = c.split(':'); return ((st.asked || {})[who] || []).includes(id); }
     const under = /^noise<(\d+)$/.exec(c), over = /^supplies>(\d+)$/.exec(c);
     if (under) return st.noise < Number(under[1]);
     if (over) return st.supplies > Number(over[1]);
@@ -231,6 +236,7 @@
       if (f.if && !E.cond(st, f.if)) continue;
       if (f.say) out.push({ t: 'text', title: title || 'You find', body: f.say });
       if (f.flag) st.flags[f.flag] = true;
+      if (f.objective) st.objective = f.objective;
       if (f.pot) for (const [k, d] of Object.entries(f.pot)) st.pot[k] = (st.pot[k] || 0) + d;
       if (f.clue) {
         const i = who ?? E.alive(st)[0];
@@ -656,7 +662,10 @@
   // A goal nobody else has, that can still be done from here.
   E.madden = function (sc, st, i) {
     const used = st.inv.map(v => v.madness);
-    const fits = (sc.madness || []).filter(g => (st.players > 1 || g.solo !== false) && !used.includes(g.id) && (g.can || []).every(c => E.holds(sc, st, i, c)));
+    const open = (sc.madness || []).filter(g => (st.players > 1 || g.solo !== false) && (g.can || []).every(c => E.holds(sc, st, i, c)));
+    const fresh = open.filter(g => !used.includes(g.id));
+    // Rather than leave someone with no secret, two may share one that waits on nothing.
+    const fits = fresh.length ? fresh : open.filter(g => !g.can);
     if (fits.length) st.inv[i].madness = pick(fits).id;
   };
   E.madGoal = (sc, st, i) => (sc.madness || []).find(g => g.id === st.inv[i].madness);

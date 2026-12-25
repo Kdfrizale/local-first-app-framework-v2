@@ -139,7 +139,7 @@
         { id: 'what', ask: 'What are we looking for?', reply: '"A figure you could close your hand round. Green stone. Somebody moved it after I saw it."' },
         { id: 'where', ask: 'Where could it be?', reply: '"The chart room chest, the surgery, or the hold. Only one. The water in the baths knows which."' },
         { id: 'then', ask: 'And when we have it?', reply: '"Chalk the ward in the chart room so it stops calling, then swing it off the stern on the cargo winch. Both."' },
-        { id: 'who', ask: 'Who moved it?', reply: '"Someone who could walk the ship at night without being remarked. That is a short list, and you are on it now."' }
+        { id: 'who', if: 'asked:iris:what', ask: 'Who moved it?', reply: '"Someone who could walk the ship at night without being remarked. That is a short list, and you are on it now."' }
       ] },
     steward: { name: 'The steward', role: 'First class steward', portrait: 'sailor', greet: '"Forty one. Forty two. Please do not interrupt the count."',
       topics: [
@@ -227,8 +227,8 @@
     {"id": "aboard", "title": "It stays", "text": "You did not come all this way to throw it away. You win only if the green figure never goes over the side.", "check": ["!done:winch"]},
     {"id": "mine", "title": "Hold it close", "text": "Hand it to no one. You win only if you are holding the green figure at the end, and it has never gone overboard.", "check": ["holds:The green figure", "!done:winch"]},
     {"id": "bare", "title": "No chalk", "text": "Circles and chalk are an insult to it. You win only if it is returned bare, with no ward completed.", "check": ["end:unwarded"]},
-    {"id": "iris", "title": "Her cable", "text": "Iris Vane sent for you, and only you. You win only if you speak with her again, and the figure goes safely into the deep.", "check": ["did:iris", "end:deep"]},
-    {"id": "cards", "title": "Deal me in", "text": "Those hands were never finished, and yours was winning. You win only if you search the card table yourself, and the figure goes into the deep.", "check": ["did:cards", "end:deep"], "can": ["left:cards"]},
+    {"id":"iris","title":"Her cable","text":"Iris Vane sent for you, and only you. You win only if you speak with her, and the figure goes safely into the deep.","check":["did:iris","end:deep"]},
+    {"id":"cards","title":"Deal me in","text":"Those hands were never finished, and yours was winning. You win only if you search the card table yourself, and the figure goes into the deep.","check":["did:cards","end:deep"],"can":["revealed:LoungeCar","left:cards"]},
     {"id": "rail", "title": "Lookout", "text": "Somebody must watch the sea, every minute. You win only if your figure is on the forward deck when the night ends.", "ask": "Is {name}'s figure on the forward deck (Ship Deck 5)?"}
   ],
   variants: [{"from": "taken", "if": ["done:winch"], "to": "unwarded"}, {"from": "taken", "if": ["done:ward"], "to": "warded"}],
