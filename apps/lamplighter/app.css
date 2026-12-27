@@ -299,10 +299,13 @@ html.big body { font-size: 20px; }
 
 /* The button that moves the game on stays in reach, however long the card is. */
 .sheet > .row.end:last-child:has(.go), .sheet > .banner > .row.end:last-child:has(.go), .sheet.k-panel > .row.end:last-child {
-  position: sticky; bottom: -18px; z-index: 3; margin: 0 -16px -18px; padding: 8px 16px 14px; background: linear-gradient(#0b151200, #0b1512d9); }
-.sheet.full > .row.end:last-child:has(.go), .sheet.full > .banner > .row.end:last-child:has(.go) { background: linear-gradient(#07100f00, #07100fb3); }
-.sheet.k-mythos > .banner > .row.end:last-child { background: none; }
-.foot > .row.end:last-child { position: sticky; bottom: 0; z-index: 3; padding-top: 6px; background: linear-gradient(#07100f00, #07100fcc); }
+  position: sticky; bottom: -18px; z-index: 3; margin: 0 -16px -18px; padding: 10px 16px 14px; }
+.sheet.scrolls > .row.end:last-child:has(.go), .sheet.scrolls > .banner > .row.end:last-child:has(.go), .sheet.scrolls.k-panel > .row.end:last-child { background: linear-gradient(#0b151200, #0b1512 40%); }
+.foot > .row.end:last-child { position: sticky; bottom: 0; z-index: 3; padding-top: 6px; }
+.foot.scrolls > .row.end:last-child { background: linear-gradient(#07100f00, #07100f 40%); }
+/* The tile picture stays small enough that the instruction under it shows without scrolling. */
+.sheet.k-place .match .shot { max-width: 250px; }
+.sheet.k-place .match .shot.sq { max-width: 170px; }
 
 /* ---------- sync sheet (installable version) ---------- */
 dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; width: min(100%, 560px); max-height: 88%; border-width: 3px 0 0; color: var(--paper); }

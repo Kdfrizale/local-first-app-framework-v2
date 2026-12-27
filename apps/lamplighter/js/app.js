@@ -904,6 +904,7 @@
     extras();
     document.documentElement.classList.toggle('big', !!prefs.big);
     awake();
+    for (const box of document.querySelectorAll('.sheet, .foot')) box.classList.toggle('scrolls', box.scrollHeight > box.clientHeight + 4);
     const chat = document.getElementById('chat');
     if (chat) chat.scrollTop = chat.scrollHeight;
     if (screen === 'game') drawMap();
