@@ -1,0 +1,283 @@
+/* The bench's own layout, built from kit.css. */
+
+body { max-width: 74rem; }
+.top { padding: 0.45rem 1rem 0.35rem; }
+.top h1 { display: flex; align-items: center; gap: 0.55rem; font-size: 1.3rem; }
+/* The mark: a square of paper with one corner turned down. */
+.top h1::before { content: ""; width: 26px; height: 26px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Cpath d='M2 2h14l8 8v14H2z' fill='%23c8462c'/%3E%3Cpath d='M16 2l8 8h-8z' fill='%23f3d9c9'/%3E%3Cpath d='M2 24 16 10' stroke='%23fbf3e6' stroke-width='1.6' stroke-dasharray='3 2'/%3E%3C/svg%3E") center / contain no-repeat; }
+main { padding: 0 0.75rem calc(1rem + env(safe-area-inset-bottom)); }
+
+/* What you work with fills one screen; the paper takes whatever height is left. */
+.bench { display: flex; flex-direction: column; gap: 0.75rem; }
+.work { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; min-height: min(100dvh - 4.2rem, 56rem); }
+
+.view-row { display: flex; align-items: center; gap: 0.4rem; }
+.tabs { flex: 1; }
+.tabs button { flex: 1 1 0; padding: 0 0.3rem; }
+.history { display: flex; flex: none; }
+
+/* Sections: a bar at the thumb on a phone, beside the views when there's room. */
+.shelf { order: 9; display: flex; margin-top: 0.1rem; padding: 0.25rem; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow-1); }
+.shelf button { position: relative; flex: 1 1 0; flex-direction: column; gap: 0.1rem; min-height: 50px; padding: 0; border: 0; background: transparent; border-radius: var(--r-m); font-size: var(--t-xs); }
+.badge { position: absolute; top: 0.15rem; left: 55%; padding: 0 0.3rem; border-radius: var(--r-pill); background: var(--good); color: var(--surface); font-size: 0.62rem; line-height: 1.5; }
+.badge:empty { display: none; }
+
+/* The puzzle */
+.puzzle { position: relative; gap: 0.5rem; padding: 0.6rem 0.8rem 0.7rem; }
+.puzzle.solved { border-color: var(--good); }
+.head { display: flex; align-items: center; gap: 0.3rem; margin-left: -0.5rem; }
+.head h2 { flex: 1; font-size: 1.1rem; }
+.count { color: var(--muted); font-size: var(--t-xs); font-weight: 600; white-space: nowrap; }
+.goal { font-size: var(--t-m); }
+.puzzle .checks { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; }
+.puzzle .checks li { flex: 0 0 auto; max-width: 100%; display: flex; align-items: baseline; gap: 0.35rem; padding: 0.2rem 0.65rem; border-radius: var(--r-pill); background: var(--surface-2); font-size: var(--t-s); }
+.puzzle .checks li::before { content: "○"; color: var(--muted); }
+.puzzle .checks li.yes { background: var(--good-soft); }
+.puzzle .checks li.yes::before { content: "✓"; color: var(--good); font-weight: 700; }
+.puzzle .checks b { color: var(--muted); font-size: var(--t-xs); }
+.puzzle .lesson { padding: 0.65rem 0.75rem; border-radius: var(--r-m); background: var(--good-soft); font-size: var(--t-s); }
+.lesson strong { margin-right: 0.35rem; color: var(--good); font-size: var(--t-m); }
+.celebrate { animation: glow 0.9s var(--ease); }
+.celebrate .lesson strong { display: inline-block; animation: pop 0.5s var(--ease) 0.15s backwards; }
+@keyframes glow { 30% { box-shadow: 0 0 0 6px var(--good-soft); transform: scale(1.015); } }
+.hints { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; font-size: var(--t-s); }
+
+/* The stages: a desk with a sheet on it, and the same sheet folding. */
+.stages { flex: 1 1 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0.75rem; min-height: 21rem; }
+.stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--r-l); background-color: var(--desk); }
+.sheet-stage { background-image: radial-gradient(circle, var(--desk-dot) 1px, transparent 1.5px); background-size: 18px 18px; }
+.fold-stage { background-image: radial-gradient(ellipse at 50% 30%, var(--surface), var(--desk) 75%); }
+/* Out of the flow, so a canvas's own pixel size never pushes the layout about. */
+.stage > canvas { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+.bench[data-view="fold"] .sheet-stage { display: none; }
+.bench:not([data-view="fold"]) .fold-stage { display: none; }
+
+.say { position: absolute; top: 0.6rem; left: 0.6rem; max-width: calc(100% - 8.4rem); margin: 0; padding: 0.4rem 0.75rem; border-radius: var(--r-m); background: var(--glass); box-shadow: var(--shadow-1); color: var(--muted); font-size: var(--t-s); line-height: 1.35; pointer-events: none; }
+.say:empty { display: none; }
+.say.explain { top: auto; bottom: 0.6rem; right: 0.6rem; max-width: none; color: var(--ink); }
+.verdict-box { position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; display: flex; pointer-events: none; }
+.verdict-box > button { pointer-events: auto; }
+.verdict { display: flex; align-items: center; gap: 0.35rem; white-space: nowrap; min-height: 32px; margin: 0; padding: 0.2rem 0.75rem 0.2rem 0.5rem; border: 0; border-radius: var(--r-pill); box-shadow: var(--shadow-1); font-size: var(--t-s); font-weight: 700; animation: pop var(--med) var(--ease); }
+.verdict .icon { width: 18px; height: 18px; }
+.verdict em { font-style: normal; text-decoration: underline; }
+.verdict.good, p.verdict.good { background: var(--good-soft); color: var(--good); }
+.verdict.bad, button.verdict.bad { min-height: 40px; background: var(--bad-soft); color: var(--bad); }
+.say.explain ~ .verdict-box { display: none; }
+
+.inset { display: block; position: absolute; top: 0.6rem; right: 0.6rem; width: 6.6rem; height: 5rem; min-height: 0; padding: 0; overflow: hidden; border-radius: var(--r-m); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-1); }
+.inset canvas { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; }
+.inset::after { content: "3D"; position: absolute; left: 0.45rem; bottom: 0.2rem; color: var(--muted); font-size: 0.65rem; font-weight: 800; letter-spacing: 0.05em; }
+
+.chips { position: absolute; top: 0.6rem; left: 0.6rem; right: 0.6rem; display: flex; gap: 0.35rem; pointer-events: none; }
+.chips button { flex: none; white-space: nowrap; pointer-events: auto; background: var(--glass); box-shadow: var(--shadow-1); }
+.chips button:last-child { margin-left: auto; width: 40px; padding: 0; }
+.foot { position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0.6rem; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; pointer-events: none; }
+.readout, .sizes { max-width: 100%; margin: 0; padding: 0.3rem 0.75rem; border-radius: var(--r-m); background: var(--glass); font-size: var(--t-s); text-align: center; }
+.readout { box-shadow: var(--shadow-1); }
+.sizes { color: var(--muted); font-size: var(--t-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.readout:empty, .sizes:empty { display: none; }
+
+/* Folding */
+.fold-bar { display: flex; align-items: center; gap: 0.8rem; }
+.fold-bar output { flex: none; width: 2.9rem; text-align: right; font-size: var(--t-m); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Tools: a picture over a word; the chosen one sits in a dark pill. */
+.tools { display: flex; }
+.tools button { flex: 1 1 0; flex-direction: column; gap: 0.15rem; min-width: 0; min-height: 56px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: var(--t-xs); }
+.tools i { display: flex; align-items: center; justify-content: center; width: 44px; height: 30px; border-radius: var(--r-pill); font-style: normal; transition: background-color var(--med) var(--ease); }
+.tools button[aria-pressed="true"] { color: var(--ink); }
+.tools button[aria-pressed="true"] i { background: var(--primary); color: var(--on-primary); }
+
+.options { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem; min-height: 46px; }
+.options .row { justify-content: center; }
+.angle { display: flex; flex: 1 1 16rem; align-items: center; gap: 0.8rem; }
+.angle output { flex: none; width: 2.9rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.menu { position: relative; display: flex; }
+.pop { position: absolute; z-index: 5; bottom: calc(100% + 6px); right: 0; max-height: 55dvh; overflow-y: auto; display: grid; gap: 2px; min-width: 10rem; padding: 0.35rem; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); box-shadow: var(--shadow-2); animation: fade var(--fast) var(--ease); }
+.pop button { min-height: 40px; border: 0; background: transparent; justify-content: flex-start; font-size: var(--t-s); white-space: nowrap; }
+.pop button[aria-pressed="true"] { background: var(--surface-2); }
+[data-menu="Construction"] .pop { right: auto; left: 0; }
+@keyframes fade { from { opacity: 0; } }
+
+/* Below the first screen: the paper, and how real it is. */
+.swatches { display: flex; gap: 0.5rem; }
+.swatches button { width: 44px; min-width: 44px; height: 44px; padding: 0; border: 3px solid var(--surface); border-radius: 50%; box-shadow: 0 0 0 1px var(--line); }
+.swatches button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); }
+.swatches .dot-vermilion { background: #d4533c; }
+.swatches .dot-indigo { background: #4a5ab8; }
+.swatches .dot-jade { background: #2f8f7a; }
+.swatches .dot-saffron { background: #e3a02c; }
+.swatches .dot-plum { background: #8a4a8f; }
+.about { padding: 0 0.3rem; color: var(--muted); font-size: var(--t-s); }
+.about summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.about ul { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+
+/* Sheets */
+.group { display: grid; gap: 0.45rem; }
+.sheet .entry { display: flex; width: 100%; justify-content: flex-start; gap: 0.75rem; padding: 0.6rem 0.8rem; border-radius: var(--r-m); text-align: left; font-weight: 400; }
+.tick { flex: none; width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: var(--surface-2); font-size: var(--t-s); font-weight: 700; }
+.tick.done { background: var(--good); color: var(--surface); }
+.what { flex: 1; min-width: 0; display: grid; }
+.what b { font-weight: 600; }
+.what small { color: var(--muted); font-size: var(--t-s); line-height: 1.3; }
+.stars { color: #c98a00; white-space: nowrap; }
+.sheet form.inline { display: flex; align-items: center; gap: 0.5rem; }
+.sheet form.inline input { flex: 1; min-width: 0; }
+.sheet form.inline button { flex: none; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+.sheet .tile { flex-direction: column; justify-content: flex-start; gap: 0.2rem; width: 100%; padding: 0.7rem 0.55rem 0.65rem; border-radius: var(--r-m); box-shadow: var(--shadow-1); text-align: center; }
+.tile b { font-size: var(--t-s); }
+.tile small { color: var(--muted); font-size: var(--t-xs); font-weight: 400; line-height: 1.3; }
+.thumb { width: 4.6rem; height: 4.6rem; flex: none; margin-bottom: 0.2rem; }
+.saved { position: relative; display: grid; }
+.sheet .saved > .icon-btn { position: absolute; top: 0.15rem; right: 0.15rem; }
+
+.how { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.how li { display: flex; align-items: center; gap: 0.75rem; }
+.how i { display: flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border-radius: var(--r-m); background: var(--surface-2); font-style: normal; }
+
+.proofs { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.proof { display: flex; gap: 0.7rem; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
+.proof.good { border-color: var(--good); }
+.proof.bad { border-color: var(--bad); }
+.proof .thumb { width: 3.2rem; height: 3.2rem; margin: 0; }
+.proof em { color: var(--warn); font-style: normal; font-size: var(--t-xs); font-weight: 700; }
+.proof .checks { list-style: none; margin: 0.45rem 0 0; padding: 0; display: grid; gap: 0.3rem; font-size: var(--t-s); }
+.proof .checks li { display: flex; gap: 0.45rem; }
+.proof .checks li::before { content: "✓"; color: var(--good); font-weight: 700; }
+.proof .checks li.no::before { content: "✗"; color: var(--bad); }
+.proof .checks small { display: block; color: var(--muted); }
+.proof .row { margin-top: 0.35rem; }
+.proof .state { flex: none; margin-left: auto; }
+.limits { margin: 0.4rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; color: var(--muted); font-size: var(--t-s); }
+.sheet summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+
+/* The key to the kinds of crease, on the buttons and in the help. */
+.swatch { display: inline-block; flex: none; width: 1.5rem; height: 0.75rem; }
+[aria-label="Crease kind"] button { gap: 0.3rem; padding: 0 0.45rem; }
+[aria-label="Crease kind"] .swatch { width: 1.15rem; height: 0.65rem; }
+.key { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; font-size: var(--t-s); }
+.key li { display: flex; align-items: center; gap: 0.75rem; }
+
+/* Goals: the picture beside the words, and what to change when a try misses. */
+.brief { display: flex; align-items: flex-start; gap: 0.7rem; }
+.brief .goal { flex: 1; min-width: 0; margin: 0; }
+.goal-picture { flex: none; width: 3.6rem; height: 3.6rem; }
+.puzzle .tip { padding: 0.45rem 0.7rem; border-radius: var(--r-m); background: var(--surface-2); font-size: var(--t-s); }
+button.nudge { animation: nudge 1.4s var(--ease) 3; }
+@keyframes nudge { 40% { transform: scale(1.08); box-shadow: 0 0 0 5px var(--good-soft); } }
+.nextup { display: inline-flex; align-items: center; position: absolute; right: 0.6rem; bottom: 0.6rem; max-width: 70%; min-height: 34px; gap: 0.3rem; padding: 0.2rem 0.55rem 0.2rem 0.75rem; border: 0; background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-1); font-size: var(--t-s); }
+.nextup span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nextup .icon { width: 16px; height: 16px; }
+.say.explain ~ .nextup { display: none; }
+.verdict-box { right: 40%; }
+
+/* A finger drawing across the paper: how to start, without a word. */
+.wiggle { position: absolute; top: 38%; left: 22%; width: 56%; height: 0; border-top: 3px dashed rgba(34, 83, 201, 0.55); pointer-events: none; }
+.wiggle i { position: absolute; top: -15px; left: 0; width: 26px; height: 26px; margin-left: -13px; border: 3px solid var(--brand); border-radius: 50%; background: rgba(255, 255, 255, 0.7); animation: trace 1.8s var(--ease) infinite; }
+@keyframes trace { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 80% { left: 100%; opacity: 1; } 100% { left: 100%; opacity: 0; } }
+
+/* The guessing game */
+.play-guess { box-shadow: var(--shadow-1); }
+.play-guess .tick .icon { width: 20px; height: 20px; }
+.guess-pattern { display: flex; justify-content: center; }
+.guess-pattern .thumb { width: min(11rem, 26dvh); height: min(11rem, 26dvh); }
+.guess-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.sheet .guess-choices > button { width: 100%; aspect-ratio: 1; padding: 0.3rem; border: 2px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
+.sheet .guess-choices > button.right { border-color: var(--good); background: var(--good-soft); animation: pop var(--med) var(--ease); }
+.sheet .guess-choices > button.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.silhouette { width: 100%; height: 100%; }
+.guess-say { margin: 0; padding: 0.65rem 0.75rem; border-radius: var(--r-m); font-size: var(--t-s); }
+.guess-say.good { background: var(--good-soft); }
+.guess-say.bad { background: var(--bad-soft); }
+
+/* Scraps of paper, for a puzzle solved. */
+.confetti { position: fixed; top: 0; left: 0; right: 0; height: 0; pointer-events: none; z-index: 6; }
+.confetti i { position: absolute; top: -12px; width: 12px; height: 12px; background: var(--brand); clip-path: polygon(0 0, 100% 20%, 30% 100%); animation: fall 1.6s cubic-bezier(0.3, 0.4, 0.6, 1) forwards; }
+.confetti i:nth-child(3n) { background: #4a5ab8; }
+.confetti i:nth-child(3n+1) { background: #e3a02c; }
+.confetti i:nth-child(1) { left: 6%; } .confetti i:nth-child(2) { left: 14%; animation-delay: 0.15s; } .confetti i:nth-child(3) { left: 21%; animation-delay: 0.05s; }
+.confetti i:nth-child(4) { left: 27%; animation-delay: 0.3s; } .confetti i:nth-child(5) { left: 33%; } .confetti i:nth-child(6) { left: 38%; animation-delay: 0.2s; }
+.confetti i:nth-child(7) { left: 44%; animation-delay: 0.1s; } .confetti i:nth-child(8) { left: 49%; animation-delay: 0.35s; } .confetti i:nth-child(9) { left: 55%; }
+.confetti i:nth-child(10) { left: 60%; animation-delay: 0.25s; } .confetti i:nth-child(11) { left: 66%; animation-delay: 0.05s; } .confetti i:nth-child(12) { left: 71%; animation-delay: 0.3s; }
+.confetti i:nth-child(13) { left: 76%; } .confetti i:nth-child(14) { left: 81%; animation-delay: 0.18s; } .confetti i:nth-child(15) { left: 86%; animation-delay: 0.08s; }
+.confetti i:nth-child(16) { left: 90%; animation-delay: 0.28s; } .confetti i:nth-child(17) { left: 94%; animation-delay: 0.12s; } .confetti i:nth-child(18) { left: 3%; animation-delay: 0.22s; }
+@keyframes fall { to { transform: translate(18px, 70vh) rotate(520deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
+
+/* Levels with a board of their own: the paper is the biggest thing. */
+.back-guess { align-self: center; }
+#lesson .goal { margin: 0; }
+.board { display: block; width: 100%; max-width: min(24rem, 46dvh); aspect-ratio: 1; margin: 0 auto; touch-action: none; cursor: crosshair; }
+.after { display: grid; gap: 0.6rem; }
+.after .lesson { margin: 0; font-size: var(--t-s); }
+.after .row { flex-wrap: wrap; }
+.tally { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; font-size: var(--t-s); }
+.tally li { padding: 0.2rem 0.6rem; border-radius: 99px; background: var(--bad-soft); }
+.tally li.yes { background: var(--good-soft); }
+.real { margin: 0; font-size: var(--t-s); }
+.real summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.real p { margin: 0.2rem 0 0; }
+#lesson .confetti i { z-index: 9; }
+
+/* One thing at a time: a puzzle hides what it is not about. */
+.bench.no-undo .history, .bench.no-play .fold-bar, .bench.no-tools .tools, .bench.no-load #stress, .bench.no-load #load,
+.bench.in-puzzle > #facts, .bench.in-puzzle > .about, .bench.no-tabs[data-view="draw"] .tabs, .bench.no-tabs.revealed .tabs { display: none; }
+.options:empty { display: none; }
+.back-guess { order: 1; }
+.work > .stages { order: 2; }
+.work > .fold-bar { order: 3; }
+.work > .tools { order: 4; }
+.work > .options { order: 5; }
+/* Setting an angle: the slider sits above the paper, where it can be seen. */
+.bench[data-tool="angle"] .work > .options { order: 1; }
+.newbit { margin: 0; padding: 0.4rem 0.7rem; border-left: 3px solid var(--brand); font-size: var(--t-s); }
+.proof { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; margin: 0; text-align: center; }
+.proof p { align-self: stretch; }
+.proof-fold { display: block; width: 100%; max-width: 18rem; aspect-ratio: 2; margin: 0 auto; }
+.proof p { margin: 0; }
+.why { margin: 0; }
+
+/* A small phone: everything a touch tighter. */
+@media (max-width: 379px) {
+  [aria-label="Crease kind"] button { padding: 0 0.3rem; font-size: 0.76rem; }
+  [aria-label="Crease kind"] .swatch { width: 0.9rem; }
+  .options { gap: 0.25rem; }
+  .options .chip { gap: 0.25rem; padding: 0 0.5rem; }
+}
+@media (max-height: 760px) {
+  .stages { min-height: 17rem; }
+  .tools button { min-height: 50px; }
+  .shelf button { min-height: 44px; }
+  .work { gap: 0.35rem; }
+}
+
+/* A phone shows one view at a time, and puts the drawing tools away from the paper. */
+@media (max-width: 639px) {
+  .bench:not([data-view="draw"]) .tools, .bench:not([data-view="draw"]) .options { display: none; }
+  .bench[data-view="flat"] .fold-bar { display: none; }
+}
+
+/* Room for the sheet and the model side by side: an unfolded phone, a tablet, a desk. */
+@media (min-width: 640px) {
+  .top { padding-left: 1rem; }
+  .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(20rem, 1fr) auto minmax(46px, auto); grid-template-areas: "views shelf" "puzzle puzzle" "stages stages" "tools fold" "options options"; column-gap: 0.75rem; }
+  .view-row { grid-area: views; }
+  .shelf { grid-area: shelf; margin: 0; box-shadow: none; }
+  .shelf button { flex: 1 1 auto; flex-direction: row; gap: 0.3rem; min-height: 40px; padding: 0 0.3rem; font-size: var(--t-s); white-space: nowrap; }
+  .shelf .icon { width: 18px; height: 18px; }
+  .badge { position: static; }
+  .puzzle { grid-area: puzzle; }
+  .stages { grid-area: stages; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
+  .back-guess { grid-area: puzzle; justify-self: center; }
+  .tools { grid-area: tools; align-self: start; }
+  .fold-bar { grid-area: fold; align-self: center; }
+  .options { grid-area: options; align-content: start; }
+  .bench .sheet-stage, .bench .fold-stage { display: block !important; }
+  .inset { display: none; }
+  .say { max-width: calc(100% - 1.2rem); }
+  .wiggle { top: 40%; }
+  .tabs [data-view="fold"] { display: none; }
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .paper-card { max-width: 34rem; }
+}

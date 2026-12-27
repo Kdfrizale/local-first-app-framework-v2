@@ -1,0 +1,21 @@
+{
+  "id": "venus-brakes",
+  "order": 8,
+  "group": "sun",
+  "title": "Venus brakes",
+  "short": "Use a planet to slow down.",
+  "brief": "Fall sunward to half of Earth's distance, 74.8 million km. Going there directly costs 5.5 km/s and you have 3.5. Let Venus take the speed off you.",
+  "hints": ["Going inward means slowing down, so burn backwards.", "Cross just in front of Venus. It pulls you back and you lose speed, the reverse of a slingshot."],
+  "learned": "Parker Solar Probe used Venus seven times to work its way down to 6.1 million km above the Sun. Probes to Mercury brake the same way.",
+  "system": {"center": "sun", "bodies": [{"id": "mercury", "phase": 10}, {"id": "venus", "phase": 250}, {"id": "earth", "phase": 0}]},
+  "start": {"type": "with", "body": "earth"},
+  "days": 500,
+  "budget": 3.5,
+  "bet": {"ask": "You will pass just in front of Venus. Around the Sun, do you come out faster or slower?", "options": ["Faster", "Slower", "The same"], "answer": 1, "after": "Pass in front of a planet and it pulls you back: you give it speed. Seen from Venus you only turned."},
+  "preview": 30,
+  "explain": {"ask": "What did passing in front of Venus do?", "options": ["Gave Venus some of your speed", "Used its air to brake", "Burnt hidden fuel"], "answer": 0, "why": "Your path turned away from the way Venus moves, so round the Sun you came out slower."},
+  "goals": [{"type": "within", "km": 74800000, "label": "Come within 74.8 million km of the Sun"}],
+  "stars": [{"fuel": 2.7, "label": "2.70 km/s or less"}, {"goal": {"type": "within", "km": 67300000, "label": ""}, "label": "Reach 67.3 million km"}],
+  "solution": [{"day": 91.027229, "pro": -2.6696, "out": 0.0081}],
+  "proofs": [[{"day": 93.575486, "pro": -2.932, "out": 0.0161}]]
+}

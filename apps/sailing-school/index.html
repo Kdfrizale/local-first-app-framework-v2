@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#14506e">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script src="./offline.js" defer></script>
+  <title>Sailing School</title>
+  <link rel="stylesheet" href="./base.css">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./theme.css">
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <div id="menu">
+    <header class="top">
+      <div>
+        <h1>Sailing School</h1>
+        <p class="muted">A small dinghy, a shifting wind, and you.</p>
+      </div>
+    </header>
+    <main>
+      <div class="two">
+        <button type="button" id="free" class="big-choice"><b>Free sail</b><span>Set the weather and lay your own course</span></button>
+        <button type="button" id="open-bench" class="big-choice"><b>Sail bench</b><span>See why a boat can sail into the wind</span></button>
+      </div>
+      <h2 id="mine-title" hidden>My courses</h2>
+      <ul id="mine" class="courses mine"></ul>
+      <div id="lessons"></div>
+    </main>
+  </div>
+
+  <div id="sail" hidden>
+    <header class="bar">
+      <button type="button" id="leave" class="quiet" aria-label="All lessons">‹</button>
+      <div class="title"><b id="lesson-name"></b><span id="mark"></span></div>
+      <span id="time" aria-label="Time">0:00</span>
+      <button type="button" id="more" class="quiet" aria-label="More tools" aria-expanded="false" aria-controls="more-tools">⋯</button>
+      <button type="button" id="info" class="quiet" aria-label="Lesson notes">?</button>
+      <button type="button" id="again" class="quiet" aria-label="Start again">↻</button>
+    </header>
+
+    <div class="stage">
+      <canvas id="map" aria-label="The water seen from above, with your boat"></canvas>
+      <canvas id="dial" aria-label="Wind direction"></canvas>
+      <dl class="gauges">
+        <div><dt>Speed</dt><dd><span id="speed">0.0</span> kn</dd><dd id="of-best" class="sub"></dd></div>
+        <div id="g-vmg"><dt>To buoy</dt><dd><span id="vmg">–</span> kn</dd></div>
+        <div id="g-heel"><dt>Heel</dt><dd id="heel">0°</dd>
+          <dd><svg viewBox="-16 -20 32 27" width="42" height="34" aria-hidden="true"><path class="sea" d="M-16 3H16"/><g id="heel-icon"><path class="hull" d="M-10 0Q0 9 10 0Z"/><path class="mast" d="M0 0V-18"/></g></svg></dd>
+        </div>
+        <div id="g-wind"><dt>Wind</dt><dd id="wind">0 kn</dd></div>
+      </dl>
+      <canvas id="close" aria-label="Your boat from above with its sails; tap to enlarge"></canvas>
+      <div class="tools">
+        <div id="more-tools" hidden>
+          <button type="button" id="forces" aria-pressed="false">Forces</button>
+          <button type="button" id="demo" aria-pressed="false">Show me</button>
+          <button type="button" id="fast">Game speed 1×</button>
+          <button type="button" id="mute">Sound: on</button>
+          <span class="zoom"><button type="button" id="zoom-out" aria-label="Zoom out">−</button><button type="button" id="zoom-in" aria-label="Zoom in">+</button></span>
+        </div>
+        <button type="button" id="setup" hidden>Weather</button>
+      </div>
+      <div id="goal" hidden><span id="goal-text"></span><progress id="goal-bar" max="1" value="0"></progress></div>
+      <div id="ready" hidden>
+        <div id="bet" hidden>
+          <p><b>Guess first.</b> <span id="bet-question"></span></p>
+          <div id="bet-options"></div>
+        </div>
+        <button type="button" id="paused" class="primary">Cast off</button>
+      </div>
+    </div>
+
+    <div id="coach"><span id="coach-text" role="status"></span><button type="button" id="hint" hidden>Hint</button></div>
+
+    <div id="builder" hidden>
+      <button type="button" data-place="buoy">Buoy</button>
+      <button type="button" data-place="island">Island</button>
+      <button type="button" data-place="erase">Erase</button>
+      <input id="course-name" placeholder="Course name" maxlength="30" aria-label="Course name">
+      <button type="button" id="keep">Save</button>
+      <button type="button" id="built" class="primary">Sail it</button>
+    </div>
+
+    <div class="deck">
+      <div class="left">
+        <div class="row">
+          <button type="button" id="back" aria-pressed="false">Back the jib</button>
+          <button type="button" id="board">Centreboard down</button>
+          <button type="button" id="hold" aria-pressed="false">Hold course</button>
+        </div>
+        <p id="crew-note" class="muted"></p>
+        <p id="held-note" class="muted">Your helm is holding the course. You have the sheets.</p>
+        <p id="rudder-note" class="muted">No rudder. Steer with sails and weight.</p>
+        <div id="s-helm" class="helm">
+          <div class="track" aria-label="Helm: drag the way you want to turn"></div>
+          <div class="ends"><span>‹ turn left</span><span>turn right ›</span></div>
+        </div>
+      </div>
+      <div class="sheets">
+        <div id="s-main" class="sheet-slider"><span>Down: in</span><div class="track" aria-label="Mainsheet: up lets the sail out"><i class="best" hidden></i></div><b>Main</b></div>
+        <div id="s-jib" class="sheet-slider"><span>Down: in</span><div class="track" aria-label="Jib sheet: up lets the sail out"><i class="best" hidden></i></div><b>Jib</b></div>
+        <div id="s-lean" class="sheet-slider"><span>Up: out</span><div class="track" aria-label="Your weight: up leans out to windward"></div><b>Lean</b></div>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="brief" class="sheet" aria-labelledby="brief-title">
+    <header><h2 id="brief-title"></h2><button type="button" class="quiet" id="brief-menu">All lessons</button></header>
+    <p id="brief-idea" class="idea"></p>
+    <p id="brief-task"></p>
+    <details id="brief-tip-row" class="key"><summary>A tip, if you want one</summary><p id="brief-tip"></p></details>
+    <p id="brief-real-row" class="note-row"><b>On real boats</b> <span id="brief-real"></span></p>
+    <details class="key">
+      <summary>What is on the screen</summary>
+      <dl>
+        <dt>Dial, top left</dt><dd>Dark arrow: the wind. Orange arrow: where your bow points. Up is north.</dd>
+        <dt>Boat view, bottom right</dt><dd>Your boat with its bow up. The arrow at the edge is the wind you feel. Drag a sail to trim it; tap to enlarge.</dd>
+        <dt>Dotted line</dt><dd>Where you will be in six seconds if you touch nothing.</dd>
+        <dt>Ribbons on a sail</dt><dd>Red and green both streaming back is good. Red is on the windward side; green is on the other. If one lifts or droops, trim.</dd>
+        <dt>Sheet sliders</dt><dd>Drag down to haul the sail in, up to let it out.</dd>
+        <dt>Helm</dt><dd>Drag the way you want to turn. It springs back to the middle.</dd>
+      </dl>
+    </details>
+    <details class="key">
+      <summary>What this model includes and leaves out</summary>
+      <dl>
+        <dt>Included</dt><dd>Lift and drag on both sails, apparent wind, the centreboard and rudder, heel and crew weight, gusts, shifts, land shadows and tide.</dd>
+        <dt>Left out</dt><dd>Waves, spinnaker, trapeze and sail-shape controls.</dd>
+        <dt>How far to trust it</dt><dd>It is a generic 4.2 m dinghy with estimated sail and hull figures, checked for sensible behaviour but not against a real boat.</dd>
+      </dl>
+    </details>
+    <p id="brief-stars" class="muted"></p>
+    <p id="brief-wind" class="muted"></p>
+    <div class="actions">
+      <button type="button" id="brief-demo">Show me</button>
+      <button type="button" id="brief-go" class="primary" autofocus>Cast off</button>
+    </div>
+  </dialog>
+
+  <dialog id="done" class="sheet" aria-labelledby="done-title">
+    <header><h2 id="done-title"></h2></header>
+    <p id="done-stars" class="big-stars"></p>
+    <p id="done-text"></p>
+    <p id="done-change" class="change"></p>
+    <div id="done-gains" hidden><p id="gains-text"></p><canvas id="gains" aria-label="Speed made good toward the wind at each angle you held"></canvas></div>
+    <p id="done-measures" class="muted"></p>
+    <p id="done-bet" class="note-row" hidden></p>
+    <details id="done-why" class="key">
+      <summary>Why it works</summary>
+      <p id="done-idea"></p>
+      <p id="done-real" class="muted"></p>
+    </details>
+    <button type="button" id="done-check" class="primary" hidden></button>
+    <button type="button" id="done-copy">Copy result</button>
+    <div class="actions three">
+      <button type="button" id="done-menu">Lessons</button>
+      <button type="button" id="done-again" autofocus>Sail again</button>
+      <button type="button" id="done-next" class="primary">Next</button>
+    </div>
+  </dialog>
+
+  <dialog id="check" class="sheet" aria-labelledby="check-title">
+    <header><h2 id="check-title"></h2><button type="button" class="quiet" id="check-close">Close</button></header>
+    <p id="check-prompt" class="idea"></p>
+    <canvas id="check-canvas" aria-label="The challenge: wind, boat and course"></canvas>
+    <p id="check-verdict" role="status"></p>
+    <div id="check-controls"></div>
+  </dialog>
+
+  <dialog id="weather" class="sheet" aria-labelledby="weather-title">
+    <header><h2 id="weather-title">Weather and course</h2><button type="button" class="quiet" id="weather-close">Done</button></header>
+    <label class="range" for="w-speed"><span>Wind</span><input id="w-speed" type="range" min="4" max="20" value="11"><output id="o-speed"></output></label>
+    <label class="range" for="w-shift"><span>Shifts</span><input id="w-shift" type="range" min="0" max="25" value="8"><output id="o-shift"></output></label>
+    <label class="range" for="w-gusts"><span>Gusts</span><input id="w-gusts" type="range" min="0" max="100" value="40"><output id="o-gusts"></output></label>
+    <label class="range" for="w-tide"><span>Tide</span><input id="w-tide" type="range" min="0" max="30" value="0"><output id="o-tide"></output></label>
+    <label class="range" for="w-toward"><span>Tide runs</span><select id="w-toward"><option value="90">east</option><option value="270">west</option><option value="0">north</option><option value="180">south</option></select></label>
+    <label class="tick" for="manual-crew"><input id="manual-crew" type="checkbox"> I will trim the jib and hike myself</label>
+    <button type="button" id="lay" class="primary">Place buoys and islands</button>
+  </dialog>
+
+  <dialog id="bench" class="sheet" aria-labelledby="bench-title">
+    <header><h2 id="bench-title">Sail bench</h2><button type="button" class="quiet" id="bench-close">Done</button></header>
+    <div id="bench-body"></div>
+    <details class="key">
+      <summary>What this model includes and leaves out</summary>
+      <dl>
+        <dt>Included</dt><dd>Lift and drag on both sails, apparent wind, the centreboard and rudder, heel and crew weight, gusts, shifts, land shadows and tide.</dd>
+        <dt>Left out</dt><dd>Waves, spinnaker, trapeze and sail-shape controls.</dd>
+        <dt>How far to trust it</dt><dd>It is a generic 4.2 m dinghy with estimated sail and hull figures, checked for sensible behaviour but not against a real boat.</dd>
+      </dl>
+    </details>
+  </dialog>
+</body>
+</html>

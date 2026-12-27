@@ -1,0 +1,22 @@
+{
+  "id": "moon-shot",
+  "order": 3,
+  "group": "earth",
+  "title": "Shoot the Moon",
+  "short": "Hit a target that keeps moving.",
+  "brief": "Pass within 5,000 km of the Moon. It takes days to get there, and the Moon keeps moving while you travel.",
+  "hints": ["Aim for where the Moon will be. Drag the time slider and see where it is when you get out that far.", "When you burn during your 90-minute lap decides which way your long ellipse points."],
+  "learned": "Apollo crews left Earth orbit with a burn of about 3.1 km/s and coasted for three days.",
+  "system": {"center": "earth", "bodies": [{"id": "moon", "phase": 100}]},
+  "start": {"type": "orbit", "body": "earth", "altitude": 300, "angle": 0},
+  "days": 10,
+  "budget": 3.3,
+  "tools": ["pro", "when"],
+  "bet": {"type": "spot", "body": "moon", "ask": "Tap the Moon’s ring where you think it will be when you get there."},
+  "preview": 0.6,
+  "explain": {"ask": "Why did you have to aim ahead of the Moon?", "options": ["It moves while you travel", "Its gravity pushes you away", "Spacecraft drift sideways"], "answer": 0, "why": "You coast for days and the Moon keeps going. You meet where it will be, not where it was."},
+  "goals": [{"type": "flyby", "body": "moon", "maxAlt": 5000, "label": "Pass within 5,000 km of the Moon"}],
+  "stars": [{"fuel": 3.11, "label": "3.11 km/s or less"}, {"days": 3.5, "label": "Get there in 3.5 days"}],
+  "solution": [{"day": 0.059812, "pro": 3.1057, "out": 0}],
+  "proofs": [[{"day": 0.05762, "pro": 3.1139, "out": -0.0001}]]
+}

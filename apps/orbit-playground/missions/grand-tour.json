@@ -1,0 +1,18 @@
+{
+  "id": "grand-tour",
+  "order": 10,
+  "group": "sun",
+  "title": "Grand tour",
+  "short": "Chain flybys the way Voyager 2 did.",
+  "brief": "The outer planets have lined up, which is rare. Visit Jupiter then Saturn, and if you are good, go on to Uranus and Neptune.",
+  "hints": ["Each flyby both speeds you up and steers you. How close you pass sets how hard you turn.", "A tiny burn made long before a planet moves your arrival a long way. Use one after each flyby to aim at the next."],
+  "learned": "Voyager 2 did all four between 1979 and 1989. The planets line up like this about once every 175 years.",
+  "system": {"center": "sun", "bodies": [{"id": "earth", "phase": 0}, {"id": "jupiter", "phase": 150}, {"id": "saturn", "phase": 235.22}, {"id": "uranus", "phase": 278.152}, {"id": "neptune", "phase": 294.738}]},
+  "start": {"type": "with", "body": "earth"},
+  "days": 5475,
+  "budget": 9.4,
+  "preview": 200,
+  "goals": [{"type": "flyby", "body": "jupiter", "maxAlt": 2000000, "label": "Pass within 2 million km of Jupiter"}, {"type": "flyby", "body": "saturn", "maxAlt": 20000000, "label": "Then within 20 million km of Saturn"}],
+  "stars": [{"goal": {"type": "flyby", "body": "uranus", "maxAlt": 10000000, "label": ""}, "label": "Uranus within 10 million km"}, {"goal": {"type": "flyby", "body": "neptune", "maxAlt": 20000000, "label": ""}, "label": "Neptune within 20 million km"}],
+  "solution": [{"day": 52, "pro": 9.25, "out": 0}]
+}

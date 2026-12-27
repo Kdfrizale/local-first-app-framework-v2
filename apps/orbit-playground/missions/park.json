@@ -1,0 +1,20 @@
+{
+  "id": "park",
+  "order": 2,
+  "group": "earth",
+  "title": "Park it up there",
+  "short": "Two burns to the circle TV satellites use.",
+  "brief": "Now stay up there: turn your low circle into a high one, 35,786 km above the ground, where a satellite keeps pace with the spinning Earth.",
+  "hints": ["Arriving at the top you are too slow to stay, so you fall back.", "Use two burns. Put the second at the highest point and push forward again. The buttons under a burn jump it there."],
+  "learned": "Communication and weather satellites are placed this way: one burn to raise, one to round off. Many use their own engine for the second.",
+  "system": {"center": "earth", "bodies": []},
+  "start": {"type": "orbit", "body": "earth", "altitude": 300, "angle": 0},
+  "days": 3,
+  "budget": 4.3,
+  "tools": ["pro", "when"],
+  "bet": {"ask": "Your first push made a long oval. A second push will round it out. Where do you push?", "options": ["At the low point", "At the high point"], "answer": 1, "after": "A push lifts the far side of the orbit. Push at the high point and the low side rises to meet it.", "late": true},
+  "explain": {"ask": "Why push again at the high point?", "options": ["To lift the low side up to meet it", "To stop falling to the Moon", "Gravity is switched off up there"], "answer": 0, "why": "A push lifts the far side. At the top, the far side is the low point, so the oval fills out into a circle."},
+  "goals": [{"type": "orbit", "body": "earth", "periAlt": [35286, 36286], "apoAlt": [35286, 36286], "label": "Circle 35,786 km up (within 500 km)"}],
+  "stars": [{"fuel": 3.95, "label": "3.95 km/s or less"}, {"fuel": 3.9, "label": "3.90 km/s or less"}],
+  "solution": [{"day": 0, "pro": 2.4261, "out": 0}, {"day": 0.21978, "pro": 1.4668, "out": 0}]
+}

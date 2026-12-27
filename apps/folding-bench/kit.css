@@ -1,0 +1,135 @@
+/* The kit: tokens and the few components everything is built from. Another app
+   can copy this file, set --brand, and use the same classes.
+   It sits on top of the framework's base.css. */
+
+:root {
+  /* colour */
+  --bg: #f5f1e9;
+  --surface: #fffdf8;
+  --surface-2: #ece6da;
+  --ink: #211e19;
+  --muted: #6d665a;
+  --line: #e3dccd;
+  --brand: #c8462c;
+  --primary: #211e19;
+  --on-primary: #fbf8f1;
+  --good: #1f7a50;
+  --good-soft: #e1f0e6;
+  --warn: #9a5b00;
+  --bad: #b8332b;
+  --bad-soft: #fae5e1;
+  --desk: #eae4d7;
+  --desk-dot: rgba(80, 66, 40, 0.16);
+  --glass: rgba(255, 253, 248, 0.92);
+  --thumb: #fffdf8;
+  /* the framework's names for the same things */
+  --card: var(--surface);
+  --text: var(--ink);
+  --accent: var(--primary);
+  --accent-text: var(--on-primary);
+  --ok: var(--good);
+  /* shape */
+  --r-s: 10px;
+  --r-m: 16px;
+  --r-l: 22px;
+  --r-pill: 999px;
+  /* type */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Noto Serif", Georgia, serif;
+  --t-xs: 0.72rem;
+  --t-s: 0.84rem;
+  --t-m: 0.95rem;
+  --t-l: 1.2rem;
+  /* depth and motion */
+  --shadow-1: 0 1px 2px rgba(50, 38, 12, 0.08), 0 2px 8px rgba(50, 38, 12, 0.07);
+  --shadow-2: 0 10px 32px rgba(50, 38, 12, 0.2);
+  --fast: 120ms;
+  --med: 220ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141310;
+    --surface: #201e19;
+    --surface-2: #2b2822;
+    --ink: #f0ebe0;
+    --muted: #a89f8f;
+    --line: #373228;
+    --brand: #ff8466;
+    --primary: #f0ebe0;
+    --on-primary: #1b1914;
+    --good: #66cf98;
+    --good-soft: #17301f;
+    --warn: #e8ad55;
+    --bad: #ff8b80;
+    --bad-soft: #3a1c19;
+    --desk: #1b1915;
+    --desk-dot: rgba(240, 235, 224, 0.1);
+    --glass: rgba(44, 41, 34, 0.94);
+    --thumb: #4a4538;
+  }
+}
+
+body { font-family: var(--font); background: var(--bg); color: var(--ink); }
+h1, h2 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.005em; }
+h2 { font-size: var(--t-l); }
+h3 { margin: 0; font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.icon { width: 22px; height: 22px; flex: none; }
+.icon.solid { fill: currentColor; }
+
+/* Buttons. A plain button is outlined; add one of: primary, tonal, quiet. */
+button { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: var(--t-m); font-weight: 600; transition: transform var(--fast) var(--ease), background-color var(--med) var(--ease), color var(--med) var(--ease); }
+button:active:not(:disabled) { transform: scale(0.96); }
+button:disabled { opacity: 0.35; cursor: default; }
+button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+button.tonal { background: var(--surface-2); border-color: var(--surface-2); }
+button.quiet { background: transparent; border-color: transparent; color: var(--muted); }
+button.danger { color: var(--bad); }
+.icon-btn { width: 44px; min-width: 44px; padding: 0; border-color: transparent; background: transparent; }
+.btn-round { width: 52px; min-width: 52px; height: 52px; padding: 0; background: var(--primary); border-color: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-1); }
+
+/* Chip: a small choice or action. aria-pressed="true" fills it. */
+.chip { height: 40px; min-height: 40px; padding: 0 0.75rem; font-size: var(--t-s); white-space: nowrap; }
+.chip .icon { width: 18px; height: 18px; }
+button.chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+
+/* Segmented control: a track with a raised thumb on the chosen part. */
+.seg { display: flex; gap: 2px; padding: 3px; border: 0; border-radius: var(--r-pill); background: var(--surface-2); }
+.seg button { flex: 1 1 auto; height: 38px; min-height: 38px; padding: 0 0.7rem; border: 0; background: transparent; color: var(--muted); font-size: var(--t-s); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--thumb); color: var(--ink); box-shadow: var(--shadow-1); }
+
+/* Card */
+.card { display: grid; gap: 0.65rem; padding: 0.9rem; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--surface); box-shadow: var(--shadow-1); }
+.card p { margin: 0; }
+
+/* Slider: set --p (0% to 100%) from script to fill the track. */
+input.slider { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 0; border: 0; background: transparent; }
+input.slider::-webkit-slider-runnable-track { height: 8px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--ink) var(--p, 0%), var(--surface-2) var(--p, 0%)); }
+input.slider::-moz-range-track { height: 8px; border-radius: var(--r-pill); background: linear-gradient(90deg, var(--ink) var(--p, 0%), var(--surface-2) var(--p, 0%)); }
+input.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -9px; border-radius: 50%; border: 3px solid var(--ink); background: var(--surface); box-shadow: var(--shadow-1); }
+input.slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--ink); background: var(--surface); }
+
+/* Progress meter: set --p. */
+.meter { height: 8px; overflow: hidden; border-radius: var(--r-pill); background: var(--surface-2); }
+.meter i { display: block; width: var(--p, 0%); height: 100%; border-radius: var(--r-pill); background: var(--good); transition: width 0.4s var(--ease); }
+
+/* Bottom sheet */
+.sheet { border: 0; border-radius: var(--r-l) var(--r-l) 0 0; background: var(--bg); box-shadow: var(--shadow-2); padding-top: 0.6rem; overflow-y: auto; }
+.sheet[open] { align-content: start; gap: 0.8rem; animation: rise var(--med) var(--ease); }
+.sheet::before { content: ""; justify-self: center; width: 2.5rem; height: 4px; border-radius: var(--r-pill); background: var(--line); }
+.sheet::backdrop { background: rgba(20, 14, 4, 0.45); }
+.sheet header { flex-wrap: nowrap; }
+.sheet header h2 { flex: 1; }
+.sheet div > button { margin: 0; }
+.sheet input { border-radius: var(--r-pill); padding-left: 1rem; }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.row > button { flex: 0 0 auto; }
+.muted { margin: 0; color: var(--muted); font-size: var(--t-s); }
+.toast { border-radius: var(--r-pill); background: var(--ink); color: var(--bg); box-shadow: var(--shadow-2); animation: rise var(--med) var(--ease); }
+.toast button { color: inherit; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.6); } }
+.toast[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

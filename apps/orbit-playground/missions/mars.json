@@ -1,0 +1,21 @@
+{
+  "id": "mars",
+  "order": 6,
+  "group": "sun",
+  "title": "Road to Mars",
+  "short": "Wait for the launch window, then go.",
+  "brief": "You have just left Earth and are drifting beside it around the Sun. Get within 100,000 km of Mars. You may wait as long as you like before you leave.",
+  "hints": ["A forward burn of about 3 km/s reaches out to Mars's orbit. The hard part is finding Mars there.", "Slide the burn's day. The right moment comes when Mars is a little ahead of you, about 44°."],
+  "learned": "Mars launches cluster in windows about 26 months apart, because that is how often the two planets line up like this.",
+  "system": {"center": "sun", "bodies": [{"id": "venus", "phase": 200}, {"id": "earth", "phase": 0}, {"id": "mars", "phase": 100}]},
+  "start": {"type": "with", "body": "earth"},
+  "days": 600,
+  "budget": 4.0,
+  "preview": 40,
+  "explain": {"ask": "Why wait before launching?", "options": ["To let the engine cool", "So Mars is where your path arrives", "Gravity is weaker later"], "answer": 1, "why": "The path to Mars takes months. Earth and Mars must be lined up so that Mars gets there when you do."},
+  "goals": [{"type": "flyby", "body": "mars", "maxAlt": 100000, "label": "Get within 100,000 km of Mars"}],
+  "stars": [{"fuel": 3.0, "label": "3.00 km/s or less"}, {"days": 330, "label": "Arrive by day 330"}],
+  "solution": [{"day": 120.60965, "pro": 2.9503, "out": 0.011}],
+  "proofs": [[{"day": 118.78232, "pro": 3.1731, "out": -0.0681}]],
+  "bet": {"type": "spot", "body": "mars", "ask": "Tap Mars’s ring where you think it will be when you get there."}
+}

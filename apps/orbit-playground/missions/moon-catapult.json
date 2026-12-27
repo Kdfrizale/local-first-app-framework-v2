@@ -1,0 +1,21 @@
+{
+  "id": "moon-catapult",
+  "order": 5,
+  "group": "earth",
+  "title": "Moon catapult",
+  "short": "Steal speed from the Moon to leave Earth.",
+  "brief": "Leave Earth for good, 1.5 million km out. You cannot afford it: breaking free from here takes 3.20 km/s and you carry 3.12. Borrow the rest from the Moon.",
+  "hints": ["Cross just behind the Moon, on the side it is coming from. It drags you along and speeds you up.", "If the Moon swings you the wrong way, you passed in front of it. Change when you burn."],
+  "learned": "In 1983 NASA used five Moon flybys to fling an old solar observatory, ISEE-3, out to meet a comet in 1985.",
+  "system": {"center": "earth", "bodies": [{"id": "moon", "phase": 125}]},
+  "start": {"type": "orbit", "body": "earth", "altitude": 300, "angle": 0},
+  "days": 90,
+  "budget": 3.12,
+  "tools": ["pro", "when"],
+  "preview": 1.5,
+  "explain": {"ask": "Where did the extra speed come from?", "options": ["Your fuel", "The Moon's motion: you took a little of it", "Sunlight"], "answer": 1, "why": "Passing behind the Moon turns your path toward the way it is moving. You speed up, and it slows by far too little to notice."},
+  "goals": [{"type": "distance", "km": 1500000, "label": "Get 1.5 million km from Earth"}],
+  "stars": [{"fuel": 3.1, "label": "3.10 km/s or less"}, {"days": 50, "label": "Do it within 50 days"}],
+  "solution": [{"day": 0.02019, "pro": 3.1, "out": 0}],
+  "proofs": [[{"day": 0.01613, "pro": 3.0918, "out": 0.0001}], [{"day": 0.0245, "pro": 3.106, "out": 0}]]
+}

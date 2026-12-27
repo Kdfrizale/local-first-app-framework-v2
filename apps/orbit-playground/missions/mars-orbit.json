@@ -1,0 +1,20 @@
+{
+  "id": "mars-orbit",
+  "order": 7,
+  "group": "sun",
+  "title": "Stay at Mars",
+  "short": "Brake at the right spot and stay.",
+  "brief": "Reach Mars and stay. Fly close, then brake at the closest point so that Mars can keep you.",
+  "hints": ["First get a close pass, a few thousand km or less. A small second burn on the way can sharpen your aim.", "Then add a burn, press 'Closest to Mars', and push backwards. Low down, the same push sheds the most energy."],
+  "learned": "Orbiters such as Mars Reconnaissance Orbiter arrive this way, with one long braking burn at closest approach. Some then dip into the thin air to lower the orbit for free.",
+  "system": {"center": "sun", "bodies": [{"id": "venus", "phase": 200}, {"id": "earth", "phase": 0}, {"id": "mars", "phase": 100}]},
+  "start": {"type": "with", "body": "earth"},
+  "days": 520,
+  "budget": 4.2,
+  "preview": 40,
+  "explain": {"ask": "Why did braking at Mars capture you?", "options": ["It made you slow enough for Mars to hold", "It turned you around", "It made Mars heavier"], "answer": 0, "why": "Arriving, you are faster than Mars can hold. Braking close in, where it pulls hardest, drops you below that speed."},
+  "goals": [{"type": "flyby", "body": "mars", "maxAlt": 20000, "label": "Pass within 20,000 km of Mars"}, {"type": "orbit", "body": "mars", "apoAlt": [80, 500000], "label": "End up circling Mars"}],
+  "stars": [{"fuel": 3.9, "label": "3.90 km/s or less"}, {"goal": {"type": "orbit", "body": "mars", "apoAlt": [80, 40000], "label": ""}, "label": "Never climb above 40,000 km"}],
+  "solution": [{"day": 121.03503, "pro": 2.953, "out": 0.0382}, {"day": 379.3413, "pro": -1.05, "out": 0}],
+  "proofs": [[{"day": 121.03503, "pro": 2.953, "out": 0.0382}, {"day": 379.3413, "pro": -0.9, "out": 0}]]
+}

@@ -1,0 +1,20 @@
+{
+  "id": "catch-up",
+  "group": "earth",
+  "title": "Catch the station",
+  "short": "Test flight: it is ahead of you. Catch it.",
+  "brief": "A station circles 15° ahead of you on your own orbit. Meet it, then settle back beside it on the same circle. No tips on test flights.",
+  "test": true,
+  "preview": 0.012,
+  "system": {"center": "earth", "bodies": [{"id": "station", "name": "Station", "parent": "earth", "a": 7371, "mu": 1e-12, "radius": 0.05, "color": "#ffffff", "phase": 15}]},
+  "start": {"type": "orbit", "body": "earth", "altitude": 1000, "angle": 0},
+  "days": 0.3,
+  "budget": 0.3,
+  "goals": [{"type": "flyby", "body": "station", "maxAlt": 20, "label": "Come within 20 km of the station"}, {"type": "orbit", "body": "earth", "periAlt": [980, 1020], "apoAlt": [980, 1020], "label": "Then circle beside it again, 1,000 km up"}],
+  "stars": [{"fuel": 0.12, "label": "0.12 km/s or less (be patient)"}, {"days": 0.08, "label": "Meet and settle within 2 hours"}],
+  "explain": {"ask": "The station was ahead. Why did braking catch it?", "options": ["Braking made you heavier", "A lower orbit takes less time, so each lap you gain on it", "The station slowed down to wait"], "answer": 1, "why": "Braking drops the far side of your orbit. The shorter lap brings you back before the station has got as far."},
+  "learned": "In orbit you slow down to catch up: a lower lap is a quicker lap. Real spacecraft meet the space station this way.",
+  "hints": ["A lower orbit goes round in less time.", "Come back to the point where you braked, and undo the brake there."],
+  "solution": [{"day": 0, "pro": -0.1066, "out": 0}, {"day": 0.06986, "pro": 0.1066, "out": 0}],
+  "proofs": [[{"day":0,"pro":-0.0522,"out":0},{"day":0.142749,"pro":0.0522,"out":0}]]
+}

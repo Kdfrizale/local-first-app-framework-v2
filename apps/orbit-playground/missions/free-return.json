@@ -1,0 +1,21 @@
+{
+  "id": "free-return",
+  "order": 4,
+  "group": "earth",
+  "title": "Free return",
+  "short": "Round the Moon and fall home, one push.",
+  "brief": "Go round the Moon and fall back home without firing again. If anything breaks out there, you still get back.",
+  "hints": ["Pass behind the Moon, so that its pull bends you back the way you came.", "Tiny changes matter. Use the fine nudge buttons and watch where the path ends up."],
+  "learned": "Early Apollo flights used paths like this. After an oxygen tank burst on Apollo 13, the crew fired their lander's engine to get back onto one.",
+  "system": {"center": "earth", "bodies": [{"id": "moon", "phase": 125}]},
+  "start": {"type": "orbit", "body": "earth", "altitude": 300, "angle": 0},
+  "days": 12,
+  "budget": 3.3,
+  "tools": ["pro", "when"],
+  "preview": 0.6,
+  "explain": {"ask": "What turned you back toward home?", "options": ["A second engine burn", "The Moon's gravity bending your path", "Earth's shadow"], "answer": 1, "why": "Passing the far side of the Moon, its pull swung you round, with no fuel spent."},
+  "goals": [{"type": "flyby", "body": "moon", "maxAlt": 10000, "label": "Pass within 10,000 km of the Moon"}, {"type": "flyby", "body": "earth", "maxAlt": 5000, "label": "Fall back to within 5,000 km of Earth"}],
+  "stars": [{"burns": 1, "label": "With a single burn"}, {"goal": {"type": "flyby", "body": "moon", "maxAlt": 4000, "label": ""}, "label": "Skim the Moon within 4,000 km"}],
+  "solution": [{"day": 0.063558, "pro": 3.1151, "out": 0}],
+  "proofs": [[{"day": 0.06278, "pro": 3.118, "out": 0}]]
+}

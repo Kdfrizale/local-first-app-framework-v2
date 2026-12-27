@@ -1,0 +1,53 @@
+// Where the numbers come from.
+
+export const SOURCES = [
+  ['Heat, water and material properties', [
+    ['Choi and Okos (1986) food property equations, as reprinted in the ASHRAE Refrigeration Handbook', 'https://www.ashrae.org/advertising/handbook-advertising/refrigeration/thermal-properties-of-foods'],
+    ['Typical heat transfer coefficient ranges (Michigan Tech)', 'https://pages.mtu.edu/~fmorriso/cm3120/typical_values_heat_transfer_coefficient.pdf'],
+    ['Microwave penetration depths of foods, water and ice', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4657497'],
+    ['USDA FoodData Central: food compositions', 'https://fdc.nal.usda.gov/'],
+  ]],
+  ['Food safety', [
+    ['Safe minimum internal temperatures (FoodSafety.gov)', 'https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures'],
+    ['FDA: handling flour safely', 'https://www.fda.gov/food/buy-store-serve-safe-food/handling-flour-safely-what-you-need-know'],
+    ['USDA: high altitude cooking', 'https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/high-altitude-cooking'],
+  ]],
+  ['Meat, eggs and starch', [
+    ['Muscle proteins, shrinkage and measured cooking loss (Foods, 2020)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC7555138'],
+    ['Egg yolk gelling temperatures (rheology study)', 'https://arxiv.org/pdf/2502.10952'],
+    ['Egg yolk gelling kinetics, "On the nature of the 6X °C egg"', 'https://anergkitchen.wordpress.com/wp-content/uploads/2015/08/culinarybiophysics.pdf'],
+    ['Egg white protein denaturation', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11898708/'],
+    ['Wheat starch gelatinization', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5813053/'],
+    ['The barbecue stall', 'https://amazingribs.com/more-technique-and-science/more-cooking-science/understanding-and-beating-barbecue-stall/'],
+    ['Searing does not seal in juices', 'https://amazingribs.com/more-technique-and-science/more-cooking-science/myth-searing-steaks-seals-juices'],
+    ['Ground beef patties: measured cooking loss and shrinkage (Foods)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC13361929/'],
+    ['Bacon, pan-fried: USDA composition (MyFoodData)', 'https://tools.myfooddata.com/nutrition-facts/168322/100g'],
+    ['Bacon, raw: USDA composition (Triage Method)', 'https://triagemethod.com/tools/human-nutrition-explorer/food/pork-cured-bacon-unprepared.html'],
+    ['Ground beef 80/20, raw: USDA composition (Triage Method)', 'https://triagemethod.com/tools/human-nutrition-explorer/food/beef-ground-80-lean-meat-20-fat-raw.html'],
+    ['Ground beef 80/20, pan-broiled: USDA composition (FoodStruct)', 'https://foodstruct.com/food/beef-ground-80percentleanmeat-20percentfat-patty-cooked-pan-broiled'],
+    ['Ground beef patties: weight and fat lost at three fat levels (Current Research in Food Science, 2026)', 'https://zaguan.unizar.es/record/168644/files/texto_completo.pdf'],
+    ['Cooking from frozen takes about 50% longer (Montana State Extension)', 'https://www.montana.edu/extension/buyeatlivebetter/other_nep_resources/fact_sheets/safethawingpractices/index.html'],
+    ['Meat and poultry roasting chart (FoodSafety.gov)', 'https://www.foodsafety.gov/food-safety-charts/meat-poultry-charts'],
+    ['Frozen steak times and doneness temperatures (Crowd Cow)', 'https://www.crowdcow.com/cooking/guides/cooking-steak-straight-from-frozen-recommended'],
+  ]],
+  ['Vegetables, browning and baking', [
+    ['Softening rates of potato, carrot and broccoli (Food Engineering Progress, 2017)', 'https://www.foodengprog.org/archive/view_article?pid=fep-21-4-303'],
+    ['Cooking vegetables and their colors (Illinois Extension)', 'https://extension.illinois.edu/sites/default/files/the_whys_and_hows_of_cooking_vegetables.pdf'],
+    ['Browning kinetics of crust (Purlis and Salvadori, in a review)', 'https://sedici.unlp.edu.ar/bitstream/handle/10915/144004/Documento_completo.pdf?sequence=1'],
+    ['Cookie spread: more sugar and fat raise it, more water lowers it', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC6046021'],
+    ['Sugar, butter and leavening in cookies (Institute of Culinary Education)', 'https://ice.edu/blog/understanding-science-cookies'],
+    ['Measured bread crust thickness', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4571265/'],
+    ['Yeast temperatures (Exploratorium)', 'https://annex.exploratorium.edu/cooking/bread/yeast_temp.html'],
+    ['Baking soda breaking down with heat', 'https://en.wikipedia.org/wiki/Sodium_bicarbonate'],
+    ['Candy stages (Exploratorium)', 'https://annex.exploratorium.edu/cooking/candy/sugar-stages.html'],
+  ]],
+  ['Real world and cooking without heat', [
+    ['The Chorleywood bread process (Campden BRI)', 'https://www.campdenbri.co.uk/blogs/chorleywood-bread-process.php'],
+    ['How McDonald’s fries are made', 'https://www.mcdonalds.com/us/en-us/faq/how-do-you-make-your-fries.html'],
+    ['Cuisine Solutions sous vide egg bites', 'https://cuisinesolutions.com/case-study/the-breakfast-revolution/'],
+    ['Clarence Birdseye and quick freezing', 'https://en.wikipedia.org/wiki/Clarence_Birdseye'],
+    ['Is ceviche safe? (America’s Test Kitchen)', 'https://www.americastestkitchen.com/articles/6111-is-ceviche-really-safe-ask-paul'],
+    ['Making sauerkraut (Clemson Extension)', 'https://hgic.clemson.edu/making-sauerkraut/'],
+    ['Lime-cooking of maize (FAO)', 'https://www.fao.org/4/t0395e/t0395e06.htm'],
+  ]],
+];

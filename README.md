@@ -17,6 +17,9 @@ How sync works: [DESIGN.md](DESIGN.md).
 | `apps/lists` | the smallest app: a checklist |
 | `apps/serverways` | a system design simulator game: incidents and challenges, offline, no sync (its [model and limits](apps/serverways/MODEL.md)) |
 
+The other folders in `apps/` are games and learning benches that run on their
+own, keep progress on the device and do not sync. `apps.json` lists everything.
+
 Layout: `framework/` is shared; each folder in `apps/` is one installable app;
 `home/` is **Cabinet**, the installable library that lists them all from
 `apps.json`; `site/` holds what is published as is (the root page forwards to the

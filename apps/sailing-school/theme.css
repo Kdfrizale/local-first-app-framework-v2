@@ -1,0 +1,3 @@
+/* Follow the viewer's theme switch on the try-out page. */
+:root[data-theme="light"] { --bg: #f4f3ef; --card: #ffffff; --text: #1b1d21; --muted: #676c76; --line: #e3e1da; --accent: #0b6e8a; --accent-text: #ffffff; --ok: #1d8a55; --warn: #b26a00; --bad: #c2362f; --buoy: #e4561b; --gold: #b07800; color-scheme: light; }
+:root[data-theme="dark"] { --bg: #121417; --card: #1b1e23; --text: #e9eaec; --muted: #9aa0aa; --line: #2c3037; --accent: #67c6de; --accent-text: #05222b; --ok: #52c78b; --warn: #e5a54b; --bad: #ff7d74; --buoy: #ff7d45; --gold: #ffc65c; color-scheme: dark; }

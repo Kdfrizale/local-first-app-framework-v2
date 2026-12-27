@@ -1,0 +1,11 @@
+{
+  "id": "flyby-lab",
+  "type": "lab",
+  "group": "sun",
+  "title": "Slingshot lab",
+  "short": "Slide past Jupiter. Which side speeds you up?",
+  "brief": "One planet, one pass. Jupiter moves up the screen; you come from the left.",
+  "vInf": 8,
+  "challenges": [{"label": "Leave at 20 km/s or more", "vInf": 8, "min": 20}, {"label": "Slower ship: leave at 12 km/s or less", "vInf": 6, "max": 12}, {"label": "Faster ship: gain 4 km/s, within 0.3", "vInf": 10, "gain": [3.7, 4.3]}],
+  "learned": "Seen from Jupiter you leave as fast as you came, only turned. Jupiter is moving, so turning your path toward its motion makes you faster round the Sun."
+}

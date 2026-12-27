@@ -1,0 +1,19 @@
+{
+  "id": "climb",
+  "order": 1,
+  "group": "earth",
+  "title": "Climb higher",
+  "short": "Raise one side of your orbit.",
+  "brief": "You are circling 300 km above Earth. Reach the height where TV satellites live, 42,164 km from Earth's centre, on as little fuel as you can.",
+  "hints": ["A push forward does not lift you where you are. It lifts the far side of your orbit.", "Add a burn, then drag its arrow along your direction of travel and watch the far end grow."],
+  "learned": "This half-ellipse is the first half of a Hohmann transfer, the thriftiest way between two circles. 2.43 km/s is the least that will do it from here.",
+  "system": {"center": "earth", "bodies": []},
+  "start": {"type": "orbit", "body": "earth", "altitude": 300, "angle": 0},
+  "days": 1,
+  "budget": 2.8,
+  "tools": ["pro"],
+  "explain": {"ask": "You pushed at one point. Which part of the orbit rose?", "options": ["The point where you pushed", "The far side", "The whole circle, evenly"], "answer": 1, "why": "Extra speed here carries you higher half a lap later. You still swing back through the point where you pushed."},
+  "goals": [{"type": "distance", "km": 42164, "label": "Get 42,164 km from Earth's centre"}],
+  "stars": [{"fuel": 2.5, "label": "2.50 km/s or less"}, {"fuel": 2.43, "label": "2.43 km/s or less"}],
+  "solution": [{"day": 0, "pro": 2.429, "out": 0}]
+}

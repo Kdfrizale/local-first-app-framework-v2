@@ -1,0 +1,19 @@
+{
+  "id": "come-down",
+  "group": "earth",
+  "title": "Come down",
+  "short": "Test flight: get lower, on your own.",
+  "brief": "Now do it backwards. You are circling 20,000 km up. End on a circle 1,000 km up. No tips on test flights.",
+  "test": true,
+  "preview": 0.03,
+  "system": {"center": "earth", "bodies": []},
+  "start": {"type": "orbit", "body": "earth", "altitude": 20000, "angle": 0},
+  "days": 2,
+  "budget": 3.5,
+  "goals": [{"type": "orbit", "body": "earth", "periAlt": [800, 1200], "apoAlt": [800, 1200], "label": "Circle 1,000 km up (within 200 km)"}],
+  "stars": [{"fuel": 3.25, "label": "3.25 km/s or less"}, {"fuel": 3.17, "label": "3.17 km/s or less"}],
+  "explain": {"ask": "To get lower, which way did you push?", "options": ["Backwards, both times", "Forwards, then backwards", "Straight at Earth"], "answer": 0, "why": "Braking lowers the far side of the orbit. Brake once to dip low, then brake again down there to stop climbing back."},
+  "learned": "Braking is the mirror of pushing: it lowers the side opposite to where you brake.",
+  "hints": ["Braking here lowers the far side of your orbit."],
+  "solution": [{"day": 0, "pro": -1.318, "out": 0}, {"day": 0.12622, "pro": -1.8404, "out": 0}]
+}

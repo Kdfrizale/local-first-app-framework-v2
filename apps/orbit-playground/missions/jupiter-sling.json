@@ -1,0 +1,21 @@
+{
+  "id": "jupiter-sling",
+  "order": 9,
+  "group": "sun",
+  "title": "Jupiter's slingshot",
+  "short": "Let Jupiter throw you to the edge.",
+  "brief": "Reach Neptune's distance within 15 years. Your best push alone tops out a little past Jupiter. Make Jupiter throw you the rest of the way.",
+  "hints": ["Pass behind Jupiter as it moves along its orbit. You leave with some of its speed.", "Turn on the Jupiter view: your speed past the planet is the same going out as coming in. In the Sun view it has grown."],
+  "learned": "New Horizons flew past Jupiter in February 2007, which cut three years off its trip to Pluto.",
+  "system": {"center": "sun", "bodies": [{"id": "earth", "phase": 0}, {"id": "mars", "phase": 250}, {"id": "jupiter", "phase": 150}, {"id": "saturn", "phase": 20}]},
+  "start": {"type": "with", "body": "earth"},
+  "days": 5475,
+  "budget": 9.3,
+  "bet": {"ask": "You will pass behind Jupiter. Around the Sun, do you come out faster or slower?", "options": ["Faster", "Slower", "The same"], "answer": 0, "after": "Pass behind a planet and it drags you along: you take some of its speed. Seen from Jupiter you only turned."},
+  "preview": 200,
+  "explain": {"ask": "Seen from Jupiter you left as fast as you came. Why faster round the Sun?", "options": ["Jupiter's own motion now adds to your direction", "Jupiter's air pushed you", "Time ran faster"], "answer": 0, "why": "Speed round the Sun is your speed past Jupiter plus Jupiter's own. Turn yours toward its motion and the sum grows."},
+  "goals": [{"type": "distance", "km": 4495000000, "label": "Get 4,495 million km from the Sun"}],
+  "stars": [{"fuel": 9.0, "label": "9.00 km/s or less"}, {"days": 4383, "label": "Arrive within 12 years"}],
+  "solution": [{"day": 53.487936, "pro": 8.9012, "out": 0.1743}],
+  "proofs": [[{"day": 52.676745, "pro": 8.8986, "out": -0.0544}], [{"day": 51.95426, "pro": 9.2694, "out": -0.0096}]]
+}

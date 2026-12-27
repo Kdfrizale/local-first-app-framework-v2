@@ -24,6 +24,11 @@ To add one:
    anything that matters inside x 60–340, y 60–320. Without one, the card shows
    the app's icon on its color.
 
+Several plain apps (no `app.config.js`) keep progress in the browser only, in
+`localStorage` under their own id. They do not sync. `offline.js` in each one
+registers the worker the build adds. Keep the storage key and the folder name
+once someone has progress.
+
 The `name` shown comes from the manifest's `short_name`. Do not rename an `id`
 once someone has data: the app would start empty.
 

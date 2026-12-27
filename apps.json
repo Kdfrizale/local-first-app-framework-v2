@@ -65,6 +65,90 @@
       "hook": "A checklist that stays yours",
       "about": "A simple checklist with notes that works with no signal and syncs through your own private repository.",
       "tags": ["Checklist", "Syncs"]
+    },
+    {
+      "id": "two-maps", "section": "games", "added": "2026-12-27", "color": "#8b7bd8",
+      "hook": "Two phones, one dungeon",
+      "about": "A cooperative puzzle for two. Each of you sees a different half of the same room, so you have to talk your way to the stairs.",
+      "tags": ["Two players", "Co-op", "Puzzle"]
+    },
+    {
+      "id": "puzzle-box", "section": "games", "added": "2026-12-27", "color": "#c76a9c",
+      "hook": "Lock a note behind puzzles",
+      "about": "Seal a note inside a box of ciphers, sliding pieces and code locks. Whoever opens it solves them one by one to read it.",
+      "tags": ["Puzzle", "Gift"]
+    },
+    {
+      "id": "sort-yard", "section": "games", "added": "2026-12-27", "color": "#f08a3c",
+      "hook": "Race the sorting machines",
+      "about": "Sort shipping containers by hand with a balance scale, discover the classic algorithms, then race them.",
+      "tags": ["Solo", "Algorithms"]
+    },
+    {
+      "id": "orbit-playground", "section": "games", "added": "2026-12-27", "color": "#ff8a4c",
+      "hook": "Slingshot around planets",
+      "about": "Plan engine burns and fly past planets and moons on a fuel budget, under real gravity.",
+      "tags": ["Solo", "Physics", "Puzzle"]
+    },
+    {
+      "id": "detective-board", "section": "games", "added": "2026-12-27", "color": "#3f9b6e",
+      "hook": "Find the cause from evidence",
+      "about": "Name rival explanations, predict what each expects, choose what to look at and give a verdict on real cases.",
+      "tags": ["Solo", "Reasoning"]
+    },
+    {
+      "id": "cipher-room", "section": "games", "added": "2026-12-27", "color": "#d9b36a",
+      "hook": "Make codes, then break them",
+      "about": "Classic cipher machines from the Caesar shift to Enigma, a workshop for stacking your own locks and messages to crack.",
+      "tags": ["Solo", "Codes"]
+    },
+    {
+      "id": "git-time-traveler", "section": "games", "added": "2026-12-27", "color": "#6d8dff",
+      "hook": "Repair tangled histories",
+      "about": "Type real Git commands against a simulated repository and watch the commit graph change as you fix each case.",
+      "tags": ["Solo", "Coding"]
+    },
+    {
+      "id": "board-game-sim", "section": "learn", "added": "2026-12-27", "color": "#48a36c",
+      "hook": "Learn strategy by simulation",
+      "about": "Plays cribbage and other card games thousands of times to show what good strategy looks like, and lets you practise it.",
+      "tags": ["Cards", "Odds", "Strategy"]
+    },
+    {
+      "id": "sailing-school", "section": "learn", "added": "2026-12-27", "color": "#3fa3c9",
+      "hook": "Trim the sails and steer",
+      "about": "Sail a small dinghy through a shifting wind: tack, gybe, race buoys and lay out your own course.",
+      "tags": ["Simulator", "Physics"]
+    },
+    {
+      "id": "lens-bench", "section": "learn", "added": "2026-12-27", "color": "#8fd3ff",
+      "hook": "Bend light on a bench",
+      "about": "Drag lenses and mirrors, watch real ray tracing, and build telescopes and microscopes through guided puzzles.",
+      "tags": ["Optics", "Build"]
+    },
+    {
+      "id": "folding-bench", "section": "learn", "added": "2026-12-27", "color": "#8f7fe0",
+      "hook": "Draw creases, watch it fold",
+      "about": "Draw mountain and valley folds on a sheet and watch it fold in 3D, with the flat folding rules checked as you go.",
+      "tags": ["Origami", "Build"]
+    },
+    {
+      "id": "cooking-lab", "section": "learn", "added": "2026-12-27", "color": "#f08a5d",
+      "hook": "Cook it and look inside",
+      "about": "Cook by pan, oven, water or smoker and see the heat move through the food. Benches for cookies, bread and sugar.",
+      "tags": ["Food science", "Simulator"]
+    },
+    {
+      "id": "unnamed-sky", "section": "learn", "added": "2026-12-27", "color": "#ffd27a",
+      "hook": "Find stars, then name them",
+      "about": "Follow clues to find stars and planets in an unlabelled sky, name them yourself, then learn and recall the usual names.",
+      "tags": ["Astronomy", "Memory"]
+    },
+    {
+      "id": "longitude", "section": "learn", "added": "2026-12-27", "color": "#c9a96a",
+      "hook": "Work out where you are",
+      "about": "Discover for yourself how time becomes degrees, find noon with a wobbling instrument, then navigate other seas and Mars.",
+      "tags": ["Lesson", "Geography"]
     }
   ]
 }
