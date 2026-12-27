@@ -1,0 +1,100 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f3f1ec; --card: #fff; --text: #181a1f; --soft: #62666f; --line: #e2dfd7; --on: #181a1f; --on-text: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #101115; --card: #1a1c22; --text: #f0eee8; --soft: #9a9ea8; --line: #2a2d35; --on: #f0eee8; --on-text: #101115; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0 auto; max-width: 46rem; background: var(--bg); color: var(--text);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: env(safe-area-inset-top) 16px calc(32px + env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color: transparent;
+}
+a { color: inherit; text-decoration: none; }
+h1, h2, p, ul { margin: 0; }
+button { font: inherit; color: inherit; }
+
+.top { display: flex; align-items: center; gap: 12px; padding: 20px 0 14px; }
+.top img { border-radius: 12px; }
+.top div { flex: 1; min-width: 0; }
+h1 { font: 700 27px/1.1 "Iowan Old Style", "Noto Serif", Georgia, serif; letter-spacing: -.01em; }
+.top p { color: var(--soft); font-size: 13px; }
+.pill { border: 0; border-radius: 99px; background: var(--on); color: var(--on-text); font-weight: 600; padding: 9px 18px; }
+
+.find { position: sticky; top: 0; z-index: 2; background: var(--bg); margin: 0 -16px; padding: 6px 16px 10px; }
+#search { width: 100%; font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 11px 14px; }
+.chips { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.chips button { flex: none; border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 6px 14px; font-size: 14px; }
+.chips button[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: var(--on-text); font-weight: 600; }
+
+h2 { font-size: 18px; letter-spacing: -.01em; }
+#recent { margin: 8px 0 4px; }
+.recent { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.recent a { display: grid; justify-items: center; gap: 6px; font-size: 12px; min-width: 0; }
+.recent img { border-radius: 16px; }
+.recent span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.art { position: relative; display: block; overflow: hidden; background: var(--c, var(--card)); }
+.art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.art.plain img { object-fit: contain; padding: 22%; }
+
+.feature { display: block; position: relative; margin-top: 16px; border-radius: 22px; overflow: hidden; }
+.feature .art { aspect-ratio: 16 / 11; }
+.caption {
+  position: absolute; inset: auto 0 0 0; display: grid; padding: 48px 18px 16px; color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .82));
+}
+.caption em { font-style: normal; font-size: 12px; font-weight: 700; opacity: .85; }
+.caption strong { font: 700 25px/1.2 "Iowan Old Style", "Noto Serif", Georgia, serif; }
+.caption small { font-size: 14px; opacity: .92; }
+
+.shelf { margin-top: 30px; }
+.shelf h2 { display: flex; align-items: baseline; gap: 8px; }
+.shelf h2 span { color: var(--soft); font-size: 13px; font-weight: 500; }
+.shelf > p { color: var(--soft); font-size: 13px; margin-bottom: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 12px; }
+.tile { display: block; min-width: 0; transition: transform .12s ease; }
+.tile:active, .feature:active { transform: scale(.97); }
+.tile .art { border-radius: 18px; aspect-ratio: 4 / 3; margin-bottom: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .16); }
+.games .tile .art { aspect-ratio: 4 / 5; }
+.tile strong { display: block; font-size: 15px; }
+.tile small { display: block; color: var(--soft); font-size: 13px; line-height: 1.35; }
+.tile.away { opacity: .45; }
+.badge { position: absolute; top: 8px; left: 8px; background: rgba(0, 0, 0, .62); color: #fff; border-radius: 99px; padding: 2px 9px; font-size: 11px; font-weight: 700; }
+.badge.new { background: #ffd25e; color: #1b1400; }
+
+.none { color: var(--soft); text-align: center; padding: 40px 0; }
+footer { color: var(--soft); font-size: 13px; text-align: center; margin-top: 36px; }
+
+.sheet {
+  width: min(100%, 30rem); max-width: 100%; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0;
+  border-radius: 26px 26px 0 0; background: var(--card); color: var(--text); overflow-y: auto; overscroll-behavior: contain;
+}
+.sheet::backdrop { background: rgba(5, 6, 8, .62); }
+.sheet[open] { animation: rise .22s ease-out; }
+@keyframes rise { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } .tile { transition: none; } }
+.sheet-art { aspect-ratio: 16 / 10; }
+.close { position: absolute; top: 12px; right: 12px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; }
+.sheet-body { padding: 18px 20px calc(22px + env(safe-area-inset-bottom)); }
+.who { display: flex; gap: 14px; align-items: center; }
+.who img { border-radius: 14px; }
+.who h2 { font: 700 23px/1.2 "Iowan Old Style", "Noto Serif", Georgia, serif; }
+.who p { color: var(--soft); font-size: 14px; }
+#sheet-about { margin-top: 14px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin-top: 12px; }
+.tags li { border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; font-size: 12px; color: var(--soft); }
+.state { color: var(--soft); font-size: 13px; margin-top: 14px; }
+.actions { display: flex; gap: 10px; margin-top: 10px; }
+.button { flex: 1; text-align: center; border: 1px solid var(--line); border-radius: 14px; padding: 13px; font-weight: 650; }
+.button.primary { background: var(--on); border-color: var(--on); color: var(--on-text); }
+
+.toast {
+  position: fixed; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 28rem; margin: auto;
+  display: flex; gap: 12px; align-items: center; justify-content: space-between; z-index: 3;
+  background: var(--on); color: var(--on-text); border-radius: 14px; padding: 10px 14px; font-size: 14px;
+}
+.toast button { border: 0; background: transparent; color: inherit; font-weight: 700; text-decoration: underline; }

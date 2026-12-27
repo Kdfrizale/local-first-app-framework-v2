@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f3f1ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101115" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Find, open and install small offline games and tools.">
+  <title>Cabinet</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./home.css">
+  <script type="module" src="./home.js"></script>
+</head>
+<body>
+  <header class="top">
+    <img src="./icons/icon-192.png" alt="" width="44" height="44">
+    <div>
+      <h1>Cabinet</h1>
+      <p id="count">Games and tools that work offline</p>
+    </div>
+    <button type="button" id="install" class="pill" hidden>Install</button>
+  </header>
+
+  <div class="find">
+    <input type="search" id="search" placeholder="Find a game or tool" aria-label="Find a game or tool" autocomplete="off">
+    <nav id="chips" class="chips" aria-label="Show"></nav>
+  </div>
+
+  <main id="main">
+    <section id="recent" hidden>
+      <h2>Jump back in</h2>
+      <div id="recent-row" class="recent"></div>
+    </section>
+    <a id="feature" class="feature" hidden></a>
+    <div id="shelves"></div>
+    <p id="none" class="none" hidden></p>
+  </main>
+
+  <footer>Open an app once and it works with no signal.</footer>
+
+  <dialog id="sheet" class="sheet" aria-labelledby="sheet-name">
+    <div class="sheet-art art" id="sheet-art"></div>
+    <button type="button" id="close" class="close" aria-label="Close">✕</button>
+    <div class="sheet-body">
+      <div class="who">
+        <img id="sheet-icon" alt="" width="52" height="52">
+        <div>
+          <h2 id="sheet-name"></h2>
+          <p id="sheet-hook"></p>
+        </div>
+      </div>
+      <p id="sheet-about"></p>
+      <ul id="sheet-tags" class="tags"></ul>
+      <p id="sheet-state" class="state"></p>
+      <div class="actions">
+        <a id="sheet-install" class="button primary">Install</a>
+        <a id="sheet-open" class="button">Open</a>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" hidden><span>Something new is in the cabinet.</span><button type="button" id="refresh">Refresh</button></div>
+  <noscript><p class="none">Turn on JavaScript to see the apps.</p></noscript>
+</body>
+</html>

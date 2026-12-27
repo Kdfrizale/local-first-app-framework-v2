@@ -1,0 +1,70 @@
+{
+  "notApps": ["site/library"],
+  "sections": [
+    { "id": "games", "title": "Games", "note": "Play solo or run game night" },
+    { "id": "learn", "title": "Learn & make", "note": "Get better at something" },
+    { "id": "everyday", "title": "Everyday", "note": "Keep track of real life" }
+  ],
+  "apps": [
+    {
+      "id": "serverways", "section": "games", "added": "2026-12-25", "color": "#5b7cff",
+      "hook": "Design a system, then watch it break",
+      "about": "Wire up load balancers, services and databases, send real-looking traffic at them, and read the postmortem when something falls over.",
+      "tags": ["Solo", "Strategy"]
+    },
+    {
+      "id": "zerobound", "section": "games", "added": "2026-12-23", "color": "#e8455a",
+      "hook": "Bring every number to zero",
+      "about": "A single-player number card game. Every card is arithmetic, and the fight ends only at exactly zero.",
+      "tags": ["Solo", "Cards", "Math"]
+    },
+    {
+      "id": "lamplighter", "section": "games", "added": "2026-12-23", "color": "#f0a94b",
+      "hook": "Mystery nights at your table",
+      "about": "A keeper for original mystery scenarios, played with your own tiles and figures. It reads the story, tracks the clues and remembers your endings.",
+      "tags": ["Game night", "Story"]
+    },
+    {
+      "id": "flip7", "section": "games", "added": "2026-12-24", "color": "#2fc4ae",
+      "hook": "Score keeper for game night",
+      "about": "Keep score for Flip 7: tap the cards or type a total, see the round history, and keep your regular players.",
+      "tags": ["Game night", "Scoring"]
+    },
+    {
+      "id": "lessons", "section": "learn", "added": "2026-12-24", "color": "#6d8dff",
+      "hook": "Read, quiz and remember",
+      "about": "Your lessons with their widgets and quizzes, plus spaced review that brings things back before you forget them.",
+      "tags": ["Study", "Syncs"]
+    },
+    {
+      "id": "bookshelf", "section": "everyday", "added": "2026-12-23", "color": "#d98a4e",
+      "hook": "Every book you own, scanned",
+      "about": "Scan barcodes to add books, tag and search them, keep a wish list, and check in the shop whether you already own one.",
+      "tags": ["Collection", "Camera", "Syncs"]
+    },
+    {
+      "id": "garden", "section": "everyday", "added": "2026-12-23", "color": "#74b85a",
+      "hook": "Know when to plant and water",
+      "about": "Plan your beds, follow a planting calendar built on your frost dates, and water when the weather says so.",
+      "tags": ["Home", "Weather", "Syncs"]
+    },
+    {
+      "id": "goals", "section": "everyday", "added": "2026-12-23", "color": "#4f86f7",
+      "hook": "See if you are on pace",
+      "about": "Set the result you want and the actions that drive it, then watch both against a straight path to your deadline.",
+      "tags": ["Tracking", "Charts", "Syncs"]
+    },
+    {
+      "id": "habits", "section": "everyday", "added": "2026-12-23", "color": "#2fae74",
+      "hook": "Tap to count, keep the streak",
+      "about": "Count the things you want to do more of. Taps from two devices add up.",
+      "tags": ["Tracking", "Syncs"]
+    },
+    {
+      "id": "lists", "section": "everyday", "added": "2026-12-23", "color": "#8a7ae6",
+      "hook": "A checklist that stays yours",
+      "about": "A simple checklist with notes that works with no signal and syncs through your own private repository.",
+      "tags": ["Checklist", "Syncs"]
+    }
+  ]
+}

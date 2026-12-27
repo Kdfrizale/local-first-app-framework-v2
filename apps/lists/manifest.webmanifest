@@ -1,5 +1,4 @@
 {
-  "id": "./",
   "name": "Lists",
   "short_name": "Lists",
   "description": "A local-first checklist that syncs through your own private GitHub repository.",

@@ -493,7 +493,7 @@ await step('connecting takes a pasted address and token, and says why when it ca
 await step('a new version is offered and applied without losing data', async () => {
   // Release a changed copy of the project, the same way a real push would.
   const next = mkdtempSync(join(tmpdir(), 'lf-next-'));
-  for (const part of ['framework', 'apps', 'site', 'scripts', 'package.json']) cpSync(join(root, part), join(next, part), { recursive: true });
+  for (const part of ['framework', 'apps', 'site', 'home', 'scripts', 'apps.json', 'package.json']) cpSync(join(root, part), join(next, part), { recursive: true });
   appendFileSync(join(next, 'framework/base.css'), '\n/* next version */\n');
   execFileSync(process.execPath, [join(next, 'scripts/build.mjs'), dist]);
   fastTiming();

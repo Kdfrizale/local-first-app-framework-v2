@@ -1,5 +1,4 @@
 {
-  "id": "./",
   "name": "Serverways",
   "short_name": "Serverways",
   "description": "Build request-handling systems and watch them break under load. Works offline.",

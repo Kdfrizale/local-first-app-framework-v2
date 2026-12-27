@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -316,10 +316,13 @@ test('the same book is recognised across editions, different books are not', () 
 test('the build refuses two apps with one id', () => {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const copy = mkdtempSync(join(tmpdir(), 'lf-ids-'));
-  for (const part of ['framework', 'apps', 'site', 'scripts', 'package.json']) cpSync(join(root, part), join(copy, part), { recursive: true });
+  for (const part of ['framework', 'apps', 'site', 'home', 'scripts', 'apps.json', 'package.json']) cpSync(join(root, part), join(copy, part), { recursive: true });
   const build = () => execFileSync(process.execPath, [join(copy, 'scripts/build.mjs'), join(copy, 'dist')], { stdio: 'pipe' });
   build();
   cpSync(join(copy, 'apps/lists'), join(copy, 'apps/groceries'), { recursive: true });
+  const list = JSON.parse(readFileSync(join(copy, 'apps.json'), 'utf8'));
+  list.apps.push({ ...list.apps.find((a) => a.id === 'lists'), id: 'groceries' });
+  writeFileSync(join(copy, 'apps.json'), JSON.stringify(list));
   assert.throws(build, /both use the id "lists"/);
   assert.ok(existsSync(join(copy, 'dist/lists/index.html')), 'the last good build is left alone');
 });

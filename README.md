@@ -18,7 +18,9 @@ How sync works: [DESIGN.md](DESIGN.md).
 | `apps/serverways` | a system design simulator game: incidents and challenges, offline, no sync (its [model and limits](apps/serverways/MODEL.md)) |
 
 Layout: `framework/` is shared; each folder in `apps/` is one installable app;
-`site/` is the front page. `npm run build` assembles `dist/<app>/`.
+`home/` is **Cabinet**, the installable library that lists them all from
+`apps.json`; `site/` holds what is published as is (the root page forwards to the
+library). `npm run build` assembles `dist/<app>/` and `dist/home/`.
 
 ## Run it locally
 
@@ -39,7 +41,7 @@ Library; scanning uses a fake camera):
 
 ## Connect a device
 
-1. Open an app on the site and install it (Android Chrome: menu → Install app.
+1. Open the library on the site, pick an app, tap **Install** (Android Chrome: menu → Install app.
    iPhone/iPad: Share → Add to Home Screen, and do this *before* connecting,
    because the installed app has its own storage).
 2. Tap the status pill, then follow the two links to create a **private** data
@@ -194,7 +196,8 @@ Copy `apps/lists` to `apps/<name>`, then edit:
 | `app.js`, `index.html`, optional `styles.css` | your UI |
 | `manifest.webmanifest`, `icons/` | install name and icons |
 
-Add a link in `site/index.html`.
+Add it to `apps.json` so the library shows it ([how](CLAUDE.md)). The build stops
+if you forget.
 
 Leave `framework/` alone. The API your UI uses:
 
