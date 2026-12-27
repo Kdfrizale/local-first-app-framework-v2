@@ -200,19 +200,19 @@
 
   clock: [
     { at: 3, title: 'She lists', text: 'The deck leans another few degrees. Loose things begin a slow journey to port.' },
-    { at: 7, title: 'The lights dip', text: 'Every lamp aboard sinks to a red thread and recovers.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { at: 10, title: 'Something climbs aboard', text: 'The hull rings, low down, then higher.', effects: [{ spawn: { type: 'HuntingDeepOne', name: 'The Boarder', tile: 'ShipDeck1' } }] },
+    { at: 7, title: 'The lights dip', text: 'Every lamp aboard sinks to a red thread, waits, and recovers.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { at: 10, title: 'Something climbs aboard', text: 'The hull rings, low down, then higher, then just under the rail.', effects: [{ spawn: { type: 'HuntingDeepOne', name: 'The Boarder', tile: 'ShipDeck1' } }] },
     { at: -1, title: 'Groaning iron', text: 'The Corvina gives a long complaint from end to end. She has not got another one in her.' }
   ],
 
   events: [
-    { id: 'sea', title: 'A green sea', text: 'A wave comes over the side and down every hatch.', check: { who: 'some', pick: 'Who is out on deck?', skill: 'Agility', damage: 1 } },
-    { id: 'song', title: 'Singing in the pipes', text: 'The tune comes from every pipe at once.', check: { who: 'one', pick: 'Who is nearest a pipe?', skill: 'Will', horror: 1 } },
-    { id: 'crew', title: 'The off watch', text: 'A man in oilskins comes up the ladder smiling.', effects: [{ spawn: { type: 'Cultist', name: 'Off Watch', tile: 'ShipDeck1' } }] },
-    { id: 'slosh', title: 'The water finds a way', text: 'The sea gets into one room of your choice. Until the next mythos phase, walking into that room ends your move.' },
-    { id: 'eyes', title: 'Who was that?', text: 'Out of the corner of your eye, one of your own companions smiled with too many teeth. Or did not.', check: { who: 'one', pick: 'Who saw it? They test their nerve.', skill: 'Observation', horror: 1, gain: 1 } },
-    { id: 'pipe', title: 'A pipe bursts', text: 'Steam fills the lower deck.', if: 'revealed:EngineRoom', check: { who: 'some', pick: 'Who is in the engine room?', skill: 'Agility', damage: 1 } },
-    { id: 'lull', title: 'A lull', text: 'The sea flattens. Nothing happens, for longer than is comfortable.' }
+    { id: 'sea', title: 'A green sea', text: 'A wave comes over the side, whole and green, and pours down every hatch.', check: { who: 'some', pick: 'Who is out on deck?', skill: 'Agility', damage: 1 } },
+    { id: 'song', title: 'Singing in the pipes', text: 'The same six notes come from every pipe at once.', check: { who: 'one', pick: 'Who is nearest a pipe?', skill: 'Will', horror: 1 } },
+    { id: 'crew', title: 'The off watch', text: 'A man in streaming oilskins comes up the ladder, smiling to see you.', effects: [{ spawn: { type: 'Cultist', name: 'Off Watch', tile: 'ShipDeck1' } }] },
+    { id: 'slosh', title: 'The water finds a way', text: 'You hear it behind a bulkhead, hunting for a way through. Choose one room: until the next mythos phase, walking into it ends your move.' },
+    { id: 'eyes', title: 'Who was that?', text: 'Out of the corner of your eye, one of your own companions smiled with far too many teeth. Or did not.', check: { who: 'one', pick: 'Who saw it? They test their nerve.', skill: 'Observation', horror: 1, gain: 1 } },
+    { id: 'pipe', title: 'A pipe bursts', text: 'A rivet goes like a gunshot and scalding steam fills the lower deck.', if: 'revealed:EngineRoom', check: { who: 'some', pick: 'Who is in the engine room?', skill: 'Agility', damage: 1 } },
+    { id: 'lull', title: 'A lull', text: 'The sea flattens to oil. Nothing happens, for longer than is comfortable.' }
   ],
 
   monsterText: {

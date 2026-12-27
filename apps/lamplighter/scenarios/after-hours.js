@@ -130,19 +130,19 @@
   },
 
   clock: [
-    { at: 3, title: 'The hourly round', text: 'Boots on the stair above.', check: { who: 'all', skill: 'Agility', actions: 1 } },
-    { at: 6, title: 'The building settles', text: 'Or something under it turns over.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { at: 9, title: 'A motor outside', text: 'Somebody has arrived early to collect.', effects: [{ spawn: { type: 'HiredGun', name: 'Lisle\'s Driver', tile: 'ExhibitEntrance' } }] },
-    { at: -1, title: 'Grey light', text: 'The skylights are paling and a cart rattles somewhere. Do not linger.' }
+    { at: 3, title: 'The hourly round', text: 'Boots on the stair above, and a swinging lantern. The night guard is nothing if not punctual.', check: { who: 'all', skill: 'Agility', actions: 1 } },
+    { at: 6, title: 'The building settles', text: 'A long groan from the foundations. Or something under them turning over in its sleep.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { at: 9, title: 'A motor outside', text: 'An engine idles at the kerb and dies. Somebody has arrived early to collect.', effects: [{ spawn: { type: 'HiredGun', name: 'Lisle\'s Driver', tile: 'ExhibitEntrance' } }] },
+    { at: -1, title: 'Grey light', text: 'The skylights are paling and a milk cart rattles somewhere close. Do not linger.' }
   ],
 
   events: [
-    { id: 'board', title: 'A loose board', text: 'It was silent on the way in.', check: { who: 'one', pick: 'Who stepped on it?', skill: 'Agility', gain: 0 }, effects: [{ noise: 1 }] },
-    { id: 'phone', title: 'The telephone', text: 'On the guard\'s desk, it begins to ring.', effects: [{ choice: 'phone' }] },
-    { id: 'bones', title: 'Exhibit 12', text: 'A label flutters to the floor.', effects: [{ spawn: { type: 'Skeleton', name: 'Exhibit 12', tile: 'MainExhibit' } }] },
-    { id: 'cold', title: 'The floor breathes', text: 'Every case fogs at once.', check: { who: 'some', pick: 'Who is near a case?', skill: 'Will', horror: 1 } },
-    { id: 'whisper', title: 'Your own name', text: 'Spoken softly from a display.', check: { who: 'one', pick: 'Whose name?', skill: 'Will', horror: 1, gain: 1 } },
-    { id: 'lull', title: 'Perfect quiet', text: 'For once, nothing at all.' }
+    { id: 'board', title: 'A loose board', text: 'It was silent on the way in. Now it cries out like something trodden on.', check: { who: 'one', pick: 'Who stepped on it?', skill: 'Agility', gain: 0 }, effects: [{ noise: 1 }] },
+    { id: 'phone', title: 'The telephone', text: 'On the guard\'s desk the telephone begins to ring, and goes on ringing. Who would call a museum at this hour?', effects: [{ choice: 'phone' }] },
+    { id: 'bones', title: 'Exhibit 12', text: 'A small card label flutters to the floor. Whatever it was labelling has no further use for it.', effects: [{ spawn: { type: 'Skeleton', name: 'Exhibit 12', tile: 'MainExhibit' } }] },
+    { id: 'cold', title: 'The floor breathes', text: 'Every glass case fogs at once, from the inside. Then, slowly, they clear.', check: { who: 'some', pick: 'Who is near a case?', skill: 'Will', horror: 1 } },
+    { id: 'whisper', title: 'Your own name', text: 'It comes softly from a display case, in the voice of someone who has had a long time to practise.', check: { who: 'one', pick: 'Whose name?', skill: 'Will', horror: 1, gain: 1 } },
+    { id: 'lull', title: 'Perfect quiet', text: 'For once, nothing at all. You become very aware of your own shoes.' }
   ],
 
   choices: {

@@ -100,17 +100,17 @@
   },
 
   clock: [
-    { at: 4, title: 'The tide turns', text: 'Water lifts over your ankles.', check: { who: 'all', skill: 'Strength', actions: 1 } },
-    { at: 8, title: 'Family arrives', text: 'Lanterns on the stair.', effects: [{ spawn: { type: 'Cultist', name: 'Cousin Obed', tile: 'HallStairs' } }] },
-    { at: -1, title: 'The water is rising', text: 'It is at your knees and not stopping. Do not linger.' }
+    { at: 4, title: 'The tide turns', text: 'Black water lifts over your ankles and tugs toward the stair down.', check: { who: 'all', skill: 'Strength', actions: 1 } },
+    { at: 8, title: 'Family arrives', text: 'Lanterns bob on the stair, and somebody is calling you cousin.', effects: [{ spawn: { type: 'Cultist', name: 'Cousin Obed', tile: 'HallStairs' } }] },
+    { at: -1, title: 'The water is rising', text: 'It is at your knees and it is not stopping. Do not linger.' }
   ],
 
   events: [
-    { id: 'lamps', title: 'The lamps go out', text: 'All but one.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { id: 'slip', title: 'Weed underfoot', text: 'You go down hard.', check: { who: 'one', pick: 'Who slipped?', skill: 'Agility', damage: 1 } },
-    { id: 'tap', title: 'Tapping from a drawer', text: 'Polite.', check: { who: 'one', pick: 'Who answers it?', skill: 'Will', horror: 2, gain: 1 } },
-    { id: 'rise', title: 'Another relative', text: 'Up out of the flood.', effects: [{ spawn: { type: 'Skeleton', name: 'Second Cousin', tile: 'InteriorHall' } }] },
-    { id: 'lull', title: 'Slack water', text: 'Nothing moves.' }
+    { id: 'lamps', title: 'The lamps go out', text: 'All but one, and that one shows you only your own hands.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { id: 'slip', title: 'Weed underfoot', text: 'A slick rope of weed where the step should be, and down you go.', check: { who: 'one', pick: 'Who slipped?', skill: 'Agility', damage: 1 } },
+    { id: 'tap', title: 'Tapping from a drawer', text: 'Three small, polite taps from the inside. Somebody would like a word.', check: { who: 'one', pick: 'Who answers it?', skill: 'Will', horror: 2, gain: 1 } },
+    { id: 'rise', title: 'Another relative', text: 'The flood heaves, and up out of it comes more family.', effects: [{ spawn: { type: 'Skeleton', name: 'Second Cousin', tile: 'InteriorHall' } }] },
+    { id: 'lull', title: 'Slack water', text: 'Nothing moves. Even the drips seem to be waiting.' }
   ],
 
   monsterText: {

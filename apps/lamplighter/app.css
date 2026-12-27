@@ -72,6 +72,8 @@ summary { cursor: pointer; padding: 6px 0; }
 
 /* game */
 .game { height: 100%; display: flex; flex-direction: column; }
+.game.over > .top, .game.over > .dock { display: none; }
+.game.over .sheet { padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 .top { display: flex; gap: 10px; align-items: center; padding: calc(8px + env(safe-area-inset-top)) 10px 8px; border-bottom: 2px solid var(--brass); background: #111b1d; }
 .top .obj { flex: 1; min-width: 0; align-items: flex-start; text-align: left; font-family: var(--display); font-size: 1.02rem; line-height: 1.2; background: none; border: 0; padding: 0; }
 .gauges { display: flex; flex-direction: column; gap: 4px; flex: none; width: 108px; font-size: .76rem; font-variant-numeric: tabular-nums; }
@@ -118,6 +120,8 @@ summary { cursor: pointer; padding: 6px 0; }
 .list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .choices { display: flex; flex-direction: column; gap: 8px; }
 .choices button { align-items: flex-start; text-align: left; }
+.choices.menu { display: grid; grid-template-columns: 1fr 1fr; }
+.choices.menu button { justify-content: center; }
 .match { display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .match .shot { max-width: 320px; }
 .match .shot.sq { max-width: 190px; }
@@ -286,11 +290,19 @@ button.story:hover { filter: brightness(1.12); } button.story:active { transform
 .stage > .rail, .stage > .fit, .stage > .mute { z-index: 1; }
 .stage > .sheet { z-index: 2; }
 
+/* A larger face, for reading aloud across the table. */
+html.big { font-size: 19px; }
+html.big body { font-size: 20px; }
+
+/* On a phone, shorter covers so more of the shelf shows at once. */
+@media (max-width: 599px) { .stories .story .cover { aspect-ratio: 16 / 7.5; } }
+
 /* The button that moves the game on stays in reach, however long the card is. */
 .sheet > .row.end:last-child:has(.go), .sheet > .banner > .row.end:last-child:has(.go), .sheet.k-panel > .row.end:last-child {
-  position: sticky; bottom: -18px; z-index: 3; margin: 0 -16px -18px; padding: 10px 16px 14px; background: linear-gradient(#0b151200, #0b1512f2 40%, #0b1512); }
+  position: sticky; bottom: -18px; z-index: 3; margin: 0 -16px -18px; padding: 8px 16px 14px; background: linear-gradient(#0b151200, #0b1512d9); }
+.sheet.full > .row.end:last-child:has(.go), .sheet.full > .banner > .row.end:last-child:has(.go) { background: linear-gradient(#07100f00, #07100fb3); }
 .sheet.k-mythos > .banner > .row.end:last-child { background: none; }
-.foot > .row.end:last-child { position: sticky; bottom: 0; z-index: 3; padding-top: 6px; background: linear-gradient(#0b151200, #0b1512 45%); }
+.foot > .row.end:last-child { position: sticky; bottom: 0; z-index: 3; padding-top: 6px; background: linear-gradient(#07100f00, #07100fcc); }
 
 /* ---------- sync sheet (installable version) ---------- */
 dialog.sheet { position: fixed; inset: auto 0 0 0; margin: 0 auto; width: min(100%, 560px); max-height: 88%; border-width: 3px 0 0; color: var(--paper); }

@@ -147,19 +147,19 @@
   },
 
   clock: [
-    { at: 3, title: 'First round', text: 'Lamps move along the corridor.', check: { who: 'all', skill: 'Agility', actions: 1 } },
-    { at: 7, title: 'A sweet smell', text: 'Something medicinal is coming through the vents.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { at: 10, title: 'Something sits', text: 'Every sleeper on the ward begins to breathe in time.', effects: [{ spawn: { type: 'Lloigor', name: 'The Borrower', tile: 'InteriorHall' } }] },
+    { at: 3, title: 'First round', text: 'Lamps move along the corridor, stopping at each door to look in.', check: { who: 'all', skill: 'Agility', actions: 1 } },
+    { at: 7, title: 'A sweet smell', text: 'Something medicinal is breathing out of the vents, sweet as boiled pears.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { at: 10, title: 'Something sits', text: 'Every sleeper on the ward begins to breathe in time, and something settles on all their chests at once.', effects: [{ spawn: { type: 'Lloigor', name: 'The Borrower', tile: 'InteriorHall' } }] },
     { at: -1, title: 'Morning medicine', text: 'The trolley is being loaded. Glass chinks against glass, and someone is humming as they count.' }
   ],
 
   events: [
-    { id: 'bell', title: 'The night bell', text: 'Someone has found your empty bed.', effects: [{ spawn: { type: 'HiredGun', name: 'Night Orderly', tile: 'InteriorHall' } }] },
-    { id: 'face', title: 'A face at the hatch', text: 'It is someone you know.', check: { who: 'one', pick: 'Whose face?', skill: 'Will', horror: 1 } },
-    { id: 'lapse', title: 'Lost time', text: 'You are holding something and do not know why.', check: { who: 'one', pick: 'Who lost a minute?', skill: 'Lore', horror: 1, gain: 1 } },
-    { id: 'pipes', title: 'The pipes knock', text: 'In a pattern.', check: { who: 'all', skill: 'Observation', gain: 1 } },
-    { id: 'chill', title: 'A window bangs', text: 'Cold floods the floor.', check: { who: 'some', pick: 'Who is barefoot?', skill: 'Strength', damage: 1 } },
-    { id: 'lull', title: 'Quiet hours', text: 'For once, only snoring.' }
+    { id: 'bell', title: 'The night bell', text: 'A bell rings twice and stops. Someone has found your empty bed.', effects: [{ spawn: { type: 'HiredGun', name: 'Night Orderly', tile: 'InteriorHall' } }] },
+    { id: 'face', title: 'A face at the hatch', text: 'The little hatch slides back. It is someone you know, and they are smiling.', check: { who: 'one', pick: 'Whose face?', skill: 'Will', horror: 1 } },
+    { id: 'lapse', title: 'Lost time', text: 'You are holding something, your feet are cold, and you cannot say why.', check: { who: 'one', pick: 'Who lost a minute?', skill: 'Lore', horror: 1, gain: 1 } },
+    { id: 'pipes', title: 'The pipes knock', text: 'Somebody, somewhere, is knocking on the pipes in a pattern. They mean to be understood.', check: { who: 'all', skill: 'Observation', gain: 1 } },
+    { id: 'chill', title: 'A window bangs', text: 'It flies open, and the cold floods across the floor to your bare ankles.', check: { who: 'some', pick: 'Who is barefoot?', skill: 'Strength', damage: 1 } },
+    { id: 'lull', title: 'Quiet hours', text: 'For once, only snoring. It is the most ordinary sound in the world.' }
   ],
 
   monsterText: {

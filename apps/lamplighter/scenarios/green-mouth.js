@@ -139,19 +139,19 @@
   },
 
   clock: [
-    { at: 4, title: 'The birds stop', text: 'All of them, together.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { at: 8, title: 'The river rises', text: 'Water creeps into the stores and spoils them.', effects: [{ supplies: -2 }] },
-    { at: 12, title: 'Something long', text: 'A dry sound of scales on stone, taking its time.', effects: [{ spawn: { type: 'FeatheredSerpent', name: 'The Old One', tile: 'ThroneChamber' } }] },
+    { at: 4, title: 'The birds stop', text: 'All of them, together, in the middle of a note. The porters warned you about this.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { at: 8, title: 'The river rises', text: 'Brown water creeps into the stores without a sound, and spoils what it touches.', effects: [{ supplies: -2 }] },
+    { at: 12, title: 'Something long', text: 'A dry sound of scales on stone, a very great length of them, taking its time.', effects: [{ spawn: { type: 'FeatheredSerpent', name: 'The Old One', tile: 'ThroneChamber' } }] },
     { at: -1, title: 'The ground swallows', text: 'Everything leans one way, as if the ground were a plate being tipped. Whatever you came to do, it is very nearly too late to do it.' }
   ],
 
   events: [
-    { id: 'fever', title: 'Fever', text: 'The sweat turns cold.', check: { who: 'one', pick: 'Who is shivering?', skill: 'Strength', damage: 1 } },
-    { id: 'rot', title: 'Damp gets in', text: 'A tin has swelled and burst.', effects: [{ supplies: -1 }] },
-    { id: 'darts', if: 'revealed:Antechamber', title: 'A step that sinks', text: 'Click.', check: { who: 'one', pick: 'Who stepped?', skill: 'Agility', damage: 2 } },
-    { id: 'coils', if: 'revealed:Antechamber', title: 'Something overhead', text: 'Something drops between you.', effects: [{ spawn: { type: 'SerpentPerson', name: 'Dropper', tile: 'Antechamber' } }] },
-    { id: 'mimic', title: 'A friendly voice', text: 'One of you calls from up ahead, while standing right beside you.', check: { who: 'one', pick: 'Who goes to look?', skill: 'Observation', horror: 1, gain: 1 } },
-    { id: 'lull', title: 'Rain', text: 'Warm rain comes down, and for a while it is only rain.' }
+    { id: 'fever', title: 'Fever', text: 'The sweat on your neck turns cold, and the trees begin to lean in and out.', check: { who: 'one', pick: 'Who is shivering?', skill: 'Strength', damage: 1 } },
+    { id: 'rot', title: 'Damp gets in', text: 'A tin has swelled and burst. Whatever was inside is now very much alive.', effects: [{ supplies: -1 }] },
+    { id: 'darts', if: 'revealed:Antechamber', title: 'A step that sinks', text: 'Underfoot, a stone gives by the width of a finger. Click.', check: { who: 'one', pick: 'Who stepped?', skill: 'Agility', damage: 2 } },
+    { id: 'coils', if: 'revealed:Antechamber', title: 'Something overhead', text: 'A shower of leaves, a long hiss, and something drops between you.', effects: [{ spawn: { type: 'SerpentPerson', name: 'Dropper', tile: 'Antechamber' } }] },
+    { id: 'mimic', title: 'A friendly voice', text: 'One of you calls cheerfully from up ahead, while standing right beside you.', check: { who: 'one', pick: 'Who goes to look?', skill: 'Observation', horror: 1, gain: 1 } },
+    { id: 'lull', title: 'Rain', text: 'Warm rain comes down, loud on every leaf. For a while it is only rain.' }
   ],
 
   // Secret goals for investigators who go Insane, written for this story.

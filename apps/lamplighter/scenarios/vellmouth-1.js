@@ -102,17 +102,17 @@
   },
 
   clock: [
-    { at: 4, title: 'A knock at the door', text: 'The other heirs have arrived.', effects: [{ spawn: { type: 'Cultist', name: 'Cousin Obed', tile: 'EntryHall' } }] },
-    { at: 8, title: 'Something comes ashore', text: 'Wet steps on the harbour stair.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { at: -1, title: 'Toward midnight', text: 'Somewhere below, a clock is gathering itself. Settle it soon.' }
+    { at: 4, title: 'A knock at the door', text: 'The other heirs have arrived, and they have not wiped their feet.', effects: [{ spawn: { type: 'Cultist', name: 'Cousin Obed', tile: 'EntryHall' } }] },
+    { at: 8, title: 'Something comes ashore', text: 'Wet steps on the harbour stair, slow ones, and more than one pair.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { at: -1, title: 'Toward midnight', text: 'Somewhere below, a clock is gathering itself. Settle the matter soon.' }
   ],
 
   events: [
-    { id: 'gin', title: 'A broken glass', text: 'Someone nearby is not as alone as they thought.', effects: [{ spawn: { type: 'HiredGun', name: 'Hired Man', tile: 'Lobby' } }] },
-    { id: 'drip', title: 'Salt on the ceiling', text: 'It drips on your collar.', check: { who: 'one', pick: 'Whose collar?', skill: 'Will', horror: 1 } },
-    { id: 'name', title: 'Your name, read out', text: 'By nobody.', check: { who: 'one', pick: 'Whose name?', skill: 'Lore', horror: 1, gain: 1 } },
-    { id: 'stair', title: 'A rotten stair', text: 'It gives.', check: { who: 'one', pick: 'Who is nearest the stairs?', skill: 'Agility', damage: 1 } },
-    { id: 'lull', title: 'The candle steadies', text: 'For a little while it is only an old house.' }
+    { id: 'gin', title: 'A broken glass', text: 'Something smashes close by, and somebody says a short word. You are not as alone as you thought.', effects: [{ spawn: { type: 'HiredGun', name: 'Hired Man', tile: 'Lobby' } }] },
+    { id: 'drip', title: 'Salt on the ceiling', text: 'A white crust has spread across the plaster, and now it drips on your collar.', check: { who: 'one', pick: 'Whose collar?', skill: 'Will', horror: 1 } },
+    { id: 'name', title: 'Your name, read out', text: 'In a clear, dry, legal voice, by nobody at all.', check: { who: 'one', pick: 'Whose name?', skill: 'Lore', horror: 1, gain: 1 } },
+    { id: 'stair', title: 'A rotten stair', text: 'It gives with a soft crunch, like stale bread.', check: { who: 'one', pick: 'Who is nearest the stairs?', skill: 'Agility', damage: 1 } },
+    { id: 'lull', title: 'The candle steadies', text: 'For a little while it is only an old house, and you could almost like it.' }
   ],
 
   // Secret goals for investigators who go Insane, written for this story.

@@ -152,12 +152,12 @@
   ],
 
   events: [
-    { id: 'boy', title: 'Paper boy', text: 'A knock, and a thin voice calling the headlines.', effects: [{ spawn: { type: 'Cultist', name: 'News Vendor', tile: 'EntryHall' } }] },
-    { id: 'ink', title: 'Ink through the ceiling', text: 'It falls in slow drops and spells.', check: { who: 'some', pick: 'Who looks up?', skill: 'Will', horror: 1 } },
-    { id: 'obit', title: 'A short notice', text: 'On the inside page, somebody you know is remembered.', check: { who: 'one', pick: 'Whose notice is it?', skill: 'Will', horror: 1, gain: 1 } },
-    { id: 'gas', title: 'The gas dips', text: 'Every jet in the house sinks to a blue bead.', check: { who: 'some', pick: 'Who is on their feet in the dark?', skill: 'Agility', damage: 1 } },
-    { id: 'keys', title: 'Typing', text: 'Somewhere below, keys clatter, and stop on a word.', check: { who: 'one', pick: 'Who listens?', skill: 'Observation', gain: 1 } },
-    { id: 'lull', title: 'No news', text: 'For a full minute nothing happens to anybody.' }
+    { id: 'boy', title: 'Paper boy', text: 'A knock, and a thin voice on the step calling headlines that have not happened yet.', effects: [{ spawn: { type: 'Cultist', name: 'News Vendor', tile: 'EntryHall' } }] },
+    { id: 'ink', title: 'Ink through the ceiling', text: 'It falls in slow black drops, and where they land they spell.', check: { who: 'some', pick: 'Who looks up?', skill: 'Will', horror: 1 } },
+    { id: 'obit', title: 'A short notice', text: 'On an inside page, in three neat lines, somebody you know is remembered.', check: { who: 'one', pick: 'Whose notice is it?', skill: 'Will', horror: 1, gain: 1 } },
+    { id: 'gas', title: 'The gas dips', text: 'Every jet in the house sinks to a blue bead, and stays there while you hold your breath.', check: { who: 'some', pick: 'Who is on their feet in the dark?', skill: 'Agility', damage: 1 } },
+    { id: 'keys', title: 'Typing', text: 'Somewhere below, keys clatter in a rush and stop, very deliberately, on one word.', check: { who: 'one', pick: 'Who listens?', skill: 'Observation', gain: 1 } },
+    { id: 'lull', title: 'No news', text: 'For a full minute nothing happens to anybody. It is not worth a single line.' }
   ],
 
   // The blank last page: every investigator writes a line in private and only one is printed.

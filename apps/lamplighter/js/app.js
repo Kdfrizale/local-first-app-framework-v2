@@ -480,6 +480,12 @@
     return out + story(a.text) + test(draft.target, a.skill, `Each success prevents 1 of ${what}`) + `<div class="row end">${btn('untarget', 'Change target')}</div>`;
   }
 
+  const NIGHT = {
+    'after-hours': 'The museum takes its turn.', 'black-cargo': 'The sea takes its turn.', 'green-mouth': 'The forest takes its turn.',
+    'house-turns': 'The sleeper turns over.', 'last-lamp': 'The dark takes its turn.', 'night-mail': 'The line takes its turn.',
+    'tomorrows-edition': 'The presses take their turn.', 'vellmouth-1': 'The family takes its turn.', 'vellmouth-2': 'The tide takes its turn.',
+    'vellmouth-3': 'The deep takes its turn.', 'ward-nine': 'The night shift takes over.', 'waterline': 'The water takes its turn.'
+  };
   function cardHTML(c) {
     const mon = c.uid && st.monsters.find(m => m.uid === c.uid);
     switch (c.t) {
@@ -519,7 +525,7 @@
         if (draft.result === undefined) return head(`Slip past ${mon.name}`, 'Evade check', Art.monster(mon.type)) + '<p>Needed to leave its space, or to do anything but attack or move.</p>' + test(c.who, 'Agility') + `<div class="row end">${btn('cancel', 'Back')}</div>`;
         return head(draft.result ? 'You slip past' : 'It catches you', 'Evade check', Art.monster(mon.type)) + story(draft.result ? mt.evade : 'It is faster than you hoped. ~ By the rules that action is lost.') + `<div class="row end">${btn('evaded', 'Continue', 'go big', draft.result)}</div>`;
       }
-      case 'mythos': return `<div class="banner"><h1>Mythos phase</h1><p>Hands off the investigators. The night takes its turn.</p>${nextBtn('Let it')}</div>`;
+      case 'mythos': return `<div class="banner"><h1>Mythos phase</h1><p>Hands off the investigators. ${NIGHT[sc.id] || 'The night takes its turn.'}</p>${nextBtn('Let it')}</div>`;
       case 'clock': { const k = sc.clock[c.i]; return phaseSteps(0) + head(k.title, 'The night') + story(k.text) + (k.check ? group(checkSpec(k.check)) : nextBtn()); }
       case 'return': return phaseSteps(0) + head('The water rises again') + story('The thing under the house has not gone. It has only been waiting.') + nextBtn();
       case 'event': { const ev = sc.events.find(e => e.id === c.id); return phaseSteps(1) + head(ev.title, 'Mythos event') + story(ev.text) + (ev.check ? group(checkSpec(ev.check)) : nextBtn()); }
@@ -772,6 +778,18 @@
       ${sc.burden && st.items.includes(sc.burden.item) && st.inv.length > 1 ? `<label class="check">Hand ${esc(sc.burden.item.replace(/^The/, 'the'))} to <select id="hold" data-hold="${esc(sc.burden.item)}">${st.inv.map((o, n) => (o.out ? '' : `<option value="${n}" ${n === st.holder[sc.burden.item] ? 'selected' : ''}>${first(o.name)}</option>`)).join('')}</select></label>` : ''}
       <details data-det="skills" ${draft.open === 'skills' ? 'open' : ''}><summary>Skills</summary><div class="steps">${Engine.SKILLS.map(k => stepper(k, v.skills[k], 'adj', `${i}|${k}`)).join('')}</div></details>${close()}`;
   }
+  // Where the party stands, from the table's own record. Nothing here has not already been seen.
+  function recap() {
+    const list = (label, names) => (names.length ? `<p><b>${label}</b> ${names.map(esc).join(', ')}.</p>` : '');
+    const rooms = st.revealed.map(t => Engine.tileDef(t).name);
+    return head('Where you left off', 'Previously') + story(`Your task: ${st.objective}`) +
+      list('Rooms on the table:', rooms) +
+      list('You have spoken with', Object.keys(st.chat).map(w => sc.people[w].name)) +
+      list('You carry', st.items) +
+      list('Still abroad:', st.monsters.map(m => m.name)) +
+      `<div class="row end">${btn('panel', 'Carry on', 'go big')}</div>`;
+  }
+
   function panelHTML() {
     const [kind, arg] = panel.split(':');
     if (kind === 'inv') return inventory(Number(arg));
@@ -792,7 +810,8 @@
     if (kind === 'secret') return secretPanel();
     if (kind === 'brig') return brigPanel();
     if (kind === 'sound') return head('Sound') + soundControls() + close();
-    return head('Menu') + `<div class="choices">${st.secrets || st.inv.some(v => v.madness) ? btn('panel', 'My secret', '', 'secret') : ''}${st.secrets ? btn('panel', `Lock someone up<small>${st.confines} so far. The rules allow two a night</small>`, '', 'brig', st.phase === 'investigator' ? '' : 'disabled') : ''}${btn('undo', 'Undo my last tap', '', '', history.length ? '' : 'disabled')}${btn('panel', 'Journal', '', 'journal')}${btn('screen', 'My tile photos', '', 'sets')}${btn('panel', `Sound<small>${prefs.sound ? 'On' : 'Off'}</small>`, '', 'sound')}${btn('giveup', draft.sure ? 'Tap again to end the game as a loss' : 'Give up this game')}${btn('screen', 'Save and leave', '', 'home')}</div>${close()}`;
+    if (kind === 'recap') return recap();
+    return head('Menu') + `<div class="choices menu">${st.secrets || st.inv.some(v => v.madness) ? btn('panel', 'My secret', '', 'secret') : ''}${st.secrets ? btn('panel', `Lock someone up<small>${st.confines} so far. The rules allow two a night</small>`, '', 'brig', st.phase === 'investigator' ? '' : 'disabled') : ''}${btn('undo', 'Undo my last tap', '', '', history.length ? '' : 'disabled')}${btn('panel', 'Journal', '', 'journal')}${btn('screen', 'My tile photos', '', 'sets')}${btn('panel', `Sound<small>${prefs.sound ? 'On' : 'Off'}</small>`, '', 'sound')}${btn('textsize', `Text size<small>${prefs.big ? 'Large' : 'Normal'}</small>`)}${btn('giveup', draft.sure ? 'Tap again to end the game as a loss' : 'Give up this game')}${btn('screen', 'Save and leave', '', 'home')}</div>${close()}`;
   }
 
   // ---------- the board ----------
@@ -820,10 +839,10 @@
       .concat(sc.noise ? gauge(sc.noise.name || 'Noise', st.noise, sc.noise.max, 'loud') : [], sc.supplies ? gauge('Supplies', st.supplies, 0) : []);
     const gauges = meters.length ? `<div class="gauges">${meters.join('')}</div>` : '';
     const dock = st.inv.map((v, i) => `<button class="pc ${i === sel ? 'on' : ''} ${v.out ? 'out' : ''} ${st.secrets && Engine.confined(st, i) ? 'brig' : ''}" data-a="pc" data-v="${i}" aria-label="${v.name}">${Art.investigator(v.name, i)}<span class="nm">${st.secrets && Engine.confined(st, i) ? 'Locked up' : first(v.name)}</span><span class="mini"><i class="d" style="width:${(100 * v.damage) / v.health}%"></i></span><span class="mini"><i class="h" style="width:${(100 * v.horror) / v.sanity}%"></i></span></button>`).join('');
-    return `<div class="game ${st.phase === 'mythos' ? 'myth' : ''}"><div class="top"><button class="obj" data-a="panel" data-v="journal"><small>Objective</small>${esc(st.objective)}</button>${gauges}</div>
+    return `<div class="game ${st.phase === 'mythos' ? 'myth' : ''} ${c && c.t === 'end' ? 'over' : ''}"><div class="top"><button class="obj" data-a="panel" data-v="journal"><small>Objective</small>${esc(st.objective)}</button>${gauges}</div>
       <div class="stage"><svg id="map" aria-label="Map"></svg>
         <div class="rail">${st.monsters.map(m => `<button data-a="panel" data-v="mon:${m.uid}" aria-label="${m.name}" style="--hp:${(360 * m.hp) / m.max}deg">${Art.monster(m.type)}</button>`).join('')}</div>
-        <button class="fit" data-a="fit">Fit map</button>
+        ${st.revealed.length ? '<button class="fit" data-a="fit">Fit map</button>' : ''}
         <button class="mute" data-a="mute" aria-label="${prefs.sound ? 'Turn sound off' : 'Turn sound on'}" aria-pressed="${!prefs.sound}">${SPEAKER(prefs.sound)}</button>
         ${content ? `<div class="sheet ${full ? 'full' : ''} k-${c ? c.t : 'panel'}" id="sheet">${content}</div>` : ''}</div>
       <div class="dock"><div class="party">${dock}</div>
@@ -850,6 +869,18 @@
     redraw: () => { if (screen !== 'game') render(); }
   };
 
+  // ---------- the screen stays lit while a game is on the table ----------
+  let lock = null, locking = false;
+  async function awake() {
+    const want = screen === 'game' && st && !st.ended && document.visibilityState !== 'hidden';
+    if (!want) { if (lock) { lock.release().catch(() => {}); lock = null; } return; }
+    if (lock || locking || !navigator.wakeLock) return;
+    locking = true;
+    try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch {}
+    locking = false;
+  }
+  document.addEventListener('visibilitychange', awake);
+
   // ---------- render ----------
   let lastKey = '', lastRolls = null, heard = { who: null, n: 0 };
   function render() {
@@ -871,6 +902,8 @@
     if (!(screen === 'game' && c && c.t === 'talk')) heard = { who: null, n: 0 };
     lastKey = key;
     extras();
+    document.documentElement.classList.toggle('big', !!prefs.big);
+    awake();
     const chat = document.getElementById('chat');
     if (chat) chat.scrollTop = chat.scrollHeight;
     if (screen === 'game') drawMap();
@@ -989,7 +1022,7 @@
     start: () => { sc = SCENARIOS.find(x => x.id === draft.sid); const carry = carried(sc), n = carry ? carry.inv.length : prefs.players; st = Engine.newGame(sc, { players: n, carry, difficulty: prefs.difficulty, figures: prefs.figures,
       // The other stories this shelf has finished, for a story that looks back over them.
       past: SCENARIOS.filter(x => x.id !== sc.id && played(x.id).endings.length).map(x => ({ title: x.title, ending: x.endings[played(x.id).endings[played(x.id).endings.length - 1]]?.title })).filter(x => x.ending).slice(-4), investigators: Array.from({ length: n }, (_, i) => roster(i)) }); st.lens = newLensCode(sc); st.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); history = []; view = null; laid = new Set(); draft = {}; panel = null; screen = 'game'; sound('door'); save(); render(); },
-    resume: () => { screen = 'game'; view = null; laid = null; draft = {}; render(); },
+    resume: () => { screen = 'game'; view = null; laid = null; draft = {}; panel = st.queue.length || st.ended ? null : 'recap'; render(); },
     madsay: v => { const [i, yes] = v.split('|'); st.inv[Number(i)].answer = Number(yes); save(); render(); },
     finish: () => {
       if (sc.campaign) {
@@ -1085,7 +1118,8 @@
     undo: () => { st = JSON.parse(history.pop()); draft = {}; panel = null; save(); render(); },
     giveup: () => { if (draft.sure) act(() => { panel = null; Engine.giveUp(st); }); else { draft.sure = true; render(); } },
     hear: () => { if (speaking()) voice.pause(); else { if (voice.ended) voice.currentTime = 0; playVoice(); } },
-    mute: () => { if (prefs.sound) voice.pause(); prefs.sound = !prefs.sound; levels(); save(); render(); }
+    mute: () => { if (prefs.sound) voice.pause(); prefs.sound = !prefs.sound; levels(); save(); render(); },
+    textsize: () => { prefs.big = !prefs.big; store(PREF, prefs); render(); }
   };
 
   for (const type of ['pointerdown', 'keydown']) addEventListener(type, Sound.unlock, { capture: true });

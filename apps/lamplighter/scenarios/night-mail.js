@@ -170,22 +170,22 @@
   },
 
   clock: [
-    { at: 3, title: 'A coupling groans', text: 'Behind you iron strains against iron, and something takes up the slack.', effects: [{ dropRear: true }] },
+    { at: 3, title: 'A coupling groans', text: 'Behind you iron strains against iron, and something in the dark takes up the slack.', effects: [{ dropRear: true }] },
     { at: 5, title: 'The water meadows', text: 'The train runs out across a flood with no embankment under it. The windows fog from outside.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { at: 7, title: 'Another coupling', text: 'The line is collecting what it is owed, one car at a time.', effects: [{ dropRear: true }] },
-    { at: 9, title: 'Something boards', text: 'The roof dents, one step at a time, toward the front.', effects: [{ spawn: { type: 'DimensionalShambler', name: 'The Collector', tile: 'rear' } }] },
-    { at: 11, title: 'The last coupling', text: 'A long shriek of metal.', effects: [{ dropRear: true }] },
+    { at: 7, title: 'Another coupling', text: 'A bang like a slammed vault. The line is collecting what it is owed, one car at a time.', effects: [{ dropRear: true }] },
+    { at: 9, title: 'Something boards', text: 'The roof dents, one step at a time, working toward the front.', effects: [{ spawn: { type: 'DimensionalShambler', name: 'The Collector', tile: 'rear' } }] },
+    { at: 11, title: 'The last coupling', text: 'A long shriek of metal, and then the sound of something being left behind.', effects: [{ dropRear: true }] },
     { at: -1, title: 'A whistle ahead', text: 'Far up the line, something answers your own. It is much closer than anything should be.' }
   ],
 
   events: [
-    { id: 'jolt', title: 'A violent jolt', text: 'The whole train leaps on a broken rail.', check: { who: 'all', skill: 'Agility', damage: 1 } },
-    { id: 'tunnel', title: 'A tunnel', text: 'Black. In it, someone breathes close to your ear.', check: { who: 'one', pick: 'Who felt it?', skill: 'Will', horror: 1 } },
-    { id: 'tickets', title: 'Tickets please', text: 'A passenger who was not there before wants to see your papers.', effects: [{ spawn: { type: 'Cultist', name: 'Ticketless Man', tile: 'rear' } }] },
-    { id: 'post', title: 'A letter for you', text: 'It drops from the rack into a lap.', check: { who: 'one', pick: 'Whose lap?', skill: 'Observation', horror: 1, gain: 1 } },
-    { id: 'sorter', title: 'A grey woman', text: 'Someone in an old Post Office apron walks through the wall, looking for an address.', if: 'revealed:LoungeCar', effects: [{ spawn: { type: 'Ghost', name: 'The Night Sorter', tile: 'LoungeCar' } }] },
-    { id: 'whisper', title: 'A whisper', text: 'One of your companions murmurs the name of a station. Or did not.', check: { who: 'one', pick: 'Who was listening?', skill: 'Observation', horror: 1, gain: 1 } },
-    { id: 'lull', title: 'Smooth running', text: 'For a full minute the wheels sound perfectly ordinary.' }
+    { id: 'jolt', title: 'A violent jolt', text: 'The whole train leaps on a broken rail, and every loose thing leaps with it.', check: { who: 'all', skill: 'Agility', damage: 1 } },
+    { id: 'tunnel', title: 'A tunnel', text: 'Black, and the roar of walls close by. In it, someone breathes against your ear.', check: { who: 'one', pick: 'Who felt it?', skill: 'Will', horror: 1 } },
+    { id: 'tickets', title: 'Tickets please', text: 'A passenger who was not there a moment ago would like to see your papers.', effects: [{ spawn: { type: 'Cultist', name: 'Ticketless Man', tile: 'rear' } }] },
+    { id: 'post', title: 'A letter for you', text: 'It drops from the rack into a lap, addressed in handwriting you have not seen since childhood.', check: { who: 'one', pick: 'Whose lap?', skill: 'Observation', horror: 1, gain: 1 } },
+    { id: 'sorter', title: 'A grey woman', text: 'A woman in an old Post Office apron walks in through the wall, frowning at an envelope.', if: 'revealed:LoungeCar', effects: [{ spawn: { type: 'Ghost', name: 'The Night Sorter', tile: 'LoungeCar' } }] },
+    { id: 'whisper', title: 'A whisper', text: 'One of your companions murmurs the name of a station. Later they will swear they did not.', check: { who: 'one', pick: 'Who was listening?', skill: 'Observation', horror: 1, gain: 1 } },
+    { id: 'lull', title: 'Smooth running', text: 'For a full minute the wheels sound perfectly ordinary. It is a lovely minute.' }
   ],
 
   // Secret goals for investigators who go Insane, written for this story.

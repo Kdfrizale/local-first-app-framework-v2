@@ -135,19 +135,19 @@
   },
 
   clock: [
-    { at: 4, title: 'The first chime', text: 'The house rolls a little in its sleep.', check: { who: 'all', skill: 'Agility', damage: 1 } },
-    { at: 8, title: 'Something at the corners', text: 'Something long and winged unfolds from the corner where two walls meet.', effects: [{ spawn: { type: 'HuntingHorror', name: 'The Late Hour', tile: 'Lobby' } }] },
-    { at: 11, title: 'Heavy eyelids', text: 'It is so very warm.', check: { who: 'all', skill: 'Will', actions: 1, horror: 1 } },
-    { at: -1, title: 'The last clock', text: 'Every clock strikes at once and keeps striking. Do not leave anything undone.' }
+    { at: 4, title: 'The first chime', text: 'A clock strikes, and the house rolls a little in its sleep.', check: { who: 'all', skill: 'Agility', damage: 1 } },
+    { at: 8, title: 'Something at the corners', text: 'Where two walls meet, something long and winged begins to unfold.', effects: [{ spawn: { type: 'HuntingHorror', name: 'The Late Hour', tile: 'Lobby' } }] },
+    { at: 11, title: 'Heavy eyelids', text: 'It is so very warm, and there are so many soft places to sit.', check: { who: 'all', skill: 'Will', actions: 1, horror: 1 } },
+    { at: -1, title: 'The last clock', text: 'Every clock strikes at once and keeps on striking. Do not leave anything undone.' }
   ],
 
   events: [
-    { id: 'nod', title: 'You nod off', text: 'Only for a second.', check: { who: 'one', pick: 'Who closed their eyes?', skill: 'Will', horror: 2 } },
-    { id: 'tilt', title: 'The floor tips', text: 'Furniture slides.', check: { who: 'some', pick: 'Who is near furniture?', skill: 'Agility', damage: 1 } },
-    { id: 'maid', title: 'The housemaid', text: 'Walking with her eyes shut, and a carving knife.', effects: [{ spawn: { type: 'Cultist', name: 'The Housemaid', tile: 'Lobby' } }] },
-    { id: 'dream', title: 'Her dream', text: 'For a moment you remember being her.', check: { who: 'one', pick: 'Who remembers?', skill: 'Lore', horror: 1, gain: 1 } },
-    { id: 'song', title: 'A lullaby', text: 'From under the floor.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { id: 'lull', title: 'Stillness', text: 'The house holds its breath.' }
+    { id: 'nod', title: 'You nod off', text: 'Only for a second. In that second somebody tucks a blanket round your knees.', check: { who: 'one', pick: 'Who closed their eyes?', skill: 'Will', horror: 2 } },
+    { id: 'tilt', title: 'The floor tips', text: 'The whole floor rolls like a sleeper turning over, and the furniture slides with it.', check: { who: 'some', pick: 'Who is near furniture?', skill: 'Agility', damage: 1 } },
+    { id: 'maid', title: 'The housemaid', text: 'She comes walking with her eyes shut, humming, and carrying a carving knife.', effects: [{ spawn: { type: 'Cultist', name: 'The Housemaid', tile: 'Lobby' } }] },
+    { id: 'dream', title: 'Her dream', text: 'For a moment you are nineteen, barefoot, and waiting for somebody at a window.', check: { who: 'one', pick: 'Who remembers?', skill: 'Lore', horror: 1, gain: 1 } },
+    { id: 'song', title: 'A lullaby', text: 'From under the floor, a woman is singing. Your eyelids want very much to oblige her.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { id: 'lull', title: 'Stillness', text: 'The house holds its breath. Somewhere upstairs, a sleeper sighs.' }
   ],
 
   monsterText: {

@@ -283,24 +283,24 @@
 
   // Tide clock: fires once at the start of the mythos phase of the given round.
   clock: [
-    { at: 4, title: 'The whistling stops', text: 'For a long moment the whole house holds its breath. Then water knocks in the pipes, low down.' },
-    { at: 8, title: 'The tide turns', text: 'A dark stain spreads along the skirting boards.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { at: 11, title: 'Water in the hall', text: 'Seawater sheets across the entry floor. Something comes in with it.', effects: [{ spawn: { type: 'DeepOneHybrid', name: 'Tide Comer', tile: 'EntryHall' } }] },
+    { at: 4, title: 'The whistling stops', text: 'For a long moment the whole house listens. Then water knocks in the pipes, low down.' },
+    { at: 8, title: 'The tide turns', text: 'A dark stain creeps up from the skirting boards, and it smells of the harbour.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { at: 11, title: 'Water in the hall', text: 'Seawater sheets across the entry floor, under the front door and all. Something comes in with it.', effects: [{ spawn: { type: 'DeepOneHybrid', name: 'Tide Comer', tile: 'EntryHall' } }] },
     { at: -1, title: 'The flame gutters', text: 'You can feel it going. The lamp has a few breaths left in it, and so, you suspect, have you.' }
   ],
 
   events: [
-    { id: 'whistle', title: 'A tune from below', text: 'The whistling comes again, from directly under your feet.', check: { who: 'one', pick: 'Who is nearest the sound?', skill: 'Will', horror: 1 } },
+    { id: 'whistle', title: 'A tune from below', text: 'The whistling comes again, patient and sweet, from directly under your feet.', check: { who: 'one', pick: 'Who is nearest the sound?', skill: 'Will', horror: 1 } },
     { id: 'knock', title: 'A knock at the front door', text: 'Three slow knocks. Nobody answers, and the door opens anyway.', effects: [{ spawn: { type: 'Cultist', name: 'Late Caller', tile: 'EntryHall' } }] },
-    { id: 'breathe', title: 'The house breathes', text: 'Walls bow inward and plaster falls.', check: { who: 'some', pick: 'Who is standing next to a wall?', skill: 'Agility', damage: 1 } },
-    { id: 'salt', title: 'Salt on the tongue', text: 'A mouthful of seawater that was never there.', check: { who: 'one', pick: 'Who chokes on it? You choose.', skill: 'Will', horror: 1 } },
-    { id: 'nell', title: 'Nell at the window', text: 'Nell taps on the glass and holds up her father\'s spare wick. Courage returns.', check: { who: 'one', pick: 'Who sees her? They gain a Clue.', gain: 1 } },
-    { id: 'doors', title: 'Every door at once', text: 'Every door in the house slams. Place a Barricade token on one open doorway of your choice. It can be moved as usual.' },
-    { id: 'gutter', title: 'Lamps gutter', text: 'Your own lights shrink to blue beads.', check: { who: 'some', pick: 'Who has no light source?', skill: 'Will', actions: 1 } },
-    { id: 'steps', title: 'Bare feet', if: 'revealed:HallStairs', text: 'Wet steps hurry along the landing toward you and stop one pace away.', check: { who: 'one', pick: 'Who is closest to the stairs?', skill: 'Observation', horror: 1, gain: 1 } },
-    { id: 'climber', title: 'Up from the drain', if: 'revealed:DiningRoom', text: 'The seawater in the soup bowls overflows all at once.', effects: [{ spawn: { type: 'Cultist', name: 'Bowl Bearer', tile: 'DiningRoom' } }] },
-    { id: 'undertow', title: 'Undertow', if: 'revealed:Basement', text: 'The water pulls hard at your ankles. Anyone who fails moves 1 space toward the sluice gate.', check: { who: 'some', pick: 'Who is in the flooded room?', skill: 'Strength' } },
-    { id: 'quiet', title: 'Nothing at all', text: 'No sound. That is somehow worse. Nothing happens.' }
+    { id: 'breathe', title: 'The house breathes', text: 'The walls bow inward with a wet sigh, and plaster comes down in slabs.', check: { who: 'some', pick: 'Who is standing next to a wall?', skill: 'Agility', damage: 1 } },
+    { id: 'salt', title: 'Salt on the tongue', text: 'A mouthful of seawater, cold and gritty, that was never there a moment ago.', check: { who: 'one', pick: 'Who chokes on it? You choose.', skill: 'Will', horror: 1 } },
+    { id: 'nell', title: 'Nell at the window', text: 'Nell taps on the glass and holds up her father\'s spare wick, stubborn as you like. Courage returns.', check: { who: 'one', pick: 'Who sees her? They gain a Clue.', gain: 1 } },
+    { id: 'doors', title: 'Every door at once', text: 'Every door in the house slams together. Place a Barricade token on one open doorway of your choice. It can be moved as usual.' },
+    { id: 'gutter', title: 'Lamps gutter', text: 'Your own lights shrink to blue beads, as though something has drawn a breath over them.', check: { who: 'some', pick: 'Who has no light source?', skill: 'Will', actions: 1 } },
+    { id: 'steps', title: 'Bare feet', if: 'revealed:HallStairs', text: 'Wet steps hurry along the landing toward you, and stop one pace away.', check: { who: 'one', pick: 'Who is closest to the stairs?', skill: 'Observation', horror: 1, gain: 1 } },
+    { id: 'climber', title: 'Up from the drain', if: 'revealed:DiningRoom', text: 'In every soup bowl the seawater swells, trembles and spills over the cloth.', effects: [{ spawn: { type: 'Cultist', name: 'Bowl Bearer', tile: 'DiningRoom' } }] },
+    { id: 'undertow', title: 'Undertow', if: 'revealed:Basement', text: 'The water takes hold of your ankles and pulls. Anyone who fails moves 1 space toward the sluice gate.', check: { who: 'some', pick: 'Who is in the flooded room?', skill: 'Strength' } },
+    { id: 'quiet', title: 'Nothing at all', text: 'No drip, no creak, no tune. That is somehow worse.' }
   ],
 
   monsterText: {

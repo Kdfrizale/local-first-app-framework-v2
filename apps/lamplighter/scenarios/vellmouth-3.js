@@ -106,17 +106,17 @@
   },
 
   clock: [
-    { at: 4, title: 'The reef shows', text: 'Heads rise all round the hulk.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { at: 8, title: 'They come aboard', text: 'Wet hands on the rail.', effects: [{ spawn: { type: 'DeepOne', name: 'Boarder', tile: 'ShipDeck5' } }] },
+    { at: 4, title: 'The reef shows', text: 'The water draws back off the reef, and round heads rise all about the hulk.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { at: 8, title: 'They come aboard', text: 'Wet hands appear along the rail, one after another, without any hurry.', effects: [{ spawn: { type: 'DeepOne', name: 'Boarder', tile: 'ShipDeck5' } }] },
     { at: -1, title: 'The tide is turning', text: 'You hear it change its mind. All that water is thinking about coming home.' }
   ],
 
   events: [
-    { id: 'wave', title: 'A wave over the stair', text: 'Cold to the chest.', check: { who: 'some', pick: 'Who is on the stair or deck?', skill: 'Strength', damage: 1 } },
-    { id: 'kin', title: 'A relative', text: 'Glad to see you.', effects: [{ spawn: { type: 'DeepOneHybrid', name: 'Aunt Keziah', tile: 'StorageHold' } }] },
-    { id: 'gills', title: 'Your throat itches', text: 'Behind the ears.', check: { who: 'one', pick: 'Who feels it?', skill: 'Will', horror: 2 } },
-    { id: 'song', title: 'They are singing', text: 'It is a counting song.', check: { who: 'all', skill: 'Lore', gain: 1 } },
-    { id: 'lull', title: 'Dead calm', text: 'The sea waits to see what you do.' }
+    { id: 'wave', title: 'A wave over the stair', text: 'A green wall of water breaks over the stair, cold to the chest.', check: { who: 'some', pick: 'Who is on the stair or deck?', skill: 'Strength', damage: 1 } },
+    { id: 'kin', title: 'A relative', text: 'She is so very glad to see you, and opens her arms.', effects: [{ spawn: { type: 'DeepOneHybrid', name: 'Aunt Keziah', tile: 'StorageHold' } }] },
+    { id: 'gills', title: 'Your throat itches', text: 'Just behind the ears, where no itch ought to be. It is worse when you breathe.', check: { who: 'one', pick: 'Who feels it?', skill: 'Will', horror: 2 } },
+    { id: 'song', title: 'They are singing', text: 'Under the water many voices have taken up a counting song. They are counting you.', check: { who: 'all', skill: 'Lore', gain: 1 } },
+    { id: 'lull', title: 'Dead calm', text: 'Not a ripple anywhere. The sea waits to see what you will do.' }
   ],
 
   // Secret goals for investigators who go Insane, written for this story.

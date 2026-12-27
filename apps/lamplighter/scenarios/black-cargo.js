@@ -192,19 +192,19 @@
   burden: { item: 'The green figure', title: 'The figure stirs', text: 'It is heavier than it was. Whoever carries it can hear the sea answering.', check: { who: 'carrier', skill: 'Will', horror: 1 } },
 
   clock: [
-    { at: 3, title: 'A following sea', text: 'The wake is wider than the ship could make.' },
-    { at: 7, title: 'Knocking', text: 'Someone knocks on the hull from outside, politely, three times.', check: { who: 'all', skill: 'Will', horror: 1 } },
-    { at: 10, title: 'It comes through', text: 'The air aboard folds, and something steps out of the fold.', effects: [{ spawn: { type: 'DimensionalShambler', name: 'The Collector', tile: 'ShipDeck5' } }] },
+    { at: 3, title: 'A following sea', text: 'The wake behind you is far wider than this ship could make.' },
+    { at: 7, title: 'Knocking', text: 'Someone knocks on the hull from outside, well below the waterline. Three times, politely.', check: { who: 'all', skill: 'Will', horror: 1 } },
+    { at: 10, title: 'It comes through', text: 'The air aboard creases like folded cloth, and something steps out of the fold.', effects: [{ spawn: { type: 'DimensionalShambler', name: 'The Collector', tile: 'ShipDeck5' } }] },
     { at: -1, title: 'The sea stands up', text: 'On every side the horizon is higher than the deck. It will not wait politely much longer.' }
   ],
 
   events: [
-    { id: 'spray', title: 'Spray through the ports', text: 'Salt water comes in where there is no crack.', check: { who: 'some', pick: 'Who is near a porthole?', skill: 'Agility', damage: 1 } },
-    { id: 'faces', title: 'Borrowed faces', text: 'A passenger passes you wearing a face you know.', check: { who: 'one', pick: 'Whose face was it? They test.', skill: 'Will', horror: 1 } },
-    { id: 'steward', title: 'Night service', text: 'A steward arrives with a tray and a knife.', effects: [{ spawn: { type: 'Cultist', name: 'Night Steward', tile: 'ShipDeck5' } }] },
-    { id: 'doors', title: 'Every door at once', text: 'Choose one open doorway. Until the next mythos phase, going through it takes your whole move.' },
-    { id: 'whisper', title: 'A whisper behind you', text: 'One of your companions says something that nobody else heard.', check: { who: 'one', pick: 'Who was listening?', skill: 'Observation', horror: 1, gain: 1 } },
-    { id: 'lull', title: 'A lull', text: 'The engines beat on. Nothing happens, which is its own sort of event.' }
+    { id: 'spray', title: 'Spray through the ports', text: 'Salt water spurts in where there is no crack. It is warm.', check: { who: 'some', pick: 'Who is near a porthole?', skill: 'Agility', damage: 1 } },
+    { id: 'faces', title: 'Borrowed faces', text: 'A passenger passes you in the corridor wearing a face you know very well, and nods.', check: { who: 'one', pick: 'Whose face was it? They test.', skill: 'Will', horror: 1 } },
+    { id: 'steward', title: 'Night service', text: 'A steward arrives with a silver tray, a folded napkin and a knife.', effects: [{ spawn: { type: 'Cultist', name: 'Night Steward', tile: 'ShipDeck5' } }] },
+    { id: 'doors', title: 'Every door at once', text: 'Every door aboard swings and slams together. Choose one open doorway: until the next mythos phase, going through it takes your whole move.' },
+    { id: 'whisper', title: 'A whisper behind you', text: 'One of your companions says something low and quick. When you turn, their lips are still.', check: { who: 'one', pick: 'Who was listening?', skill: 'Observation', horror: 1, gain: 1 } },
+    { id: 'lull', title: 'A lull', text: 'The engines beat on, steady as a clock. Nothing happens, which is its own sort of event.' }
   ],
 
   monsterText: {
