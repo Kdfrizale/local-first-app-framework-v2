@@ -14,11 +14,11 @@ const KIND_COST = { lb: 0.1, service: 0.2, cache: 0.15, db: 0.6, queue: 0.1 };
 export const KIND_HUE = { lb: '#94a3b8', service: '#22d3ee', cache: '#facc15', db: '#818cf8', queue: '#fb923c' };
 export const PREFER = { cache_read: ['cache', 'db'], db_read: ['db'], write: ['db'], cpu: ['service'], webhook: ['queue', 'service'] };
 export const BLURB = {
-  lb: 'Spreads requests across its targets. It never finishes work itself.',
-  service: 'Application logic. It holds a connection while it waits on anything downstream.',
-  cache: 'Memory-backed reads. Hit rate grows with cache size relative to the working set.',
-  db: 'Durable storage. Writes commit here. Reads cost disk IO unless the buffer pool holds them.',
-  queue: 'Absorbs bursts. Accepts messages until full, then drains them at worker speed.',
+  lb: 'Shares requests between servers, and stops sending to one that has stopped.',
+  service: 'Runs your app. Each request it is working on holds a place until it is answered, including time spent waiting on others.',
+  cache: 'Keeps recent answers in memory, so the same question is not worked out twice.',
+  db: 'Keeps the data. An index lets it find a row without reading the whole table.',
+  queue: 'A waiting line for work that can be done a little later.',
 };
 export const ALGO_LABEL = { round_robin: 'Round robin', least_conn: 'Least connections', least_load: 'Least load (conns + CPU + backlog)', random: 'Random' };
 export const REASON_TEXT = {
@@ -57,6 +57,21 @@ export function defaultCfg(kind, size, lbAlgo = 'least_load') {
     ruleCostMs: null, // CPU per request for the scenario's rules at this service (null: as configured by the scenario)
     hbIntervalMs: 1000, hbMisses: 3, // health checks, used by load balancers
   };
+}
+
+/** What the whole design costs an hour. Assumed prices; only the differences matter. */
+export function costPerHour(g) {
+  let c = 0;
+  for (const { cfg: k } of g.nodes.values()) c += k.cores * 0.04 + (k.memMb / 1024) * 0.006 + (k.iops / 1000) * 0.03 + (k.netMbps / 1000) * 0.02;
+  return c;
+}
+
+/** A node's settings at another size: hardware follows the size, the player's choices stay. */
+const CHOICES = ['lbAlgo', 'indexCount', 'ttlSec', 'invalidateOnWrite', 'negTtlSec', 'restartWave', 'drainSec', 'ruleCostMs', 'hbIntervalMs', 'hbMisses'];
+export function resized(n, size) {
+  const cfg = defaultCfg(n.kind, size, n.cfg.lbAlgo);
+  for (const k of CHOICES) if (k in n.cfg) cfg[k] = n.cfg[k];
+  return cfg;
 }
 
 export function baseMemMb(n) {

@@ -43,3 +43,16 @@ practice challenge can be won.
   cost nothing and do not fail under load.
 * Not modelled: replication, sharding, autoscaling, network partitions, packet loss,
   slow-but-alive nodes.
+
+## Stars and prices
+
+A node costs $0.04 an hour a core, $0.006 a GB of memory, $0.03 a thousand disk
+IOPS and $0.02 a Gbit/s of link. The prices are assumed; only the differences matter.
+
+A level gives a star for holding (its failure and latency limits), one for margin
+(failures at or under a tighter rate) and one for budget (an hourly cost). All three
+can be won at once: `tests/serverways-teaching.test.mjs` shows it for the incidents
+and `node tests/serverways-stars.mjs` for the challenges. A screen run picks a new
+seed, so a design close to a limit can pass one run and miss the next.
+
+It has not been tested that playing this teaches anything.

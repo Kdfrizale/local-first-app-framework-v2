@@ -1,5 +1,7 @@
 // The incidents and the practice challenges. Real outages that inspired some are anonymised.
 
+import { BASIC_SCENARIOS } from './basics.js';
+
 /* ============================ incidents ============================ */
 // Each incident opens with the shipped architecture. Investigate it (a run that collects evidence),
 // diagnose the cause from the evidence, then fix the design.
@@ -319,4 +321,27 @@ export const PRACTICE_SCENARIOS = [
   },
 ];
 
-export const SCENARIOS = [...INCIDENT_SCENARIOS, ...PRACTICE_SCENARIOS];
+// The level list reads easiest first.
+const TIERS = ['easy', 'intermediate', 'advanced'];
+const byTier = [...INCIDENT_SCENARIOS].sort((a, b) => TIERS.indexOf(a.incident.tier) - TIERS.indexOf(b.incident.tier));
+export const SCENARIOS = [...BASIC_SCENARIOS, ...byTier, ...PRACTICE_SCENARIOS];
+
+// The two extra stars. `par`: dollars an hour to stay within. `margin`: failure rate to stay
+// under (half the limit where not given). `nudge`: shown after two lost runs, short of the answer.
+// tests/serverways-teaching.test.mjs and serverways-stars.mjs show all three can be won at once.
+const GOALS = {
+  'easy-launch-reads': { par: 2.10, nudge: 'Count how often the database reads the same row. What could answer the repeats?' },
+  'int-uneven-workers': { par: 2.45, nudge: 'Compare the two services: their sizes, and how many requests each is sent. Then check whether both together are enough.' },
+  'int-prices-lingered': { par: 2.10, nudge: 'What happens to a cached price when the price changes? Then look at what a missed read costs the database.' },
+  'adv-search-scans': { par: 2.00, margin: 0.016, nudge: 'Two costs stack up on one disk: how much each read scans, and how often the same read repeats.' },
+  'int-dead-backend': { par: 2.45, margin: 0.0095, nudge: 'How long does the balancer take to notice a stopped node? Tap the balancer.' },
+  'int-ghost-products': { par: 1.50, nudge: 'What does the cache remember when the answer is "no such product"?' },
+  'adv-rollout-cache-storm': { par: 3.30, nudge: 'Two things hurt: requests cut off by the stop, and every cache going cold at once. Tap each cache.' },
+  'adv-global-rule-cpu': { par: 2.45, nudge: 'What does each request cost on a service now? Tap the services, and check every one.' },
+  launch: { par: 2.80, nudge: 'Indexes are cheap. Big nodes are not. Tap the database.' },
+  viral: { par: 3.00, nudge: 'Find which tier pays for webhooks, then grow only that one.' },
+  stampede: { par: 4.50, nudge: 'Misses go to a very large table. How much of the working set does one cache hold? Tap it.' },
+  writes: { par: 5.40, nudge: 'Every index is one more page to write. Writes spread over more databases.' },
+  blackfriday: { par: 6.50, nudge: 'Open Telemetry, find the part that fills first, fix it, and run again.' },
+};
+for (const s of [...byTier, ...PRACTICE_SCENARIOS]) Object.assign(s, { margin: s.maxFailRate / 2 }, GOALS[s.id]); // first steps carry their own

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0b0e1b">
   <meta name="description" content="Build request-handling systems and watch them break under load.">
@@ -17,34 +17,61 @@
 </head>
 <body>
 <header class="top">
-  <div class="logo"><span class="logo-mark" id="logoMark"></span><span>Serverways</span></div>
-  <div class="pills" id="scens" role="group" aria-label="Scenario"></div>
-  <div class="seg" id="levels" role="group" aria-label="Difficulty">
-    <button data-level="beginner" aria-pressed="true">Beginner</button>
-    <button data-level="intermediate" aria-pressed="false">Intermediate</button>
-    <button data-level="advanced" aria-pressed="false">Advanced</button>
-  </div>
+  <div class="logo"><span class="logo-mark" id="logoMark"></span><span class="logo-name">Serverways</span></div>
+  <button type="button" id="levelBtn" aria-haspopup="dialog"></button>
   <div class="hud">
-    <div class="stat"><span>Throughput</span><b id="m-rps">–</b></div>
+    <div class="stat"><span>Req/s</span><b id="m-rps">–</b></div>
     <div class="stat"><span>Success</span><b id="m-ok">–</b></div>
-    <div class="stat"><span>p95</span><b id="m-p95">–</b></div>
-    <div class="stat"><span>Cost</span><b id="m-cost">–</b></div>
+    <div class="stat"><span>p95 ms</span><b id="m-p95">–</b></div>
+    <div class="stat"><span>Cost/hr</span><b id="m-cost">–</b></div>
     <div class="stat streak" id="streakBox"><span>Streak</span><b id="m-streak">0</b></div>
     <div class="stat"><span>Time</span><b id="m-time">–</b></div>
   </div>
+  <button type="button" class="icon-btn" id="dashBtn" title="Telemetry (T)" aria-label="Telemetry"></button>
+  <button type="button" class="icon-btn" id="menuBtn" title="Settings" aria-label="Settings" aria-haspopup="dialog"></button>
 </header>
 
 <nav class="rail" id="rail" aria-label="Tools"></nav>
 
 <section class="stage" id="stage">
   <canvas id="cv" aria-label="Architecture canvas"></canvas>
+  <div class="over">
+    <button type="button" id="goal"></button>
+    <p id="coach" role="status"></p>
+    <div class="legend" id="types"></div>
+  </div>
+  <div id="hint" role="status"></div>
   <div id="banner"></div>
   <div id="result" hidden></div>
-  <div id="dash" class="dash" hidden role="dialog" aria-label="Telemetry">
+  <div class="zoom" role="group" aria-label="View">
+    <button type="button" id="zIn" title="Zoom in (+)">+</button>
+    <button type="button" id="zOut" title="Zoom out (-)">−</button>
+    <button type="button" id="zFit" title="Fit view (0)">Fit</button>
+    <button type="button" id="undoBtn" title="Undo (Ctrl+Z)" disabled>Undo</button>
+  </div>
+</section>
+
+<aside class="panel" id="panel" aria-live="polite"></aside>
+
+<footer class="dock">
+  <div class="speed">
+    <button type="button" class="btn" id="speedBtn" aria-haspopup="true" aria-expanded="false" title="Speed"></button>
+    <div class="speeds" id="speeds" role="group" aria-label="Speed" hidden></div>
+  </div>
+  <button type="button" class="icon-btn" id="restartBtn" title="Restart run (R)" aria-label="Restart run" hidden></button>
+  <button type="button" id="editBtn" hidden></button>
+  <button type="button" id="runBtn"></button>
+</footer>
+
+<div id="dash" class="dash" hidden role="dialog" aria-label="Telemetry">
   <div class="dash-card">
     <div class="dash-head">
       <div><h2>Telemetry</h2><span class="muted" id="dashSub">Sampled every 250 ms of simulated time</span></div>
-      <button class="icon-btn" id="dashClose" aria-label="Close telemetry">✕</button>
+      <div class="seg" id="dashViews" role="group" aria-label="View">
+        <button type="button" data-view="metrics" aria-pressed="true">Charts</button>
+        <button type="button" data-view="traces" aria-pressed="false">Traces</button>
+      </div>
+      <button type="button" class="icon-btn" id="dashClose" aria-label="Close telemetry">✕</button>
     </div>
     <div class="dash-body">
       <aside class="dash-side">
@@ -65,28 +92,30 @@
     </div>
   </div>
 </div>
-<div class="zoom" role="group" aria-label="View">
-    <button id="zIn" title="Zoom in (+)">+</button>
-    <button id="zOut" title="Zoom out (-)">−</button>
-    <button id="zFit" title="Fit view (0)">Fit</button>
-    <button id="zFull" title="Expand (F)">Expand</button>
-  </div>
-</section>
 
-<aside class="panel" id="panel" aria-live="polite"></aside>
+<dialog id="levelsDlg" class="sheet" aria-label="Levels">
+  <header><div><h2>Levels</h2><p class="muted" id="starTotal"></p></div><button type="button" class="btn" data-close>Close</button></header>
+  <div id="scens"></div>
+</dialog>
 
-<footer class="dock">
-  <div class="legend" id="types"></div>
-  <div class="ctrl">
-    <span id="hint" role="status"></span>
-    <div class="speeds" id="pkts" role="group" aria-label="Packets shown"></div>
-    <div class="speeds" id="speeds" role="group" aria-label="Speed"></div>
-    <button class="icon-btn" id="dashBtn" title="Telemetry (T)"></button>
-    <button class="icon-btn" id="soundBtn" aria-pressed="true" title="Sound"></button>
-    <button class="icon-btn" id="restartBtn" title="Restart run (R)" hidden></button>
-    <button id="editBtn" hidden></button>
-    <button id="runBtn"></button>
+<dialog id="menuDlg" class="sheet" aria-label="Settings">
+  <header><h2>Settings</h2><button type="button" class="btn" data-close>Close</button></header>
+  <h3>Difficulty</h3>
+  <div class="seg" id="levels" role="group" aria-label="Difficulty">
+    <button type="button" data-level="beginner" aria-pressed="true">Beginner</button>
+    <button type="button" data-level="intermediate" aria-pressed="false">Intermediate</button>
+    <button type="button" data-level="advanced" aria-pressed="false">Advanced</button>
   </div>
-</footer>
+  <h3>Packets drawn</h3>
+  <div class="seg" id="pkts" role="group" aria-label="Packets drawn"></div>
+  <h3>What is left out</h3>
+  <p class="muted">A model, not a real system: costs and timings are assumed, and there is no replication, sharding, autoscaling or packet loss. It has not been tested that playing it teaches.</p>
+  <h3>This device</h3>
+  <div class="row">
+    <button type="button" class="btn" id="soundBtn" aria-pressed="true"></button>
+    <button type="button" class="btn" id="zFull" title="Full screen (F)">Full screen</button>
+    <button type="button" id="sync" class="btn pill" aria-label="Sync status and settings"></button>
+  </div>
+</dialog>
 </body>
 </html>

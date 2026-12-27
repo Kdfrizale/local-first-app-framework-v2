@@ -1,9 +1,18 @@
 // The game: canvas, panels, sound and telemetry on top of sim.js.
-import { ENTRY, WORLD_W, ENTRY_POS, REQ_TYPES, REQ_COLOR, REQ_LABEL, KIND_LABEL, KIND_ICON, KIND_HUE, BLURB, ALGO_LABEL, REASON_TEXT, defaultCfg, makeNode, graphFromPreset, WORLD_H } from './model.js';
+import { ENTRY, WORLD_W, ENTRY_POS, REQ_TYPES, REQ_COLOR, REQ_LABEL, KIND_LABEL, KIND_ICON, KIND_HUE, BLURB, ALGO_LABEL, REASON_TEXT, defaultCfg, makeNode, graphFromPreset, resetRuntime, resized, costPerHour as graphCost, WORLD_H } from './model.js';
 import { SCENARIOS } from './scenarios.js';
 import { VIS_HOP_MS, Sim } from './sim.js';
-import { registerServiceWorker } from './lib/pwa.js';
+import { registerServiceWorker, keepStorage } from './lib/pwa.js';
 import { toast } from './lib/ui.js';
+import { openStore } from './lib/store.js';
+import { createSyncEngine } from './lib/sync.js';
+import { createScheduler } from './lib/scheduler.js';
+import { mountSyncUI } from './lib/sync-ui.js';
+import config from './app.config.js';
+import { layoutFor, toView, toWorld, wire as wireIn, frame as frameFor, freeSpot } from './layout.js';
+import { SAMPLE_MS, newTele, sampleTelemetry, noteFailure } from './telemetry.js';
+import { blame } from './blame.js';
+import { createProgress } from './progress.js';
 
 /* ============================ icons ============================ */
 // 24x24 path data shared by the DOM (toolbar) and the canvas (nodes), so they always match.
@@ -26,6 +35,7 @@ const ICON = {
   star: { d: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', fill: true },
   reset: { d: 'M4 12a8 8 0 1 0 2.4-5.7 M4 4v4h4' },
   chart: { d: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2' },
+  menu: { d: 'M4 7h10 M18 7h2 M4 17h2 M10 17h10 M16 7a2 2 0 1 0-4 0 2 2 0 1 0 4 0 M10 17a2 2 0 1 0-4 0 2 2 0 1 0 4 0' },
 };
 
 function iconSvg(name, cls = '') {
@@ -142,43 +152,112 @@ const sound = (() => {
 
 const app = {
   g: { nodes: new Map(), edges: [], nextId: 1 },
-  level: 'beginner', tool: 'select', placeKind: 'service', from: null, sel: null,
-  scen: SCENARIOS[0], sim: null, phase: 'design', speed: 1, acc: 0, streak: 0, bestStreak: 0, packetRate: 1, stage: 'brief', lastSim: null, diagFeedback: '',
+  level: 'beginner', bet: null, misses: {}, ran: {}, coach: null, tool: 'select', placeKind: 'service', from: null, sel: null,
+  scen: SCENARIOS[0], sim: null, phase: 'design', speed: 4, acc: 0, streak: 0, bestStreak: 0, packetRate: 1, stage: 'brief', lastSim: null, diagFeedback: '',
+  culprit: null, prevRun: null,
 };
 
 const $ = id => document.getElementById(id);
 const cv = $('cv');
 const ctx = cv.getContext('2d');
 const DPR = Math.min(1.5, window.devicePixelRatio || 1);
-const NW = 160, NH = 88; // node card size in CSS px
 const FONT_DISPLAY = '"Space Grotesk", "Avenir Next", system-ui, sans-serif';
 const FONT_BODY = '"Inter", "Segoe UI", system-ui, sans-serif';
 
 const STORE = 'serverways.save.v2';
-function save() {
-  const data = {
+
+let store = null;
+try { store = await openStore(config); } catch (e) { /* IndexedDB blocked: progress lasts until the page closes */ }
+const progress = createProgress(store);
+let syncedDesign = ''; // the design as last written to, or read from, the synced store
+let remoteWaiting = false; // another device's changes have arrived and are not on the bench yet
+
+function snapshot() {
+  return {
     nodes: [...app.g.nodes.values()].map(n => ({ id: n.id, kind: n.kind, x: n.x, y: n.y, size: n.size, cfg: n.cfg })),
-    edges: app.g.edges, nextId: app.g.nextId, level: app.level, scen: app.scen.id,
+    edges: app.g.edges, nextId: app.g.nextId, level: app.level, scen: app.scen.id, stage: app.stage,
   };
-  try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* storage blocked */ }
+}
+
+/* ---------- undo ---------- */
+const undoStack = [];
+let designNow = null; // the parts and wires as last saved
+const partsOf = d => JSON.stringify({ nodes: d.nodes, edges: d.edges, nextId: d.nextId });
+function remember(data) {
+  const next = partsOf(data);
+  if (designNow !== null && next !== designNow) {
+    undoStack.push(designNow);
+    if (undoStack.length > 60) undoStack.shift();
+  }
+  designNow = next;
+  syncUndo();
+}
+/** A level that brings its own design starts a fresh history. */
+function forgetUndo() {
+  undoStack.length = 0;
+  designNow = partsOf(snapshot());
+  syncUndo();
+}
+function syncUndo() {
+  const b = $('undoBtn');
+  if (b) b.disabled = !undoStack.length || !editable();
+}
+function undo() {
+  if (!editable() || !undoStack.length) return;
+  const d = JSON.parse(undoStack.pop());
+  applyParts(d);
+  designNow = partsOf(snapshot());
+  app.sel = app.from = app.culprit = null;
+  closeSheet();
+  sound.select();
+  save();
+  renderPanel();
+  refreshHint();
+}
+
+/** `push` is false for anything the player did not do, so a new device never overwrites a synced design. */
+function save({ push = true } = {}) {
+  const data = snapshot();
+  const json = JSON.stringify(data);
+  remember(data);
+  try { localStorage.setItem(STORE, json); } catch (e) { /* storage blocked */ }
+  if (push && json !== syncedDesign) {
+    remoteWaiting = false; // what the player just did is newer than anything waiting
+    progress.saveDesign(data);
+  }
+  syncedDesign = json;
+}
+
+function applyParts(d) {
+  const g = { nodes: new Map(), edges: d.edges, nextId: d.nextId };
+  for (const s of d.nodes) {
+    const legacy = s.x <= 1.5 && s.y <= 1.5;
+    const n = makeNode(s.id, s.kind, legacy ? s.x * WORLD_W : s.x, legacy ? s.y * WORLD_H : s.y, s.size);
+    n.cfg = Object.assign(defaultCfg(s.kind, s.size), s.cfg);
+    if (s.cfg.indexCount === undefined) n.cfg.indexCount = s.cfg.indexed ? 1 : 0;
+    g.nodes.set(s.id, n);
+  }
+  app.g = g;
+}
+
+function applyDesign(d) {
+  applyParts(d);
+  app.level = d.level;
+  app.scen = SCENARIOS.find(s => s.id === d.scen) || SCENARIOS[0];
+  app.stage = d.stage === 'fix' ? 'fix' : 'brief'; // an unfinished investigation starts again
+  app.sel = null;
+  app.from = null;
+  app.culprit = null;
 }
 
 function load() {
   try {
-    const raw = localStorage.getItem(STORE);
-    if (!raw) return;
-    const d = JSON.parse(raw);
-    const g = { nodes: new Map(), edges: d.edges, nextId: d.nextId };
-    for (const s of d.nodes) {
-      const legacy = s.x <= 1.5 && s.y <= 1.5;
-      const n = makeNode(s.id, s.kind, legacy ? s.x * WORLD_W : s.x, legacy ? s.y * WORLD_H : s.y, s.size);
-      n.cfg = Object.assign(defaultCfg(s.kind, s.size), s.cfg);
-      if (s.cfg.indexCount === undefined) n.cfg.indexCount = s.cfg.indexed ? 1 : 0;
-      g.nodes.set(s.id, n);
-    }
-    app.g = g;
-    app.level = d.level;
-    app.scen = SCENARIOS.find(s => s.id === d.scen) || SCENARIOS[0];
+    const synced = progress.design();
+    const raw = synced ? null : localStorage.getItem(STORE);
+    const d = synced ? structuredClone(synced) : raw && JSON.parse(raw);
+    if (!d) return;
+    applyDesign(d);
+    syncedDesign = JSON.stringify(snapshot());
   } catch (e) { /* corrupt save: start clean */ }
 }
 
@@ -186,40 +265,54 @@ function load() {
 
 const cam = { x: 0, y: 0, z: 1, userMoved: false };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-/* World coordinates are drawn directly; the camera transform is applied to the context. */
-function toPx(p) { return p; }
-function worldAt(sx, sy) { return { x: cam.x + sx / cam.z, y: cam.y + sy / cam.z }; }
+const inWorld = p => ({ x: clamp(p.x, 40, WORLD_W - 40), y: clamp(p.y, 40, WORLD_H - 40) });
+let stageW = 0, stageH = 0;
+let view = layoutFor(1200, 700); // left to right, or top to bottom on a tall screen (layout.js)
+/* Design coordinates become view coordinates; the camera transform is applied to the context. */
+function toPx(p) { return toView(view, p); }
+function viewAt(sx, sy) { return { x: cam.x + sx / cam.z, y: cam.y + sy / cam.z }; }
 function fitView() {
-  let w = WORLD_W * 0.9, h = WORLD_H * 0.9, cx = WORLD_W / 2, cy = WORLD_H / 2;
-  const phone = stageW < 700;
-  const all = [ENTRY_POS, ...app.g.nodes.values()];
-  if (phone && all.length > 1) { // a phone frames what is placed, not the whole empty world
-    const xs = all.map(n => n.x), ys = all.map(n => n.y);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    w = x1 - x0 + NW + 24;
-    h = y1 - y0 + NH + 60;
-    cx = (x0 + x1) / 2;
-    cy = (y0 + y1) / 2;
-  }
-  cam.z = Math.max(phone ? 0.3 : 0.35, Math.min(1.25, Math.min(stageW / w, stageH / h)));
-  cam.x = cx - stageW / (2 * cam.z);
-  cam.y = cy - stageH / (2 * cam.z);
+  const f = frameFor(view, stageW, stageH, [...app.g.nodes.values()]);
+  cam.z = f.z;
+  cam.x = f.x;
+  cam.y = f.y;
   cam.userMoved = false;
+  const r = $('result');
+  const low = !r.hidden && r.classList.contains('low');
+  const coached = Boolean($('coach').textContent);
+  if (!low && !app.scen.basic && !coached) return;
+  const head = app.scen.basic || coached ? headroom() : 46; // goals, and the coach under them
+  const room = stageH - (low ? r.firstElementChild.offsetHeight + 20 : 16); // above the card
+  const at = [ENTRY_POS, ...app.g.nodes.values(), ...(app.coach?.ghost ? [app.coach.ghost] : [])].map(toPx);
+  const top = Math.min(...at.map(p => p.y)) - 34, bottom = Math.max(...at.map(p => p.y)) + view.h / 2 + 8;
+  const left = Math.min(...at.map(p => p.x)) - view.w / 2 - 12, right = Math.max(...at.map(p => p.x)) + view.w / 2 + 12;
+  cam.z = Math.min(f.z, Math.max(0.3, Math.min((room - head) / (bottom - top), stageW / (right - left))));
+  cam.x = (left + right) / 2 - stageW / (2 * cam.z);
+  const spare = low ? 0 : Math.max(0, room - head - (bottom - top) * cam.z) / 2; // centre in what is left
+  cam.y = top - (head + spare) / cam.z;
+}
+/** Space the goals and the coach take at the top of the stage. */
+let coachFoot = 112;
+function headroom() {
+  const el = $('coach');
+  if (el.textContent) coachFoot = el.getBoundingClientRect().bottom - $('stage').getBoundingClientRect().top + 8;
+  return coachFoot;
 }
 function zoomAt(sx, sy, factor) {
-  const before = worldAt(sx, sy);
+  const before = viewAt(sx, sy);
   cam.z = Math.max(0.3, Math.min(2.5, cam.z * factor));
   cam.x = before.x - sx / cam.z;
   cam.y = before.y - sy / cam.z;
   cam.userMoved = true;
 }
 function posOf(id) { return id === ENTRY ? ENTRY_POS : app.g.nodes.get(id); }
-let stageW = 0, stageH = 0;
+/** The curve between two design points, in view coordinates. */
+function wire(a, b) { return wireIn(view, toPx(a), toPx(b)); }
 
 function nodeAt(x, y) {
   for (const n of app.g.nodes.values()) {
     const c = toPx(n);
-    if (Math.abs(x - c.x) < NW / 2 + 6 && Math.abs(y - c.y) < NH / 2 + 6) return n;
+    if (Math.abs(x - c.x) < view.w / 2 + 6 && Math.abs(y - c.y) < view.h / 2 + 6) return n;
   }
   return null;
 }
@@ -227,12 +320,6 @@ function nodeAt(x, y) {
 function entryAt(x, y) {
   const c = toPx(ENTRY_POS);
   return Math.hypot(x - c.x, y - c.y) < 34;
-}
-
-/** Curved wire between two points: control points pull horizontally. */
-function wire(a, b) {
-  const dx = b.x - a.x;
-  return [a, { x: a.x + dx * 0.5, y: a.y }, { x: b.x - dx * 0.5, y: b.y }, b];
 }
 
 function bez(p, t) {
@@ -243,12 +330,12 @@ function bez(p, t) {
   };
 }
 
-function edgeAt(x, y) {
+function edgeAt(x, y, reach = 11) {
   for (let i = 0; i < app.g.edges.length; i++) {
-    const p = wire(toPx(posOf(app.g.edges[i].from)), toPx(posOf(app.g.edges[i].to)));
+    const p = wire(posOf(app.g.edges[i].from), posOf(app.g.edges[i].to));
     for (let k = 0; k <= 24; k++) {
       const q = bez(p, k / 24);
-      if (Math.hypot(x - q.x, y - q.y) < 9 / cam.z) return i;
+      if (Math.hypot(x - q.x, y - q.y) < reach / cam.z) return i;
     }
   }
   return -1;
@@ -257,6 +344,7 @@ function edgeAt(x, y) {
 /* ============================ effects ============================ */
 
 const fx = { parts: [], rings: [], texts: [], shake: 0, confetti: false };
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const trails = new WeakMap();
 const sprites = {};
 
@@ -276,6 +364,7 @@ function glowSprite(color) {
 }
 
 function burst(x, y, color, n = 14, speed = 3) {
+  if (calm.matches) return;
   if (fx.parts.length > 160) return;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
@@ -347,12 +436,11 @@ function onRecord(type, ok, reason, at) {
       ring(e.x, e.y, color);
       floatText(e.x + 34, e.y - 18, '+1', color);
     }
-    if ([10, 25, 50, 100, 200].includes(app.streak)) milestone(app.streak);
     bumpStreak();
   } else {
     app.streak = 0;
     bumpStreak();
-    const p = toPx(at);
+    const p = toPx(at || ENTRY_POS); // a request can fail before it reaches anything
     const now = performance.now();
     if (now - lastFailFx > 120) {
       lastFailFx = now;
@@ -362,19 +450,6 @@ function onRecord(type, ok, reason, at) {
     }
     if (reason === 'connection_limit' || reason === 'oom' || reason === 'queue_full') fx.shake = Math.max(fx.shake, 5);
   }
-}
-
-let bannerTimer = 0;
-function milestone(n) {
-  const b = $('banner');
-  const label = { 10: 'Streak 10', 25: 'On fire 25', 50: 'Unstoppable 50', 100: 'Legendary 100', 200: 'Untouchable 200' }[n] || `Streak ${n}`;
-  b.textContent = label;
-  b.classList.remove('show');
-  void b.offsetWidth;
-  b.classList.add('show');
-  sound.milestone();
-  const e = toPx(ENTRY_POS);
-  burst(e.x + 30, e.y, '#f472b6', 26, 4);
 }
 
 let lastBumpAt = 0;
@@ -409,8 +484,18 @@ function utilOf(n) {
 
 function loadColor(u) { return u < 0.6 ? '#34d399' : u < 0.85 ? '#fbbf24' : '#fb7185'; }
 
+/** Out of 100, never rounding up to "all of them" while some got past. */
+const hitShare = c => Math.min(c.miss ? 99 : 100, Math.round((c.hit / (c.hit + c.miss)) * 100));
 function summary(n) {
+  const seen = app.sim?.stats.cache;
+  if (n.kind === 'cache' && seen && seen.hit + seen.miss > 50) return `answered ${hitShare(seen)}% itself`;
   const c = n.cfg;
+  if (app.scen.basic) {
+    if (n.kind === 'service') return `${c.cores} processors`;
+    if (n.kind === 'db') return 'keeps the data';
+    if (n.kind === 'cache') return 'ready answers';
+    if (n.kind === 'lb') return 'shares the work';
+  }
   switch (n.kind) {
     case 'lb': return c.lbAlgo.replace('_', ' ');
     case 'service': return `${c.maxConn} conns`;
@@ -443,7 +528,7 @@ function drawBackground() {
 
 function drawWires(t) {
   for (const e of app.g.edges) {
-    const p = wire(toPx(posOf(e.from)), toPx(posOf(e.to)));
+    const p = wire(posOf(e.from), posOf(e.to));
     const hot = app.from === e.from;
     ctx.lineCap = 'round';
     ctx.strokeStyle = hot ? 'rgba(34,211,238,0.5)' : 'rgba(148,163,255,0.22)';
@@ -487,6 +572,7 @@ function drawEntry(t) {
 
 function drawNode(n, t) {
   const c = toPx(n);
+  const NW = view.w, NH = view.h, tall = view.portrait;
   const x = c.x - NW / 2, y = c.y - NH / 2;
   const hue = KIND_HUE[n.kind];
   const busy = n.cpu.length + n.disk.length + n.inUse > 0;
@@ -524,51 +610,69 @@ function drawNode(n, t) {
     ctx.setLineDash([]);
   }
 
-  // Icon badge with a live ring when busy
-  const bx = x + 14, by = y + 14, bs = 44;
-  rr(bx, by, bs, bs, 13);
+  // Icon badge with a live ring when busy. A tall screen uses narrower cards with the text underneath.
+  const bs = tall ? 32 : 44;
+  const bx = tall ? c.x - bs / 2 : x + 14, by = tall ? y + 7 : y + 14;
+  rr(bx, by, bs, bs, tall ? 11 : 13);
   ctx.fillStyle = hue + '33';
   ctx.fill();
   if (busy) {
     const p = 0.5 + 0.5 * Math.sin(t / 160);
     ctx.beginPath();
-    ctx.arc(bx + bs / 2, by + bs / 2, bs / 2 + 3 + p * 5, 0, Math.PI * 2);
+    ctx.arc(bx + bs / 2, by + bs / 2, bs / 2 + 2 + p * 4, 0, Math.PI * 2);
     ctx.strokeStyle = hue + Math.round(120 - p * 90).toString(16).padStart(2, '0');
     ctx.lineWidth = 2;
     ctx.stroke();
   }
-  drawIcon(ctx, KIND_ICON[n.kind], bx + bs / 2, by + bs / 2, 26, hue, 2.2);
+  drawIcon(ctx, KIND_ICON[n.kind], bx + bs / 2, by + bs / 2, tall ? 22 : 26, hue, 2.2);
 
   // Labels
-  ctx.textAlign = 'left';
+  ctx.textAlign = tall ? 'center' : 'left';
+  const tx = tall ? c.x : x + 68;
   ctx.fillStyle = '#eef0ff';
-  ctx.font = `600 14px ${FONT_DISPLAY}`;
-  ctx.fillText(KIND_LABEL[n.kind], x + 68, y + 31);
-  ctx.fillStyle = state ? state.col : '#8d94bd';
-  ctx.font = `500 11px ${FONT_BODY}`;
-  ctx.fillText(state ? state.text : summary(n), x + 68, y + 49);
+  ctx.font = `600 ${tall ? 15 : 14}px ${FONT_DISPLAY}`;
+  ctx.fillText(KIND_LABEL[n.kind], tx, tall ? y + 55 : y + 39);
+  ctx.fillStyle = state ? state.col : '#a3a9d0';
+  ctx.font = `500 ${tall ? 12 : 11}px ${FONT_BODY}`;
+  ctx.fillText(state ? state.text : summary(n), tx, tall ? y + 71 : y + 56, tall ? NW - 8 : NW - 74);
 
   // Size chip
   const chip = ['', 'S', 'M', 'L'][n.size];
   ctx.fillStyle = 'rgba(255,255,255,0.08)';
-  rr(x + NW - 34, y + 10, 24, 18, 9);
+  rr(x + NW - 32, y + 9, 24, 18, 9);
   ctx.fill();
   ctx.fillStyle = '#c7cdf5';
   ctx.font = `700 11px ${FONT_DISPLAY}`;
   ctx.textAlign = 'center';
-  ctx.fillText(chip, x + NW - 22, y + 23);
+  ctx.fillText(chip, x + NW - 20, y + 22);
 
   // Load bar
   const u = utilOf(n);
-  rr(x + 14, y + NH - 20, NW - 28, 7, 4);
+  const barY = y + NH - (tall ? 14 : 20);
+  rr(x + 14, barY, NW - 28, 7, 4);
   ctx.fillStyle = 'rgba(255,255,255,0.08)';
   ctx.fill();
   if (u > 0) {
     ctx.save();
-    rr(x + 14, y + NH - 20, Math.max(7, (NW - 28) * u), 7, 4);
+    rr(x + 14, barY, Math.max(7, (NW - 28) * u), 7, 4);
     ctx.fillStyle = loadColor(u);
     ctx.fill();
     ctx.restore();
+  }
+
+  // After a lost run: the part to look at first
+  if (app.culprit?.id === n.id) {
+    rr(x - 7, y - 7, NW + 14, NH + 14, 23);
+    ctx.strokeStyle = `rgba(251,113,133,${0.65 + 0.35 * Math.sin(t / 220)})`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    rr(c.x - 41, y + NH - 1, 82, 19, 10);
+    ctx.fillStyle = '#fb7185';
+    ctx.fill();
+    ctx.fillStyle = '#1a0710';
+    ctx.font = `700 11px ${FONT_BODY}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Look here', c.x, y + NH + 12);
   }
 }
 
@@ -585,7 +689,7 @@ function drawPackets(t) {
     const task = net[ti];
     if (!task.from || !task.to || !task.total || !task.req.vis || task.ret) continue;
     const f = 1 - Math.max(0, task.rem) / task.total;
-    const q = bez(wire(toPx(task.from), toPx(task.to)), f); // same curve as the drawn wire
+    const q = bez(wire(task.from, task.to), f); // same curve as the drawn wire
     const x = q.x, y = q.y;
     const color = REQ_COLOR[task.req.type];
     let tr = trails.get(task);
@@ -603,22 +707,45 @@ function drawPackets(t) {
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    ctx.drawImage(glowSprite(color), x - 14, y - 14, 28, 28);
+    const glow = view.portrait ? 22 : 28;
+    ctx.drawImage(glowSprite(color), x - glow / 2, y - glow / 2, glow, glow);
   }
-  // Work sitting on nodes: small comets in a row above the card, queued messages above too.
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
+/** Work sitting on each part: drawn after the cards, around them. */
+function drawWork() {
+  const s = app.sim;
+  if (!s || app.phase === 'done') return;
+  ctx.globalCompositeOperation = 'lighter';
+  // Work sitting on nodes: small comets in a row below the card, queued messages above it.
+  const NW = view.w, NH = view.h, tall = view.portrait;
+  const perRow = tall ? 8 : 9;
   for (const n of s.g.nodes.values()) {
     const c = toPx(n);
-    n.cpu.filter(t => t.req.vis).slice(0, 18).forEach((task, i) => {
-      const px = c.x - NW / 2 + 16 + (i % 9) * 14, py = c.y + NH / 2 + 12 + Math.floor(i / 9) * 12;
+    n.cpu.filter(t => t.req.vis).slice(0, perRow * 2).forEach((task, i) => {
+      const px = c.x - NW / 2 + 16 + (i % perRow) * 14, py = c.y + NH / 2 + 12 + Math.floor(i / perRow) * 12;
       ctx.drawImage(glowSprite(REQ_COLOR[task.req.type]), px - 7, py - 7, 14, 14);
     });
     n.queue.slice(0, 24).forEach((r, i) => {
-      const px = c.x - NW / 2 + 16 + (i % 10) * 13, py = c.y - NH / 2 - 10 - Math.floor(i / 10) * 12;
+      const px = c.x - NW / 2 + 16 + (i % perRow) * 13, py = c.y - NH / 2 - 10 - Math.floor(i / perRow) * 12;
       ctx.drawImage(glowSprite(REQ_COLOR[r.type]), px - 7, py - 7, 14, 14);
     });
   }
   for (const n of s.g.nodes.values()) {
     const c = toPx(n);
+    const held = n.kind === 'service' || n.kind === 'cache' || n.kind === 'db';
+    const full = held && n.inUse >= n.cfg.maxConn * 0.8;
+    if (tall) { // one line above the card, so neighbours side by side do not collide
+      if (held) {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = full || n.waitQ.length ? '#fbbf24' : '#8d94bd';
+        ctx.font = `600 11px ${FONT_BODY}`;
+        ctx.fillText(n.waitQ.length ? `${n.inUse}/${n.cfg.maxConn} · ${n.waitQ.length} wait` : `${n.inUse}/${n.cfg.maxConn} held`, c.x, c.y - NH / 2 - 8);
+      }
+      continue;
+    }
     n.waitQ.filter(r => r.vis).slice(0, 10).forEach((r, i) => {
       const px = c.x - NW / 2 - 18, py = c.y - NH / 2 + 22 + i * 13;
       ctx.drawImage(glowSprite(REQ_COLOR[r.type]), px - 7, py - 7, 14, 14);
@@ -629,8 +756,7 @@ function drawPackets(t) {
       ctx.font = `600 11px ${FONT_BODY}`;
       ctx.fillText(`waiting ${n.waitQ.length}`, c.x - NW / 2 - 24, c.y - NH / 2 + 12);
     }
-    if (n.kind === 'service' || n.kind === 'cache' || n.kind === 'db') {
-      const full = n.inUse >= n.cfg.maxConn * 0.8;
+    if (held) {
       ctx.textAlign = 'center';
       ctx.fillStyle = full ? '#fbbf24' : '#8d94bd';
       ctx.font = `600 11px ${FONT_BODY}`;
@@ -657,6 +783,7 @@ function drawGrid() {
 }
 
 function draw(now) {
+  if (calm.matches) { fx.shake = 0; fx.confetti = false; }
   const shx = fx.shake ? (Math.random() - 0.5) * fx.shake : 0;
   const shy = fx.shake ? (Math.random() - 0.5) * fx.shake : 0;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -664,9 +791,11 @@ function draw(now) {
   ctx.setTransform(DPR * cam.z, 0, 0, DPR * cam.z, (-cam.x * cam.z + shx) * DPR, (-cam.y * cam.z + shy) * DPR);
   drawGrid();
   drawWires(now);
+  drawPackets(now);
   drawEntry(now);
   for (const n of app.g.nodes.values()) drawNode(n, now);
-  drawPackets(now);
+  drawWork();
+  drawCoach(now);
   stepFx();
   drawFx();
 }
@@ -681,14 +810,7 @@ function canRun() {
   return null;
 }
 
-function costPerHour() {
-  let c = 0;
-  for (const n of app.g.nodes.values()) {
-    const k = n.cfg;
-    c += k.cores * 0.04 + (k.memMb / 1024) * 0.006 + (k.iops / 1000) * 0.03 + (k.netMbps / 1000) * 0.02;
-  }
-  return c;
-}
+const costPerHour = () => graphCost(app.g);
 
 function addNode(kind, x, y) {
   const id = app.g.nextId++;
@@ -701,21 +823,47 @@ function removeNode(id) {
   app.g.edges = app.g.edges.filter(e => e.from !== id && e.to !== id);
   if (app.sel === id) app.sel = null;
   if (app.from === id) app.from = null;
+  if (app.culprit?.id === id) app.culprit = null;
 }
 
-function afterEdit() { save(); renderPanel(); refreshHint(); }
-function editable() { return app.phase === 'design'; }
-function hint(msg) { $('hint').textContent = msg; }
+function afterEdit() {
+  save();
+  renderPanel();
+  refreshHint();
+  if (app.scen.basic) { renderCoach(); fitView(); }
+}
+/* An incident's shipped design is looked at before it is touched. */
+const locked = () => Boolean(app.scen.incident) && app.stage !== 'fix';
+function editable() { return app.phase === 'design' && !locked(); }
+const LOCKED_NOTE = 'Run it and name the cause. Then the tools unlock.';
+let hintTimer;
+/** A short note over the diagram. `fade` clears it after a few seconds. */
+function hint(msg, fade = false) {
+  clearTimeout(hintTimer);
+  $('hint').textContent = msg;
+  if (fade) hintTimer = setTimeout(() => ($('hint').textContent = ''), 4500);
+}
+const touch = () => window.matchMedia('(pointer: coarse)').matches;
 
 function refreshHint() {
-  const msgs = {
-    run: 'Watch the packets. Pause to inspect a node.',
-    paused: 'Paused. Resume, or Stop to edit the design.',
-    done: 'Run over. Read the result, then edit or run again.',
-  };
   const why = app.phase === 'design' ? canRun() : null;
-  hint(app.phase === 'design' ? (why || 'Ready. Press Run to start. Drag nodes to move them, scroll to zoom.') : msgs[app.phase]);
+  hint(app.scen.basic ? '' : why || (app.phase === 'design' && !locked() && firstTime() ? (touch() ? 'Drag to move. Pinch to zoom.' : 'Drag nodes to move them, scroll to zoom.') : ''), !why);
   $('runBtn').classList.toggle('ready', app.phase === 'design' && !why);
+  $('rail').classList.toggle('locked', locked());
+  syncUndo();
+}
+
+/** The how-to-move tip is for the first visit only. */
+let tip = null;
+function firstTime() {
+  if (tip === null) {
+    tip = true;
+    try {
+      tip = !localStorage.getItem('serverways.tipped');
+      localStorage.setItem('serverways.tipped', '1');
+    } catch (e) { /* storage blocked: show it */ }
+  }
+  return tip;
 }
 
 function syncRunButtons() {
@@ -739,7 +887,12 @@ function start() {
   if (why) return hint(why);
   if (app.level === 'beginner' && !inc) for (const n of app.g.nodes.values()) n.cfg.lbAlgo = 'least_load';
   app.sim = new Sim(app.g, app.scen, Date.now() % 1000000);
-  app.sim.on('record', o => onRecord(o.type, o.ok, o.reason, o.at));
+  app.sim.on('record', o => {
+    if (!o.ok) noteFailure(tele, o.at, o.w);
+    onRecord(o.type, o.ok, o.reason, o.at);
+  });
+  app.culprit = null;
+  closeSheet();
   app.sim.visRate = app.packetRate;
   app.sim.on('hop', (req, a, b) => { if (req.vis && vpk.length < 600) vpk.push({ req, from: a, to: b, born: app.vclock }); });
   app.vclock = 0;
@@ -762,17 +915,85 @@ function start() {
 function stop() {
   app.phase = 'design';
   app.sim = null;
+  for (const n of app.g.nodes.values()) resetRuntime(n); // clear the last run's load from the cards
   hideResult();
   renderPanel();
   syncRunButtons();
   refreshHint();
+  updateHud();
+  applyRemote();
+}
+
+/** Keep this run's figures, and any stars it won, for next time and for other devices. */
+function recordRun() {
+  const r = app.sim.result();
+  const inc = app.scen.incident;
+  const counts = r.win && (!inc || app.stage === 'fix'); // an incident is solved after its diagnosis
+  app.prevRun = progress.lastRun(app.scen.id);
+  if (counts) app.misses[app.scen.id] = 0;
+  else if (!r.win && (!inc || app.stage === 'fix')) app.misses[app.scen.id] = (app.misses[app.scen.id] || 0) + 1;
+  progress.record(app.scen.id, {
+    failRate: Math.round(r.failRate * 10000) / 10000,
+    p95: Math.round(r.p95),
+    cost: Math.round(costPerHour() * 100) / 100,
+    win: r.win,
+  }, counts ? starsFor(r) : 0).then(renderLevelBtn);
+  if (store) keepStorage();
+}
+
+const inBudget = () => costPerHour() <= app.scen.par + 1e-9;
+const starsFor = r => (!r.win ? 0 : 1 + (r.failRate <= app.scen.margin) + inBudget());
+const pts1 = v => `${+(v * 100).toFixed(2)}%`;
+const money = v => `$${v.toFixed(2)}`;
+
+/** What each star asks, whether this run met it, and by how much it missed. */
+function starLines(r) {
+  const sc = app.scen, cost = costPerHour();
+  const row = (ok, name, text) => `<li class="${ok ? 'ok' : 'miss'}"><b>${ok ? '✓' : '✗'} ${name}</b> ${text}</li>`;
+  const late = sc.maxP95 ? `, p95 ${Math.round(r.p95)} ms of ${sc.maxP95}${r.latOk ? '' : ` (${Math.round(r.p95 - sc.maxP95)} ms over)`}` : '';
+  return `<ul class="goals">${row(r.win, 'Holds', `${pts1(r.failRate)} failed, limit ${pts1(sc.maxFailRate)}${late}`)}
+    ${row(r.win && r.failRate <= sc.margin, 'Margin', `failures at or under ${pts1(sc.margin)}`)}
+    ${row(r.win && inBudget(), 'Budget', `${money(cost)} an hour of ${money(sc.par)}${inBudget() ? '' : ` (${money(cost - sc.par)} over)`}`)}</ul>`;
+}
+
+/** One thing to try next. */
+function nextGoal(r) {
+  if (!r.win) return '';
+  const want = [];
+  if (r.failRate > app.scen.margin) want.push(`get failures to ${pts1(app.scen.margin)} or less`);
+  if (!inBudget()) want.push(`take ${money(costPerHour() - app.scen.par)} an hour off`);
+  return want.length ? `<p class="next">For all 3 stars: ${want.join(' and ')}.</p>` : '<p class="next">All 3 stars. Safe, with margin, on budget.</p>';
+}
+
+function nudgeHtml(r) {
+  if (r.win || (app.misses[app.scen.id] || 0) < 2) return '';
+  return `<details class="nudge"><summary>Stuck? A nudge</summary><p>${app.scen.nudge}</p></details>`;
+}
+
+/* A result someone else can read without the game. */
+function shareText(r) {
+  const stars = starsFor(r);
+  return `Serverways, ${app.scen.basic ? '' : 'level '}${levelNo(app.scen)} "${levelName(app.scen)}": ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}. ${pts1(r.failRate)} of requests failed (limit ${pts1(app.scen.maxFailRate)}), p95 ${Math.round(r.p95)} ms, ${money(costPerHour())} an hour.`;
+}
+async function share() {
+  const text = shareText(app.lastSim.result());
+  const out = $('shareOut');
+  try {
+    await navigator.clipboard.writeText(text);
+    out.textContent = `Copied: ${text}`;
+  } catch (e) {
+    out.textContent = text; // no clipboard here: select and copy it
+  }
 }
 
 function finishRun() {
   app.phase = 'done';
   vpk = [];
   app.lastSim = app.sim;
+  app.ran[app.scen.id] = true;
+  recordRun();
   syncRunButtons();
+  closeSheet();
   showResult();
   refreshHint();
 }
@@ -816,9 +1037,8 @@ function diagnose(s) {
 function showResultBase() {
   const s = app.sim;
   const r = s.result();
-  let stars = 0;
+  const stars = starsFor(r);
   if (r.win) {
-    stars = r.failRate <= app.scen.maxFailRate / 2 ? 3 : 2;
     sound.win();
     fx.confetti = true;
   } else {
@@ -833,21 +1053,148 @@ function showResultBase() {
   const idx = SCENARIOS.findIndex(x => x.id === app.scen.id);
   const next = r.win && idx < SCENARIOS.length - 1 ? `<button class="btn primary" data-act="next">Next scenario ${iconSvg('play')}</button>` : '';
   const starRow = [0, 1, 2].map(i => `<span class="star ${i < stars ? 'on' : ''}">${iconSvg('star')}</span>`).join('');
+  if (app.scen.basic) return showBasicResult(s, r, stars, starRow);
+  app.culprit = r.win ? null : blame(s, tele, app.g);
   $('result').innerHTML = `<div class="card">
-    <p class="kicker">${r.win ? 'Held' : 'Broke'} · best streak ${app.bestStreak}</p>
+    <p class="kicker">${r.win ? 'Held' : 'Broke'}</p>
     <h2>${r.win ? 'The design held the spike.' : 'The design broke under the spike.'}</h2>
     ${r.win ? `<div class="stars" aria-label="${stars} of 3 stars">${starRow}</div>` : ''}
-    <p>Failure rate <b>${(r.failRate * 100).toFixed(1)}%</b> against a ${(app.scen.maxFailRate * 100).toFixed(0)}% limit, over ${r.total.toLocaleString()} requests.</p>
+    ${starLines(r)}
+    ${nextGoal(r)}
+    <p class="muted">${r.total.toLocaleString()} requests.</p>
+    ${nudgeHtml(r)}
+    ${culpritHtml()}
+    ${compareHtml(r)}
     ${top ? `<h3>What failed</h3><ul>${top}</ul>` : ''}
-    ${dbStatsHtml(s)}
     <h3>What to take away</h3><ul>${tips}</ul>
+    <details class="numbers"><summary>More numbers</summary>${dbStatsHtml(s)}</details>
     <div class="actions">
       <button class="btn" data-act="edit">${iconSvg('connect')}Edit design</button>
       <button class="btn primary" data-act="again">${iconSvg('reset')}Run again</button>
+      ${r.win ? '<button class="btn" data-act="share">Copy result</button>' : ''}
       ${next}
     </div>
+    <p id="shareOut" class="muted share" role="status"></p>
   </div>`;
+  $('result').classList.remove('low');
   $('result').hidden = false;
+}
+
+const RECAP = `<p><b>You now know:</b></p><ul>
+  <li>A <b>server</b> does the work.</li>
+  <li>A <b>load balancer</b> shares it, and survives a failure.</li>
+  <li>A <b>database</b> remembers.</li>
+  <li>A <b>cache</b> keeps ready answers.</li></ul>`;
+
+function showBasicResult(s, r, stars, starRow) {
+  const sc = app.scen;
+  const lost = `${Math.round(r.failRate * 100)} of every 100 requests were lost.`;
+  const miss = r.win && stars < 3 ? starLines(r) : '';
+  const nextUp = SCENARIOS[SCENARIOS.indexOf(sc) + 1];
+  openCard(`<div class="card basic-result"><p class="kicker">${levelNo(sc)}</p>
+    <h2>${r.win ? 'It held.' : 'It broke.'}</h2>
+    ${r.win ? `<div class="stars" aria-label="${stars} of 3 stars">${starRow}</div><p>${sc.why(s)}</p><p>${sc.teaches}</p>${miss}${nextUp.basic ? '' : RECAP}${sc.real ? `<p class="muted"><b>In real life:</b> ${sc.real}</p>` : ''}`
+      : `<p><b>${lost}</b> ${sc.broke(s)}</p>${nudgeHtml(r)}`}
+    <div class="actions">
+      ${r.win ? `<button class="btn primary" data-act="next">${nextUp.basic ? 'Next step' : 'Your first incident'} ${iconSvg('play')}</button><button class="btn" data-act="again">Replay</button>`
+        : `<button class="btn primary" data-act="edit">${iconSvg('connect')}Fix it</button>`}
+    </div></div>`, true);
+  fitView();
+}
+
+/* ---------- the coach: one next step, lit on screen ---------- */
+function coachNow() {
+  if (app.phase !== 'design' || !$('result').hidden) return null;
+  const sc = app.scen;
+  if (sc.basic) return sc.coach({ g: app.g, tool: app.tool === 'place' ? `place:${app.placeKind}` : app.tool, from: app.from, sel: app.sel, ran: Boolean(app.ran[sc.id]) });
+  if (sc.incident && app.stage === 'fix' && !undoStack.length) return { say: 'Your turn. Tap a part to change it, or tap a tool and then a wire to slot a new part in.' };
+  return null;
+}
+function renderCoach() {
+  const c = coachNow();
+  app.coach = c;
+  const el = $('coach');
+  const say = c?.say || '';
+  if (el.textContent !== say) {
+    el.textContent = say;
+    document.body.classList.toggle('coached', Boolean(say));
+    if (say && !cam.userMoved) fitView(); // a longer line needs more room above the diagram
+  }
+  const lit = !c ? null : c.size && app.sel !== null ? document.querySelector(`#panel [data-size="${c.size}"]`)
+    : c.tool === 'run' ? $('runBtn')
+    : c.tool ? document.querySelector(c.tool.startsWith('place:') ? `#rail [data-kind="${c.tool.slice(6)}"]` : `#rail [data-tool="${c.tool}"]`) : null;
+  for (const b of document.querySelectorAll('.lit')) if (b !== lit) b.classList.remove('lit');
+  lit?.classList.add('lit');
+  // where the coach is pointing, in stage pixels (read by the browser tests)
+  const px = q => [Math.round((q.x - cam.x) * cam.z), Math.round((q.y - cam.y) * cam.z)];
+  const at = [...(c?.ghost ? [px(toPx(c.ghost))] : []), ...(c?.ring || []).filter(posOf).map(id => px(toPx(posOf(id)))),
+    ...(c?.wire && app.g.edges.some(e => e.from === c.wire[0] && e.to === c.wire[1]) ? [px(bez(wire(posOf(c.wire[0]), posOf(c.wire[1])), 0.5))] : [])];
+  el.dataset.at = JSON.stringify(at);
+}
+/** Rings and a bright wire where the coach is pointing. */
+function drawCoach(t) {
+  const c = app.coach;
+  if (!c) return;
+  if (c.ghost) {
+    const q = toPx(c.ghost);
+    ctx.save();
+    ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = 'rgba(250,204,21,.75)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(q.x - view.w / 2, q.y - view.h / 2, view.w, view.h, 18);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(250,204,21,.85)';
+    ctx.font = `700 14px ${FONT_BODY}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Here', q.x, q.y + 5);
+    ctx.restore();
+  }
+  const pulse = calm.matches ? 0.5 : 0.5 + 0.5 * Math.sin(t / 240);
+  ctx.strokeStyle = `rgba(250,204,21,${0.55 + 0.45 * pulse})`;
+  ctx.lineWidth = 3;
+  if (c.wire && app.g.edges.some(e => e.from === c.wire[0] && e.to === c.wire[1])) {
+    const p = wire(posOf(c.wire[0]), posOf(c.wire[1]));
+    ctx.lineWidth = 6 + 4 * pulse;
+    ctx.beginPath();
+    ctx.moveTo(p[0].x, p[0].y);
+    ctx.bezierCurveTo(p[1].x, p[1].y, p[2].x, p[2].y, p[3].x, p[3].y);
+    ctx.stroke();
+  }
+  for (const id of c.ring || []) {
+    const at = posOf(id);
+    if (!at) continue;
+    const q = toPx(at), grow = 6 * pulse;
+    ctx.beginPath();
+    if (id === ENTRY) ctx.arc(q.x, q.y, 32 + grow, 0, Math.PI * 2);
+    else ctx.roundRect(q.x - view.w / 2 - 6 - grow, q.y - view.h / 2 - 6 - grow, view.w + 12 + grow * 2, view.h + 12 + grow * 2, 22);
+    ctx.stroke();
+  }
+}
+
+function culpritHtml() {
+  const c = app.culprit;
+  const n = c && app.g.nodes.get(c.id);
+  if (!n) return '';
+  const name = `${KIND_LABEL[n.kind]} #${n.id}`;
+  return `<div class="culprit"><b>Look at ${name} first</b><p>${c.saw}. Inspect ${c.look}.</p>
+    <button class="btn" data-act="inspect">${iconSvg('chart')}Show its chart</button></div>`;
+}
+
+/** This run beside the last one on this level. Lower is better in every row. */
+function compareHtml(r) {
+  const was = app.prevRun;
+  if (!was) return '';
+  const row = (label, now, before, fmt) => {
+    const a = fmt(now), b = fmt(before);
+    const mark = a === b ? '' : now > before ? ' <span class="up">▲</span>' : ' <span class="down">▼</span>';
+    return [label, `${a}${mark}`, b];
+  };
+  return `<h3>Compared with your last run</h3><div class="cmp">${tbl(['', 'This run', 'Last run'], [
+    row('Failed', r.failRate, was.failRate, v => `${(v * 100).toFixed(1)}%`),
+    row('p95', Math.round(r.p95), was.p95, v => `${v} ms`),
+    row('Cost an hour', Math.round(costPerHour() * 100) / 100, was.cost, v => `$${v.toFixed(2)}`),
+  ])}</div>`;
 }
 
 function showResult() {
@@ -863,11 +1210,24 @@ function showResult() {
     const card = $('result').querySelector('.card');
     card.querySelector('h2').textContent = r.win ? 'Incident resolved' : 'Still open';
     card.querySelector('.kicker').textContent = `${inc.tier} incident · ${r.win ? 'resolved' : 'open'}`;
-    card.insertAdjacentHTML('afterbegin', postmortemHtml(inc));
+    // Solved: the stars, then the story. Still open: it stays folded, because it names the fix.
+    if (r.win) card.querySelector('.actions').insertAdjacentHTML('beforebegin', postmortemHtml(inc));
+    else card.querySelector('.actions').insertAdjacentHTML('afterend', `<details><summary>Postmortem (gives away the fix)</summary>${postmortemHtml(inc)}</details>`);
   }
 }
 
-function hideResult() { $('result').hidden = true; }
+/** `low` leaves the diagram in sight and tappable above the card. */
+function openCard(html, low = false) {
+  const r = $('result');
+  r.classList.toggle('low', low);
+  r.innerHTML = html;
+  r.hidden = false;
+}
+function hideResult() {
+  const wasLow = !$('result').hidden && $('result').classList.contains('low');
+  $('result').hidden = true;
+  if (wasLow && !cam.userMoved) fitView();
+}
 
 const pctTxt = v => `${(v * 100).toFixed(1)}%`;
 
@@ -883,7 +1243,7 @@ function evidenceFor(s) {
     const cpu = N.cpu.filter(Number.isFinite);
     const avg = cpu.reduce((a2, b2) => a2 + b2, 0) / Math.max(1, cpu.length);
     const peak = cpu.length ? Math.max(...cpu) : 0;
-    out.push(`${N.name} #${id}: average CPU ${pctTxt(avg)}, peak ${pctTxt(peak)}`);
+    out.push(`${N.name} #${id}: processors ${pctTxt(avg)} busy on average, ${pctTxt(peak)} at worst`);
   }
   const r = s.result();
   out.push(`Failure rate ${pctTxt(r.failRate)}, p95 ${Math.round(s.p95(10000))} ms`);
@@ -892,7 +1252,7 @@ function evidenceFor(s) {
   return out;
 }
 
-function loadIncident(sc) {
+function loadIncident(sc, { push = true } = {}) {
   app.scen = sc;
   app.g = graphFromPreset(sc.incident.preset);
   app.sel = null;
@@ -900,26 +1260,79 @@ function loadIncident(sc) {
   app.stage = 'brief';
   app.lastSim = null;
   app.diagFeedback = '';
+  app.culprit = null;
+  app.bet = null;
+  forgetUndo();
   if (app.level === 'beginner') { app.level = 'intermediate'; syncLevel(); }
   stop();
   syncScenarios();
-  save();
+  save({ push });
   showBrief();
-  if (onPhone()) fitView();
+  fitView();
+}
+
+function setSpeed(x) {
+  app.speed = x;
+  for (const b of document.querySelectorAll('#speeds button')) b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === x));
+  $('speedBtn').textContent = `${x}×`;
+}
+
+/** What the screen shows follows the kind of level: a first step shows only what it uses. */
+function syncMode() {
+  const basic = Boolean(app.scen.basic);
+  document.body.classList.toggle('basic', basic);
+  document.body.classList.toggle('first', app.scen.id === 'basic-server');
+  for (const b of document.querySelectorAll('#rail .tool')) {
+    const t = b.dataset.tool;
+    b.hidden = basic && t !== 'select' && !app.scen.tools.includes(t === 'place' ? b.dataset.kind : t);
+  }
+}
+
+function loadBasic(sc, { push = true } = {}) {
+  app.scen = sc;
+  app.g = graphFromPreset(sc.preset);
+  app.sel = null;
+  app.from = null;
+  app.stage = 'brief';
+  app.lastSim = null;
+  app.culprit = null;
+  app.bet = null;
+  app.prevRun = null;
+  delete app.ran[sc.id];
+  setSpeed(2);
+  forgetUndo();
+  stop();
+  syncScenarios();
+  setTool('select');
+  save({ push });
+  fitView();
 }
 
 function pick(sc) {
   sound.select();
+  if (app.scen.basic && !sc.basic) setSpeed(4);
+  if (sc.basic) return loadBasic(sc);
   if (sc.incident) return loadIncident(sc);
   setScenario(sc);
 }
 
 function showBrief() {
   const inc = app.scen.incident;
-  $('result').innerHTML = `<div class="card"><p class="kicker">${inc.tier} incident</p><h2>${inc.title}</h2>
-    <p><b>Alert.</b> ${inc.alert}</p><p>${inc.brief}</p>${inc.timeline ? `<p><b>Timeline.</b> ${inc.timeline}</p>` : ''}<p class="muted">${inc.constraint}</p>
-    <div class="actions"><button class="btn primary" data-act="investigate">${iconSvg('play')}Investigate the shipped design</button></div></div>`;
-  $('result').hidden = false;
+  openCard(`<div class="card"><p class="kicker">${inc.tier} incident</p><h2>${inc.title}</h2>
+    <p class="alert-text">${inc.alert}</p>${inc.timeline ? `<p class="muted timeline">${inc.timeline}</p>` : ''}
+    <p class="bet"><b>Place your bet:</b> tap the part that gives out first.</p>
+    <div class="actions"><button class="btn" data-act="investigate">${iconSvg('play')}Investigate the shipped design</button>${BASICS.some(b => progress.stars(b.id)) ? '' : '<button class="btn link" data-act="basics">New to servers? Start here</button>'}</div></div>`, true);
+  fitView();
+}
+
+/** How the bet placed before the run compares with what the run's counters point at. */
+function betHtml(s) {
+  if (!app.bet) return '';
+  const found = blame(s, tele, app.g);
+  const n = found && app.g.nodes.get(found.id);
+  if (!n) return '';
+  const right = n.kind === app.bet.kind;
+  return `<p class="betline ${right ? 'yes' : 'no'}"><b>${right ? 'Good bet.' : 'Not where you bet.'}</b> You picked the ${KIND_LABEL[app.bet.kind].toLowerCase()}. ${right ? 'The run agrees' : `The run points at ${KIND_LABEL[n.kind]} #${n.id}`}: ${found.saw[0].toLowerCase()}${found.saw.slice(1)}.</p>`;
 }
 
 function showDiagnosis(s) {
@@ -928,11 +1341,11 @@ function showDiagnosis(s) {
   const ev = evidenceFor(s);
   const opts = inc.diagnose.options.map((o, i) => `<button class="btn diag" data-act="diag" data-i="${i}">${o.label}</button>`).join('');
   const note = app.diagFeedback ? `<p class="note">${app.diagFeedback}</p>` : '';
-  $('result').innerHTML = `<div class="card"><p class="kicker">Diagnose · ${inc.tier} incident</p><h2>${inc.title}</h2>
+  openCard(`<div class="card"><p class="kicker">Diagnose · ${inc.tier} incident</p><h2>${inc.title}</h2>
+    ${betHtml(s)}
     <h3>Evidence from the investigation run</h3><ul>${ev.map(e => `<li>${e}</li>`).join('')}</ul>
     <h3>${inc.diagnose.question}</h3>
-    <div class="actions" style="flex-direction:column;align-items:stretch">${opts}</div>${note}</div>`;
-  $('result').hidden = false;
+    <div class="actions" style="flex-direction:column;align-items:stretch">${opts}</div>${note}</div>`);
 }
 
 function answerDiagnosis(i) {
@@ -940,7 +1353,9 @@ function answerDiagnosis(i) {
   if (opt.ok) {
     app.stage = 'fix';
     app.diagFeedback = '';
-    $('result').innerHTML = `<div class="card"><p class="kicker">Diagnosis confirmed</p><h2>${opt.label}</h2><p>${opt.why}</p>
+    save();
+    refreshHint();
+    $('result').innerHTML = `<div class="card"><p class="kicker">Diagnosis confirmed</p><h2>${opt.label}</h2><p>${opt.why}</p><p class="muted">Rule for the fix: ${app.scen.incident.constraint}</p>
       <div class="actions"><button class="btn primary" data-act="fix">${iconSvg('connect')}Design the fix</button></div></div>`;
     sound.milestone();
   } else {
@@ -990,33 +1405,72 @@ function pumpSound(s) {
 
 /* ============================ HUD and panels ============================ */
 
+const SHORT_LABEL = { cache_read: 'Cached', db_read: 'Read', write: 'Write', cpu: 'CPU', webhook: 'Hook' };
 function updateHud() {
   const s = app.sim;
   const total = s ? s.stats.ok + s.stats.fail : 0;
   $('m-rps').textContent = s ? s.currentRps().toFixed(0) : '–';
   $('m-ok').textContent = total ? `${((s.stats.ok / total) * 100).toFixed(1)}%` : '–';
-  $('m-p95').textContent = s ? `${Math.round(s.p95())} ms` : '–';
-  $('m-cost').textContent = `$${costPerHour().toFixed(2)}/hr`;
+  $('m-p95').textContent = s ? `${Math.round(s.p95())}` : '–';
+  $('m-cost').textContent = `$${costPerHour().toFixed(2)}`;
   $('m-time').textContent = s ? `${Math.max(0, app.scen.durationSec - s.t / 1000).toFixed(0)}s` : `${app.scen.durationSec}s`;
-  $('types').innerHTML = REQ_TYPES.map(t => {
-    const b = s ? s.stats.byType[t] : { ok: 0, fail: 0 };
-    return `<span class="leg" style="color:${REQ_COLOR[t]}"><i style="background:${REQ_COLOR[t]}"></i><span style="color:#dfe3ff">${REQ_LABEL[t]}</span><b>${b.ok}</b><span class="bad">${b.fail}</span></span>`;
+  drawGoal(s, total);
+  $('types').innerHTML = !s ? '' : REQ_TYPES.filter(t => app.scen.mix[t] > 0).map(t => {
+    const b = s.stats.byType[t];
+    return `<span class="leg" title="${REQ_LABEL[t]}"><i style="background:${REQ_COLOR[t]}"></i>${SHORT_LABEL[t]}<b>${b.ok}</b><span class="bad">${b.fail}</span></span>`;
   }).join('');
+}
+
+/* Each meter's limit sits at the same mark, so "past the mark" always means over. */
+const MARK = 0.7;
+function drawGoal(s, total) {
+  const sc = app.scen;
+  const was = progress.lastRun(sc.id);
+  const meter = (name, now, limit, fmt, before) => {
+    const over = now !== null && now > limit + 1e-9;
+    const at = v => `${Math.min(100, (v / limit) * MARK * 100).toFixed(1)}%`;
+    return `<span class="meter${over ? ' over-limit' : ''}" aria-label="${name} ${now === null ? 'not run' : fmt(now)}, limit ${fmt(limit)}">
+      <span class="m-name">${name}</span><span class="m-val">${now === null ? `≤ ${fmt(limit)}` : `${over ? '▲ ' : ''}${fmt(now)}`}</span>
+      <span class="m-bar"><i style="width:${now === null ? 0 : at(now)}"></i>${before === undefined ? '' : `<em style="left:${at(before)}"></em>`}<s style="left:${MARK * 100}%"></s></span></span>`;
+  };
+  const html = meter('Lost', total ? s.stats.fail / total : null, sc.maxFailRate, pts1, app.phase === 'design' ? was?.failRate : app.prevRun?.failRate)
+    + (sc.maxP95 ? meter('Wait ms', s && total ? Math.round(s.p95()) : null, sc.maxP95, v => `${v}`, app.phase === 'design' ? was?.p95 : app.prevRun?.p95) : '')
+    + (sc.id === 'basic-server' ? '' : meter('Cost ★', costPerHour(), sc.par, money))
+    + '<span class="m-info" aria-hidden="true">ⓘ</span>';
+  if ($('goal').innerHTML !== html) $('goal').innerHTML = html;
 }
 
 function briefHtml() {
   const s = app.scen;
+  if (s.basic) {
+    return `<h2>${s.name}</h2><p>${s.teaches}</p><p class="muted">Drag parts to move them. Undo takes back a change.</p>
+      <h3>Stars</h3><ul class="goals"><li><b>Holds</b> lost requests ≤ ${pts1(s.maxFailRate)}</li><li><b>Margin</b> lost ≤ ${pts1(s.margin)}</li><li><b>Budget</b> ≤ ${money(s.par)} an hour</li></ul>`;
+  }
   const mix = REQ_TYPES.map(t => `
     <div class="mixrow"><i style="background:${REQ_COLOR[t]}"></i><span>${REQ_LABEL[t]}</span><b>${Math.round(s.mix[t] * 100)}%</b></div>
     <div class="mixbar"><b style="width:${s.mix[t] * 100}%;background:${REQ_COLOR[t]}"></b></div>`).join('');
   const req = s.required.map(k => `<span class="chip">${iconSvg(KIND_ICON[k])}${KIND_LABEL[k]}</span>`).join('');
-  return `<h2>${s.name}</h2><p>${s.challenge ?? s.incident.alert}</p>
+  const inc = s.incident;
+  return `<h2>${s.name}</h2><p>${s.challenge ?? inc.alert}</p>${inc ? `<p>${inc.brief}</p>${inc.timeline ? `<p><b>Timeline.</b> ${inc.timeline}</p>` : ''}<p class="muted">${inc.constraint}</p>` : ''}
+    <h3>Stars</h3><ul class="goals"><li><b>Holds</b> failures ≤ ${pts1(s.maxFailRate)}${s.maxP95 ? `, p95 ≤ ${s.maxP95} ms` : ''}</li><li><b>Margin</b> failures ≤ ${pts1(s.margin)}</li><li><b>Budget</b> ≤ ${money(s.par)} an hour</li></ul>
     <h3>Traffic mix</h3><div class="mix">${mix}</div>
     <h3>Must be present</h3><div class="chips">${req}</div>
     <p class="muted" style="margin-top:14px">Base ${s.baseRps} req/s, spiking ×${s.spike.mult} for ${s.spike.dur}s. Fail limit ${(s.maxFailRate * 100).toFixed(0)}%${s.maxP95 ? `, p95 under ${s.maxP95} ms` : ''}. Each packet on screen is ${s.batch > 1 ? 'a batch of ' + s.batch + ' real requests' : 'one real request'}.</p>`;
 }
 
 /** Behaviour choices a node can make. Each set is merged into the node's config. */
+const gb = n => ({ cacheMb: n * 1024, memMb: n * 2048 });
+/** The settings the lessons are about, offered at every difficulty. */
+const LEVERS = {
+  db: { title: 'Indexes, like a book\'s: rows are found faster, writes get slower', options: [0, 1, 2, 3, 4].map(i => ({ label: `${i}`, set: { indexCount: i } })) },
+  cache: { title: 'Memory for entries', options: [1, 2, 3, 12].map(n => ({ label: `${n} GB`, set: gb(n) })) },
+};
+/** What a change would add to or take off the hourly cost. */
+function priceTag(n, cfg) {
+  const d = graphCost({ nodes: new Map([[n.id, { cfg }]]) }) - graphCost({ nodes: new Map([[n.id, n]]) });
+  return Math.abs(d) < 0.005 ? '' : ` <small>${d > 0 ? '+' : '−'}${money(Math.abs(d))}</small>`;
+}
+
 const BEHAVIOUR = {
   lb: [{ title: 'Health checks: how fast a dead node is taken out of rotation', options: [
     { label: 'Every 1 s, 3 misses (shipped)', set: { hbIntervalMs: 1000, hbMisses: 3 } },
@@ -1048,21 +1502,33 @@ const BEHAVIOUR = {
 function renderPanel() {
   const p = $('panel');
   const n = app.sel !== null ? app.g.nodes.get(app.sel) : undefined;
-  if (!n) { p.innerHTML = briefHtml(); return; }
+  const close = '<button type="button" class="btn sheet-close" data-act="closeSheet" aria-label="Close">✕</button>';
+  if (!n) { p.innerHTML = close + briefHtml(); return; }
   const L = app.level, c = n.cfg;
-  const dis = app.phase === 'design' ? '' : 'disabled';
+  const dis = editable() ? '' : 'disabled';
   const field = (label, html) => `<label class="field"><span>${label}</span>${html}</label>`;
   const num = (f, v, step = 1) => `<input type="number" data-f="${f}" value="${v}" step="${step}" min="0" ${dis}>`;
   const held = n.kind === 'service' || n.kind === 'cache' || n.kind === 'db';
   const hue = KIND_HUE[n.kind];
 
-  let h = `<div class="node-head"><div class="badge-lg" style="background:${hue}33;color:${hue}">${iconSvg(KIND_ICON[n.kind])}</div>
+  let h = `${close}<div class="node-head"><div class="badge-lg" style="background:${hue}33;color:${hue}">${iconSvg(KIND_ICON[n.kind])}</div>
     <div><h2>${KIND_LABEL[n.kind]}</h2><span class="muted">Node #${n.id}</span></div></div>
     <p>${BLURB[n.kind]}</p>`;
   h += '<h3>Size</h3><div class="seg" style="display:inline-flex">' + [1, 2, 3].map(s =>
-    `<button data-size="${s}" aria-pressed="${s === n.size}" ${dis}>${['', 'S', 'M', 'L'][s]}</button>`).join('') + '</div>';
+    `<button data-size="${s}" aria-pressed="${s === n.size}" ${dis}>${['', 'S', 'M', 'L'][s]}${s === n.size ? '' : priceTag(n, resized(n, s))}</button>`).join('') + '</div>';
+  const lever = LEVERS[n.kind];
+  if (lever) {
+    h += `<p class="muted" style="margin:12px 0 6px">${lever.title}</p><div class="levers">` + lever.options.map(o => {
+      const on = Object.keys(o.set).every(k => c[k] === o.set[k]);
+      return `<button class="algo" data-beh-set='${JSON.stringify(o.set)}' aria-pressed="${on}" ${dis}>${o.label}${on ? '' : priceTag(n, { ...c, ...o.set })}</button>`;
+    }).join('') + '</div>';
+  }
+  if (app.scen.basic) {
+    p.innerHTML = h;
+    return;
+  }
   if (n.kind === 'lb' && L !== 'beginner') {
-    h += '<h3>Algorithm</h3><div class="algos">' + Object.keys(ALGO_LABEL).map(a =>
+    h += '<h3>Algorithm</h3><p class="muted">How it picks a server: taking turns, or whoever is least busy.</p><div class="algos">' + Object.keys(ALGO_LABEL).map(a =>
       `<button class="algo" data-algo="${a}" aria-pressed="${a === c.lbAlgo}" ${dis}>${ALGO_LABEL[a]}</button>`).join('') + '</div>';
   }
   if (n.kind === 'lb' && L === 'beginner') h += '<p class="muted" style="margin-top:14px">Beginner uses least load automatically.</p>';
@@ -1077,7 +1543,6 @@ function renderPanel() {
     }
     if (n.kind === 'db') {
       h += field('Disk IOPS', num('iops', c.iops, 100));
-      h += field('Indexes on table', num('indexCount', c.indexCount));
     }
     if (n.kind === 'cache') h += field('Cache MB', num('cacheMb', c.cacheMb, 64));
     if (n.kind === 'queue') {
@@ -1086,9 +1551,9 @@ function renderPanel() {
     }
   }
   if (n.kind === 'cache') {
-    h += '<h3>Freshness</h3>';
-    h += field('Entry TTL (seconds)', num('ttlSec', c.ttlSec, 10));
-    h += field('Invalidate on write', `<input type="checkbox" data-f="invalidateOnWrite" ${c.invalidateOnWrite ? 'checked' : ''} ${dis}>`);
+    h += '<h3>Freshness</h3><p class="muted">A copy can go out of date. Say how long to keep it, and whether a change throws it away.</p>';
+    h += field('Keep a copy for (seconds, its TTL)', num('ttlSec', c.ttlSec, 10));
+    h += field('Throw it away when the data changes', `<input type="checkbox" data-f="invalidateOnWrite" ${c.invalidateOnWrite ? 'checked' : ''} ${dis}>`);
   }
   if (L !== 'beginner') {
     const opts = BEHAVIOUR[n.kind] || [];
@@ -1110,17 +1575,61 @@ function renderPanel() {
 
 function setScenario(s) {
   app.scen = s;
+  app.stage = 'brief';
+  app.culprit = null;
+  app.bet = null;
   stop();
   syncScenarios();
   save();
+  fitView();
 }
 
-const onPhone = () => window.matchMedia('(max-width: 700px)').matches;
+/* On a phone the panel is a sheet over the lower half. The diagram moves so the chosen part stays in sight. */
+let camBeforeSheet = null;
+function openSheet() {
+  if (!window.matchMedia('(max-width: 900px)').matches) return;
+  document.body.classList.add('sheet-open');
+  $('panel').scrollTop = 0;
+  const n = app.sel !== null && app.g.nodes.get(app.sel);
+  if (!n) return;
+  const stage = $('stage').getBoundingClientRect(), sheet = $('panel').getBoundingClientRect();
+  if (sheet.left > stage.left + 40) return; // the sheet sits beside the diagram
+  const bottom = (toPx(n).y + view.h / 2 - cam.y) * cam.z;
+  const room = sheet.top - stage.top - 12;
+  if (bottom > room) {
+    camBeforeSheet ??= { x: cam.x, y: cam.y };
+    cam.y += (bottom - room) / cam.z;
+  }
+}
+function closeSheet() {
+  document.body.classList.remove('sheet-open');
+  if (camBeforeSheet) Object.assign(cam, camBeforeSheet);
+  camBeforeSheet = null;
+}
+
+const BASICS = SCENARIOS.filter(x => x.basic);
+const levelNo = sc => (sc.basic ? `Step ${BASICS.indexOf(sc) + 1}` : SCENARIOS.filter(x => !x.basic).indexOf(sc) + 1);
+const levelName = sc => { const t = sc.name.replace(/^Incident: /, ''); return t[0].toUpperCase() + t.slice(1); };
+const starsHtml = n => `<span class="mini-stars" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => iconSvg('star', i < n ? 'on' : '')).join('')}</span>`;
+
+function renderLevelBtn() {
+  $('levelBtn').innerHTML = `<span class="lv-name">${levelNo(app.scen)}. ${levelName(app.scen)}</span>${starsHtml(progress.stars(app.scen.id))}<span class="lv-caret">▾</span>`;
+  $('goal').title = app.scen.incident ? 'Incident brief and goals' : 'Goals';
+  $('goal').setAttribute('aria-label', 'Goals');
+}
+
+/** The level map: every level, its best stars, and which one is on the bench. */
+function renderLevels() {
+  const row = sc => `<button type="button" data-id="${sc.id}" aria-pressed="${sc.id === app.scen.id}">
+    <span class="lv-num">${sc.basic ? BASICS.indexOf(sc) + 1 : levelNo(sc)}</span><span class="lv-text">${levelName(sc)}${sc.incident ? `<small>${sc.incident.tier}</small>` : ''}</span>${starsHtml(progress.stars(sc.id))}</button>`;
+  $('scens').innerHTML = `<h3>First steps</h3>${BASICS.map(row).join('')}<h3>Incidents</h3>${SCENARIOS.filter(x => x.incident).map(row).join('')}<h3>Challenges</h3>${SCENARIOS.filter(x => !x.incident && !x.basic).map(row).join('')}`;
+  $('starTotal').textContent = `${SCENARIOS.reduce((a, x) => a + progress.stars(x.id), 0)} of ${SCENARIOS.length * 3} stars`;
+}
 
 function syncScenarios() {
-  for (const b of document.querySelectorAll('#scens button')) {
-    b.setAttribute('aria-pressed', String(b.dataset.id === app.scen.id));
-  }
+  syncMode();
+  renderLevelBtn();
+  renderLevels();
 }
 
 function syncLevel() {
@@ -1130,19 +1639,22 @@ function syncLevel() {
 function syncSound() {
   const b = $('soundBtn');
   const muted = sound.isMuted();
-  b.innerHTML = iconSvg(muted ? 'mute' : 'sound');
+  b.innerHTML = `${iconSvg(muted ? 'mute' : 'sound')} ${muted ? 'Sound off' : 'Sound on'}`;
   b.setAttribute('aria-pressed', String(!muted));
   b.title = !sound.available ? 'Audio not supported in this browser' : muted ? 'Sound off (M)' : 'Sound on (M)';
 }
 
 function setTool(tool, kind) {
+  if (tool !== 'select' && locked()) return hint(LOCKED_NOTE, true);
   app.tool = tool;
   app.from = null;
   if (kind) app.placeKind = kind;
   for (const b of document.querySelectorAll('#rail .tool')) {
     b.classList.toggle('on', b.dataset.tool === tool && (tool !== 'place' || b.dataset.kind === app.placeKind));
   }
-  if (tool === 'place') hint(`Tap empty canvas to place a ${KIND_LABEL[app.placeKind]}.`);
+  if (tool !== 'select') closeSheet();
+  if (app.scen.basic) hint('');
+  else if (tool === 'place') hint(`Tap an empty spot to place a ${KIND_LABEL[app.placeKind]}.`);
   else if (tool === 'connect') hint('Connect: tap the source, then the target. Clients can be a source.');
   else if (tool === 'delete') hint('Delete: tap a component or a wire.');
   else refreshHint();
@@ -1150,7 +1662,8 @@ function setTool(tool, kind) {
 
 function buildChrome() {
   $('logoMark').innerHTML = iconSvg('lb').replace('class="ic', 'style="color:#0b0e1b" class="ic');
-  $('scens').innerHTML = SCENARIOS.map(s => `<button class="pill-btn" data-id="${s.id}" aria-pressed="false">${s.name}</button>`).join('');
+  $('menuBtn').innerHTML = iconSvg('menu');
+  $('dashBtn').innerHTML = iconSvg('chart');
   const tools = [
     { tool: 'select', label: 'Select', icon: 'select' },
     { grp: 'Place' },
@@ -1167,7 +1680,8 @@ function buildChrome() {
     ? `<div class="grp">${t.grp}</div>`
     : `<button class="tool" data-tool="${t.tool}" ${t.kind ? `data-kind="${t.kind}"` : ''} title="${t.label}">${iconSvg(t.icon)}<span>${t.label}</span></button>`).join('');
   $('speeds').innerHTML = [0.25, 1, 4, 16].map(s => `<button data-speed="${s}" aria-pressed="${s === app.speed}">${s}×</button>`).join('');
-  $('pkts').innerHTML = [[1, 'All packets'], [0.33, '1 in 3'], [0.1, '1 in 10']]
+  $('speedBtn').textContent = `${app.speed}×`;
+  $('pkts').innerHTML = [[1, 'All'], [0.33, '1 in 3'], [0.1, '1 in 10']]
     .map(([r, l]) => `<button data-rate="${r}" aria-pressed="${r === app.packetRate}">${l}</button>`).join('');
 }
 
@@ -1183,38 +1697,58 @@ function stagePoint(ev) {
 
 /** Taps are handled on release, once we know the pointer did not drag. */
 function handleTap(sx, sy) {
-  const w = worldAt(sx, sy);
+  const w = viewAt(sx, sy);
   const n = nodeAt(w.x, w.y);
   const onEntry = !n && entryAt(w.x, w.y);
   const id = onEntry ? ENTRY : n ? n.id : null;
-  const edge = n || onEntry ? -1 : edgeAt(w.x, w.y);
+  const edge = n || onEntry ? -1 : edgeAt(w.x, w.y, app.tool === 'place' ? 24 : 11);
 
+  if (n && app.scen.incident && app.stage === 'brief' && app.phase === 'design') {
+    app.bet = { id: n.id, kind: n.kind };
+    burst(w.x, w.y, KIND_HUE[n.kind], 14, 3);
+    start();
+    return hint(`Your bet: ${KIND_LABEL[n.kind]} #${n.id} gives out first. Watch.`, true);
+  }
   if (app.tool === 'select') {
     app.sel = n ? n.id : null;
     renderPanel();
-    if (n && onPhone()) hint('Settings and charts for this component are below the canvas.');
+    if (n) openSheet();
+    else closeSheet();
     return;
   }
-  if (!editable()) return hint('Stop the run to change the design.');
+  if (!editable()) return hint(locked() ? LOCKED_NOTE : 'Stop the run to change the design.', true);
 
   if (app.tool === 'place') {
-    if (n || onEntry || edge >= 0) return hint('Tap empty canvas to place a component.');
-    addNode(app.placeKind, clamp(w.x, 40, WORLD_W - 40), clamp(w.y, 40, WORLD_H - 40));
+    if (n || onEntry) return hint('Tap an empty spot, or a wire to slot the part into it.', true);
+    const cut = edge >= 0 ? app.g.edges[edge] : null;
+    const at = freeSpot(view, inWorld(toWorld(view, w)), [...app.g.nodes.values()], inWorld);
+    addNode(app.placeKind, at.x, at.y);
+    if (cut) {
+      app.g.edges.splice(edge, 1, { from: cut.from, to: app.sel }, { from: app.sel, to: cut.to });
+      sound.connect();
+    }
     sound.place();
-    burst(w.x, w.y, KIND_HUE[app.placeKind], 16, 3);
+    const p = toPx(at);
+    burst(p.x, p.y, KIND_HUE[app.placeKind], 16, 3);
     afterEdit();
+    if (cut && !app.scen.basic) hint('Slotted into the wire.', true);
+    if (app.scen.basic) setTool('select');
     return;
   }
   if (app.tool === 'connect') {
     if (id === null) { app.from = null; return refreshHint(); }
     if (app.from === null) {
       app.from = id;
-      return hint('Now tap the component this one sends traffic to.');
+      return app.scen.basic ? undefined : hint('Now tap the part this one sends traffic to.');
     }
     if (id !== app.from && id !== ENTRY && !app.g.edges.some(e => e.from === app.from && e.to === id)) {
+      // users have one address: a second wire from them moves the first
+      const moved = app.from === ENTRY && app.g.edges.some(e => e.from === ENTRY);
+      if (moved) app.g.edges = app.g.edges.filter(e => e.from !== ENTRY);
       app.g.edges.push({ from: app.from, to: id });
+      if (moved) hint('Users have one address, so their wire moved here. A balancer can sit there and share.', true);
       sound.connect();
-      const a = posOf(app.from), b = posOf(id);
+      const a = toPx(posOf(app.from)), b = toPx(posOf(id));
       burst((a.x + b.x) / 2, (a.y + b.y) / 2, '#22d3ee', 14, 3);
     }
     app.from = null;
@@ -1242,7 +1776,7 @@ cv.addEventListener('pointerdown', ev => {
     drag.lastDist = Math.hypot(a.x - b.x, a.y - b.y);
     return;
   }
-  const w = worldAt(p.x, p.y);
+  const w = viewAt(p.x, p.y);
   const n = nodeAt(w.x, w.y);
   drag.startX = p.x;
   drag.startY = p.y;
@@ -1251,7 +1785,7 @@ cv.addEventListener('pointerdown', ev => {
   if (n && app.tool === 'select' && editable()) {
     drag.mode = 'node';
     drag.node = n;
-    drag.origin = { x: n.x, y: n.y };
+    drag.origin = toPx(n);
   } else {
     drag.mode = 'pan';
     drag.camX = cam.x;
@@ -1279,8 +1813,7 @@ cv.addEventListener('pointermove', ev => {
     cam.y = drag.camY - dy / cam.z;
     cam.userMoved = true;
   } else if (drag.mode === 'node') {
-    drag.node.x = clamp(drag.origin.x + dx / cam.z, 40, WORLD_W - 40);
-    drag.node.y = clamp(drag.origin.y + dy / cam.z, 40, WORLD_H - 40);
+    Object.assign(drag.node, inWorld(toWorld(view, { x: drag.origin.x + dx / cam.z, y: drag.origin.y + dy / cam.z })));
   }
 });
 
@@ -1293,6 +1826,8 @@ function endPointer(ev) {
   if (!mode) return;
   if (mode === 'node' && drag.moved) {
     app.sel = drag.node.id;
+    const others = [...app.g.nodes.values()].filter(n => n !== drag.node);
+    Object.assign(drag.node, freeSpot(view, drag.node, others, inWorld)); // dropped on another part: slide beside it
     save();
     renderPanel();
     return;
@@ -1324,6 +1859,12 @@ $('panel').addEventListener('change', ev => {
 
 $('panel').addEventListener('click', ev => {
   const btn = ev.target.closest('button');
+  if (btn && btn.dataset.act === 'closeSheet') {
+    closeSheet();
+    app.sel = null;
+    renderPanel();
+    return;
+  }
   if (btn && btn.dataset.act === 'openTele') {
     dash.sel = new Set([Number(btn.dataset.node)]);
     openDash();
@@ -1334,7 +1875,7 @@ $('panel').addEventListener('click', ev => {
   if (!n) return;
   if (btn.dataset.size) {
     n.size = Number(btn.dataset.size);
-    n.cfg = defaultCfg(n.kind, n.size, n.cfg.lbAlgo);
+    n.cfg = resized(n, n.size);
     sound.select();
     afterEdit();
   } else if (btn.dataset.algo) {
@@ -1348,6 +1889,7 @@ $('panel').addEventListener('click', ev => {
   } else if (btn.dataset.act === 'delete') {
     burst(toPx(n).x, toPx(n).y, '#fb7185', 16, 3);
     removeNode(app.sel);
+    closeSheet();
     sound.remove();
     afterEdit();
   }
@@ -1358,13 +1900,24 @@ $('result').addEventListener('click', ev => {
   if (!b) return;
   const act = b.dataset.act;
   if (act === 'edit') stop();
+  if (act === 'inspect' && app.culprit) {
+    const { id, metric } = app.culprit;
+    stop();
+    dash.metric = metric;
+    dash.view = 'metrics';
+    dash.sel = new Set([id]);
+    openDash();
+    return;
+  }
   if (act === 'again') start();
+  if (act === 'share') share();
+  if (act === 'basics') pick(BASICS[0]);
   if (act === 'investigate') start();
   if (act === 'diag') answerDiagnosis(Number(b.dataset.i));
   if (act === 'fix') {
     app.stage = 'fix';
-    hideResult();
-    hint('Fix the design, then press Run.');
+    stop(); // the investigation run is over: the design can be changed
+    hint('');
   }
   if (act === 'next') {
     const nxt = SCENARIOS[SCENARIOS.findIndex(x => x.id === app.scen.id) + 1];
@@ -1392,14 +1945,37 @@ $('scens').addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (!b) return;
   const s = SCENARIOS.find(x => x.id === b.dataset.id);
+  $('levelsDlg').close();
   if (s && s.id !== app.scen.id) pick(s);
 });
 
+$('levelBtn').addEventListener('click', () => {
+  renderLevels();
+  $('levelsDlg').showModal();
+});
+$('menuBtn').addEventListener('click', () => $('menuDlg').showModal());
+for (const dlg of [$('levelsDlg'), $('menuDlg')]) {
+  dlg.addEventListener('click', ev => { if (ev.target === dlg || ev.target.closest('[data-close]')) dlg.close(); });
+}
+$('goal').addEventListener('click', () => {
+  app.sel = null;
+  renderPanel();
+  openSheet();
+});
+
+$('speedBtn').addEventListener('click', () => showSpeeds($('speeds').hidden));
+function showSpeeds(open) {
+  $('speeds').hidden = !open;
+  $('speedBtn').setAttribute('aria-expanded', String(open));
+}
+window.addEventListener('pointerdown', ev => { if (!ev.target.closest('.speed')) showSpeeds(false); });
 $('speeds').addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (!b) return;
   app.speed = Number(b.dataset.speed);
   for (const x of document.querySelectorAll('#speeds button')) x.setAttribute('aria-pressed', String(x === b));
+  $('speedBtn').textContent = `${app.speed}×`;
+  showSpeeds(false);
 });
 
 $('zIn').addEventListener('click', () => zoomAt(stageW / 2, stageH / 2, 1.25));
@@ -1420,19 +1996,32 @@ $('dash').addEventListener('click', ev => { if (ev.target.id === 'dash') closeDa
 $('dashMetrics').addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (!b) return;
-  if (b.dataset.view) dash.view = b.dataset.view;
-  else { dash.metric = b.dataset.metric; dash.view = 'metrics'; }
-  dash.sig = null;
+  dash.metric = b.dataset.metric;
+  renderDashControls();
+  renderDashData();
+});
+$('dashViews').addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b) return;
+  dash.view = b.dataset.view;
+  dash.listSig = null;
   renderDashControls();
   renderDashData();
 });
 // Selecting a row answers at once: the row highlights and the detail below it rebuilds at the top.
-for (const evName of ['pointerdown', 'click']) {
-  $('traceList').addEventListener(evName, ev => {
-    const b = ev.target.closest('[data-trace]');
-    if (b) selectTrace(Number(b.dataset.trace));
-  });
-}
+// A finger picks on release, because it may be scrolling the list. The list also holds still while it is
+// touched, so new traces arriving cannot move a row out from under it.
+let listHeld = false;
+$('traceList').addEventListener('pointerdown', ev => {
+  listHeld = true;
+  const b = ev.target.closest('[data-trace]');
+  if (b && ev.pointerType === 'mouse') selectTrace(Number(b.dataset.trace));
+});
+for (const evName of ['pointerup', 'pointercancel']) window.addEventListener(evName, () => setTimeout(() => (listHeld = false)));
+$('traceList').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-trace]');
+  if (b) selectTrace(Number(b.dataset.trace));
+});
 $('dashNodes').addEventListener('click', ev => {
   const b = ev.target.closest('button');
   if (!b) return;
@@ -1459,6 +2048,7 @@ $('runBtn').addEventListener('click', () => {
 });
 
 $('editBtn').addEventListener('click', stop);
+$('undoBtn').addEventListener('click', undo);
 
 $('soundBtn').addEventListener('click', () => {
   sound.setMuted(!sound.isMuted());
@@ -1469,6 +2059,10 @@ $('soundBtn').addEventListener('click', () => {
 window.addEventListener('pointerdown', () => sound.unlock(), { capture: true });
 window.addEventListener('keydown', ev => {
   if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement) return;
+  if (document.querySelector('dialog[open]')) return;
+  if (ev.key === 'Escape') { closeSheet(); showSpeeds(false); }
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); return undo(); }
+  if (ev.ctrlKey || ev.metaKey) return;
   if ((ev.key === 'Delete' || ev.key === 'Backspace') && editable() && app.sel !== null) {
     burst(toPx(app.g.nodes.get(app.sel)).x, toPx(app.g.nodes.get(app.sel)).y, '#fb7185', 14, 3);
     removeNode(app.sel);
@@ -1488,7 +2082,6 @@ window.addEventListener('keydown', ev => {
 /* ============================ telemetry ============================ */
 // Every SAMPLE_MS of simulated time we record each node's state and system-wide figures.
 
-const SAMPLE_MS = 250;
 const pctFmt = v => `${(v * 100).toFixed(0)}%`;
 const METRICS = [
   { id: 'cpu', label: 'CPU busy (measured)', fmt: pctFmt, warn: 0.9, scope: 'node' },
@@ -1507,40 +2100,7 @@ const METRICS = [
 ];
 const metricById = Object.fromEntries(METRICS.map(m => [m.id, m]));
 
-function newTele() {
-  return { t: [], nodes: {}, offered: [], done: [], p95: [], succ: [], lastOk: 0, lastFail: 0 };
-}
 let tele = newTele();
-
-function sampleTelemetry(s) {
-  const T = tele;
-  T.t.push(s.t / 1000);
-  for (const n of s.g.nodes.values()) {
-    if (!T.nodes[n.id]) {
-      T.nodes[n.id] = { kind: n.kind, name: KIND_LABEL[n.kind], cpu: [], mem: [], diskU: [], nicU: [], conns: [], gc: [], runq: [], disk: [], queue: [] };
-    }
-    const N = T.nodes[n.id];
-    const memPct = n.memUsed / n.cfg.memMb;
-    N.cpu.push(Math.min(1, n.busy / (n.cfg.cores * SAMPLE_MS)));
-    N.diskU.push(Math.min(1, n.diskBusy / SAMPLE_MS));
-    N.nicU.push(Math.min(1, n.nicBusy / SAMPLE_MS));
-    N.mem.push(Math.min(1, memPct));
-    N.conns.push(n.kind === 'queue' ? 0 : Math.min(1, n.inUse / Math.max(1, n.cfg.maxConn)));
-    N.gc.push(memPct > 0.85 ? Math.min(0.85, (memPct - 0.85) * 5) : 0);
-    N.runq.push(n.cpu.length);
-    N.disk.push(n.disk.length);
-    N.queue.push(n.queue.length);
-    n.busy = 0; n.diskBusy = 0; n.nicBusy = 0;
-  }
-  const dOk = s.stats.ok - T.lastOk, dFail = s.stats.fail - T.lastFail;
-  T.lastOk = s.stats.ok;
-  T.lastFail = s.stats.fail;
-  const tot = dOk + dFail;
-  T.offered.push(s.currentRps());
-  T.done.push(tot * (1000 / SAMPLE_MS));
-  T.p95.push(s.p95());
-  T.succ.push(tot ? dOk / tot : NaN);
-}
 
 function pts(arr) { return arr.map((v, i) => ({ t: tele.t[i], v })); }
 
@@ -1581,7 +2141,19 @@ function renderChart(c, series, opts = {}) {
   g.clearRect(0, 0, w, h);
 
   const compact = !!opts.compact;
-  const pad = { l: compact ? 40 : 58, r: 14, t: compact ? 8 : 16, b: compact ? 20 : 28 };
+  // The names of the lines, wrapped onto as many rows as the chart's width needs.
+  const legend = [];
+  if (!compact && series.length > 1) {
+    g.font = `500 11px ${FONT_BODY}`;
+    let x = 4, row = 0;
+    for (const s of series) {
+      const width = g.measureText(s.label).width + 26;
+      if (x > 4 && x + width > w) { x = 4; row++; }
+      legend.push({ s, x, y: 7 + row * 15 });
+      x += width;
+    }
+  }
+  const pad = { l: compact ? 40 : 58, r: 14, t: compact ? 8 : legend.length ? legend.at(-1).y + 22 : 16, b: compact ? 20 : 28 };
   const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
   const fmt = opts.fmt || (v => v.toFixed(0));
   // Optional time window (tMin..tMax) and a shaded band, used to overlay a trace's request on the charts.
@@ -1610,7 +2182,7 @@ function renderChart(c, series, opts = {}) {
   g.textBaseline = 'top';
   for (let i = 0; i <= 4; i++) {
     const t = tMin + (span * i) / 4;
-    g.fillText(`${t.toFixed(t < 10 ? 1 : 0)}s`, X(t), h - pad.b + 6);
+    g.fillText(`${t.toFixed(t < 10 || span < 8 ? 1 : 0)}s`, X(t), h - pad.b + 6);
   }
   if (opts.warn && opts.warn <= yMax) {
     g.setLineDash([5, 5]);
@@ -1664,16 +2236,15 @@ function renderChart(c, series, opts = {}) {
     g.shadowBlur = 0;
   });
 
-  if (!compact && series.length > 1) {
-    let x = pad.l;
+  if (legend.length) {
     g.textAlign = 'left';
     g.textBaseline = 'middle';
-    for (const s of series) {
+    g.font = `500 11px ${FONT_BODY}`;
+    for (const { s, x, y } of legend) {
       g.fillStyle = s.color;
-      g.fillRect(x, 7, 10, 10);
+      g.fillRect(x, y, 10, 10);
       g.fillStyle = '#c7cdf5';
-      g.fillText(s.label, x + 14, 12);
-      x += g.measureText(s.label).width + 34;
+      g.fillText(s.label, x + 14, y + 5);
     }
   }
 
@@ -1766,8 +2337,8 @@ function renderDashControls() {
   const m = metricById[dash.metric];
   const ids = Object.keys(tele.nodes).map(Number);
   $('dashMetrics').innerHTML = METRICS.map(x =>
-    `<button class="pill-btn" data-metric="${x.id}" aria-pressed="${dash.view === 'metrics' && x.id === dash.metric}">${x.label}</button>`).join('')
-    + `<button class="pill-btn" data-view="traces" aria-pressed="${dash.view === 'traces'}">Traces</button>`;
+    `<button class="pill-btn" data-metric="${x.id}" aria-pressed="${x.id === dash.metric}">${x.label}</button>`).join('');
+  for (const b of document.querySelectorAll('#dashViews button')) b.setAttribute('aria-pressed', String(b.dataset.view === dash.view));
   setSideMode(dash.view === 'traces');
   if (dash.view === 'traces') return;
   if (m.scope === 'global') {
@@ -1789,12 +2360,11 @@ const TRACE_CHARTS = [
   { id: 'nicU', label: 'Network busy', fmt: pctFmt, warn: 0.9 },
 ];
 
-/** Side panel and headings switch between the metric list and the trace list. */
+/** Charts: metric and node pickers beside one chart. Traces: the list and the picked trace, scrolling apart. */
 function setSideMode(traces) {
-  $('dashNodes').hidden = traces;
+  document.querySelector('.dash-body').classList.toggle('traces', traces);
+  for (const id of ['sideH1', 'sideH2', 'dashMetrics', 'dashNodes']) $(id).hidden = traces;
   $('traceList').hidden = !traces;
-  $('sideH1').textContent = traces ? 'View' : 'Metric';
-  $('sideH2').textContent = traces ? 'Kept traces' : 'Nodes';
   $('sumHead').hidden = traces;
   $('healthHead').hidden = traces;
 }
@@ -1815,7 +2385,7 @@ function waterfallRows(tr) {
     const left = Math.min(100, (sp.s / total) * 100);
     const width = Math.max(0.6, ((sp.e - sp.s) / total) * 100);
     const where = sp.n === 'net' ? `${sp.from} → ${sp.at}` : sp.at;
-    const what = sp.n + (sp.a ? ` · ${sp.a}` : '') + (sp.st ? ` (${sp.st})` : '');
+    const what = sp.n.replace('_', ' ') + (sp.a ? ` · ${sp.a}` : '') + (sp.st ? ` (${sp.st})` : '');
     return `<div class="wf-row">
       <div class="wf-name"><span>${where}</span><small>${what}</small></div>
       <div class="wf-track"><i style="left:${left.toFixed(2)}%;width:${Math.min(100 - left, width).toFixed(2)}%;background:${SPAN_HUE[sp.n] || '#94a3b8'}"></i></div>
@@ -1825,13 +2395,13 @@ function waterfallRows(tr) {
 
 function traceListHtml(list, selId) {
   const note = '<p class="muted tr-note">Every failure and slow success is kept, plus 1 in 500 other successes. The oldest roll off.</p>';
-  if (!list.length) return note + '<p class="muted">No traces yet.</p>';
-  return note + list.map(t => `
-    <button class="tr-row${t.id === selId ? ' on' : ''}" data-trace="${t.id}" aria-pressed="${t.id === selId}">
+  if (!list.length) return '<p class="muted">No traces yet.</p>' + note;
+  return list.map(t => `
+    <button class="tr-row tr-${t.bucket}${t.id === selId ? ' on' : ''}" data-trace="${t.id}" aria-pressed="${t.id === selId}">
       <span class="tag tag-${t.bucket}">${BUCKET_LABEL[t.bucket]}</span>
-      <span class="tr-main"><b>#${t.id}</b><small>${t.type}</small></span>
+      <span class="tr-main"><b>#${t.id}</b><small>${SHORT_LABEL[t.type] || t.type}</small></span>
       <span class="tr-lat">${t.lat.toFixed(0)} ms</span>
-    </button>`).join('');
+    </button>`).join('') + note;
 }
 
 function traceDetailHtml(tr, s) {
@@ -1842,12 +2412,12 @@ function traceDetailHtml(tr, s) {
   const cut = tr.spans.filter(sp => sp.st === 'cut').length;
   return `
     <div class="tr-head">
-      <div class="tr-title"><h3>Trace #${tr.id}</h3><span class="tag tag-${tr.bucket}">${BUCKET_LABEL[tr.bucket]}</span><span class="muted">${tr.type} · ${outcome}</span></div>
+      <div class="tr-title"><h3>Trace #${tr.id}</h3><span class="tag tag-${tr.bucket}">${BUCKET_LABEL[tr.bucket]}</span><span class="muted">${REQ_LABEL[tr.type]} · ${outcome}</span></div>
       <div class="tr-kpis">
         <div><b>${tr.lat.toFixed(0)} ms</b><small>end to end</small></div>
         <div><b>${tr.spans.length}</b><small>spans</small></div>
         <div><b>${cut}</b><small>cut short</small></div>
-        <div><b>${(tr.t0 / 1000).toFixed(2)} s</b><small>sent at, simulated time</small></div>
+        <div><b>${(tr.t0 / 1000).toFixed(2)} s</b><small>sent at</small></div>
       </div>
       <p class="muted">${why}</p>
     </div>
@@ -1877,10 +2447,22 @@ function renderTraceCharts(tr) {
   }
 }
 
+/** Redraw the list without moving what is on screen: newer traces join above the reader's place. */
+function fillTraceList(html) {
+  const box = $('traceList');
+  const top = box.scrollTop;
+  const first = top > 0 && [...box.querySelectorAll('[data-trace]')].find(r => r.offsetTop + r.offsetHeight > top);
+  const gap = first ? first.offsetTop - top : 0;
+  box.innerHTML = html;
+  const same = first && box.querySelector(`[data-trace="${first.dataset.trace}"]`);
+  box.scrollTop = same ? same.offsetTop - gap : top;
+}
+
 function selectTrace(id) {
   if (dash.trace === id) return;
   dash.trace = id;
   dash.listSig = null;
+  listHeld = false;
   renderTraces();
 }
 
@@ -1905,9 +2487,9 @@ function renderTraces() {
   let tr = list.find(t => t.id === dash.trace) || null;
   if (!tr && list.length) { tr = list[0]; dash.trace = tr.id; }
   const sig = list.map(t => t.id).join(',') + '|' + (tr ? tr.id : '');
-  if (sig !== dash.listSig) {
+  if (sig !== dash.listSig && !listHeld) {
     dash.listSig = sig;
-    $('traceList').innerHTML = traceListHtml(list, tr ? tr.id : null);
+    fillTraceList(traceListHtml(list, tr ? tr.id : null));
   }
   if (!tr) {
     dash.detailId = null;
@@ -1927,6 +2509,7 @@ function renderTraces() {
 
 function renderDashData() {
   if (dash.view === 'traces') return renderTraces();
+  dash.detailId = null;
   const m = metricById[dash.metric];
   const ids = Object.keys(tele.nodes).map(Number);
   const sel = dash.sel ? ids.filter(id => dash.sel.has(id)) : ids;
@@ -1960,7 +2543,12 @@ function resize() {
   stageH = r.height;
   cv.width = Math.round(stageW * DPR);
   cv.height = Math.round(stageH * DPR);
+  const next = layoutFor(stageW, stageH);
+  if (next !== view) cam.userMoved = false;
+  view = next;
   if (!cam.userMoved) fitView();
+  // The phone sheet sits just above the tools, however tall they are.
+  document.body.style.setProperty('--dock-h', `${Math.max(0, Math.round(window.innerHeight - r.bottom))}px`);
 }
 
 let last = performance.now();
@@ -1982,11 +2570,12 @@ function frame(now) {
       app.acc -= step;
       if (app.acc >= step && performance.now() > budget) { app.vclock -= app.acc; app.acc = 0; }
       const bucket = Math.floor(app.sim.t / SAMPLE_MS);
-      if (bucket > app.lastBucket) { app.lastBucket = bucket; sampleTelemetry(app.sim); }
+      if (bucket > app.lastBucket) { app.lastBucket = bucket; sampleTelemetry(tele, app.sim); }
       if (app.sim.t >= app.scen.durationSec * 1000) { finishRun(); break; }
     }
     if (app.phase === 'run') pumpSound(app.sim);
   }
+  renderCoach();
   draw(now);
   if (now - lastHud > 200) {
     updateHud();
@@ -1999,23 +2588,57 @@ function frame(now) {
 
 /* ============================ boot ============================ */
 
+/** A design that arrived from another device, taken up when nothing is in progress here. */
+function applyRemote() {
+  if (!remoteWaiting) return;
+  if (app.phase !== 'design' || (!$('result').hidden && app.stage !== 'brief')) return;
+  remoteWaiting = false;
+  const d = progress.design();
+  if (!d || JSON.stringify(d) === syncedDesign) return;
+  applyDesign(structuredClone(d));
+  syncedDesign = JSON.stringify(snapshot());
+  try { localStorage.setItem(STORE, syncedDesign); } catch (e) { /* storage blocked */ }
+  hideResult();
+  forgetUndo();
+  syncLevel();
+  syncScenarios();
+  renderPanel();
+  refreshHint();
+  updateHud();
+  fitView();
+}
+
 load();
-if (app.scen.incident && app.g.nodes.size === 0) loadIncident(app.scen);
 buildChrome();
+if (app.scen.incident && app.g.nodes.size === 0) loadIncident(app.scen, { push: false });
+if (app.scen.basic) {
+  if (!app.g.nodes.size) app.g = graphFromPreset(app.scen.preset);
+  setSpeed(2);
+}
 syncScenarios();
 syncLevel();
 syncRunButtons();
 syncSound();
-$('dashBtn').innerHTML = iconSvg('chart');
 setTool('select');
-$('scens').querySelector(`[data-id="${app.scen.id}"]`).setAttribute('aria-pressed', 'true');
 resize();
+forgetUndo();
+if (app.scen.incident && app.stage === 'brief' && $('result').hidden) showBrief();
 window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe($('stage'));
 renderPanel();
-refreshHint();
+updateHud();
 requestAnimationFrame(frame);
-// The phone layout pins the controls to the bottom; the page leaves room for however tall they are.
-new ResizeObserver(([e]) => document.body.style.setProperty('--dock-h', `${Math.ceil(e.target.offsetHeight)}px`))
-  .observe(document.querySelector('.dock'));
-if (onPhone()) $('scens').querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+if (store) {
+  const engine = createSyncEngine(store);
+  const scheduler = createScheduler(store, engine);
+  mountSyncUI({ store, engine, scheduler, pill: $('sync') });
+  $('sync').addEventListener('click', () => $('menuDlg').close());
+  scheduler.subscribe(status => $('menuBtn').classList.toggle('alert', status.state === 'attention'));
+  store.subscribe(({ source }) => {
+    if (source === 'local') return;
+    syncScenarios(); // stars won elsewhere
+    remoteWaiting = true;
+    applyRemote();
+  });
+} else $('sync').hidden = true;
 registerServiceWorker((apply) => toast('A new version is ready', 'Update', apply, true));

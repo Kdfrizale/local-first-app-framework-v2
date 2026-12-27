@@ -1,10 +1,15 @@
-// Serverways keeps its design on the device (localStorage) and does not sync, so it
-// declares no collections. The id names its offline cache.
+// Serverways syncs what the player has done. The id names its folder in the data
+// repository, its database on the device and its offline cache.
 export default {
   id: 'serverways',
   name: 'Serverways',
   schemaVersion: 1,
   migrations: {},
-  collections: {},
+  // progress: one record per level: s1, s2 and s3 (stars won) and `last` (the last run's figures).
+  // designs:  one record, 'current': the design on the bench.
+  collections: {
+    progress: { shards: 1 },
+    designs: { shards: 1 },
+  },
   timing: {},
 };
