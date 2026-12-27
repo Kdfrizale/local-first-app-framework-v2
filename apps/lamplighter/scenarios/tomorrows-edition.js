@@ -8,6 +8,14 @@
   sets: ['base', 'soa'],
   sound: 'gaslamp',
   rounds: { standard: 14, relaxed: 17 },
+  arrivals: {
+    "A Subscriber": "Newspapers slide from the stacks. Somebody very thin and very faded has been reading up there.",
+    "Compositor": "A compositor looks up from the type, inked to the elbows, and reaches for something heavy.",
+    "Night Foreman": "The foreman takes the pencil from behind their ear and tells you this floor is staff only.",
+    "Night Compositor": "Another leather apron steps out of the dark by the press, without a word.",
+    "News Vendor": "A vendor with an empty satchel stands in the doorway, crying a headline with your name in it.",
+    "The Stop Press": "A thin tittering, high up, and the loose sheets on the floor all lift at once."
+  },
   figures: { Cultist: 3, Ghost: 1, StarVampire: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
 

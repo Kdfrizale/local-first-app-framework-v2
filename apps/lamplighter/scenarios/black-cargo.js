@@ -9,6 +9,14 @@
   sound: 'deep',
   agendas: true,
   rounds: { standard: 14, relaxed: 17 },
+  arrivals: {
+    "Second Mate": "He buttons his jacket, takes up a marlinspike, and wishes you a good evening.",
+    "Night Steward": "A white jacket, a silver tray, and nothing on the tray that anyone ordered.",
+    "Cook": "The cook turns from the stove, still holding the cleaver, and steam comes off them in sheets.",
+    "Porter": "Somebody very wide in a porter's cap ducks under the beam. The cap is soaked through.",
+    "The Consignee": "A neat figure with a bundle of papers steps out from between the crates, licking a pencil.",
+    "The Collector": "The air folds like a wet newspaper, and something steps through the crease."
+  },
   figures: { Cultist: 3, DeepOneHybrid: 2, DimensionalShambler: 1, Warlock: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
   random: { idol: ['chart', 'medical', 'hold'] },
@@ -109,7 +117,7 @@
 
   puzzles: {
     chest: { type: 'seal', title: 'The chest lid', text: 'Put the inlay back together and the lock gives.',
-      solved: [{ say: 'Wrapped in a signal flag: a small green figure, heavier than it looks.', if: 'idol:chart' }, { item: 'The green figure', if: 'idol:chart' }, { say: 'Old charts and a bottle. Not what you are after, though one chart is worth keeping.', if: '!idol:chart' }, { card: 'map_of_the_ley_lines', if: '!idol:chart' }, { remove: 'chest' }] }
+      solved: [{ say: 'Wrapped in a signal flag: a small green figure, heavier than it looks.', if: 'idol:chart' }, { item: 'The green figure', if: 'idol:chart' }, { say: 'Tied to its neck is a cargo label, signed for at one this morning, in Iris Vane\'s neat hand.', if: 'idol:chart' }, { say: 'Old charts and a bottle. Not what you are after, though one chart is worth keeping.', if: '!idol:chart' }, { card: 'map_of_the_ley_lines', if: '!idol:chart' }, { remove: 'chest' }] }
   },
 
   nodes: {
@@ -124,16 +132,16 @@
     ropes:     { title: 'Deck lockers', text: 'Line, flares, a gaff.', do: [{ card: 'harpoon' }, { remove: 'ropes' }] },
     cards:     { title: 'Card table', text: 'You turn over the hands.', test: { skill: 'Observation' },
       pass: [{ say: 'The same card in every hand, and a note on the back of a score sheet.' }, { flag: 'note' }, { clue: 1 }, { remove: 'cards' }],
-      fail: [{ say: 'Just cards. You can look again.' }] },
+      fail: [{ say: 'Just cards, face up and meaning nothing. You are reading them too fast.' }] },
     water:     { title: 'The slanting water', text: 'You follow where it points.', test: { skill: 'Will' },
       pass: [{ say: 'It points at the chart room.', if: 'idol:chart' }, { say: 'It points at the surgery.', if: 'idol:medical' }, { say: 'It points at the hold, aft and below.', if: 'idol:hold' }, { flag: 'compass' }, { clue: 1 }, { remove: 'water' }],
       fail: [{ say: 'You lean too far, and something leans up to meet you.' }, { harm: { horror: 1 } }] },
     chest:     { title: 'Sea chest', text: 'The lid is inlaid with sliding tiles, badly out of order. The lock is worked by the picture.', do: [{ puzzle: 'chest' }] },
     cabinet:   { title: 'Tied cabinet', text: 'You unwind the bandage.',
-      do: [{ say: 'Between the bottles sits a small green figure, sweating salt water.', if: 'idol:medical' }, { item: 'The green figure', if: 'idol:medical' }, { say: 'Dressings. Discard 1 facedown Damage or Horror card, and take 1 off your total in the Bag.', if: '!idol:medical' }, { remove: 'cabinet' }] },
+      do: [{ say: 'Between the bottles sits a small green figure, sweating salt water.', if: 'idol:medical' }, { item: 'The green figure', if: 'idol:medical' }, { say: 'Tied to its neck is a cargo label, signed for at one this morning, in Iris Vane\'s neat hand.', if: 'idol:medical' }, { say: 'Dressings. ~ Discard 1 facedown Damage or Horror card, and take 1 off your total in the Bag.', if: '!idol:medical' }, { remove: 'cabinet' }] },
     stove:     { title: 'Galley stove', text: 'You damp the fire.', do: [{ say: 'Behind the coal scuttle, something useful.' }, { card: 'meat_cleaver' }, { remove: 'stove' }] },
     crate:     { title: 'The 1868 crate', text: 'The nails come out too easily.',
-      do: [{ say: 'Packed in black weed: a small green figure. It is warm.', if: 'idol:hold' }, { item: 'The green figure', if: 'idol:hold' }, { say: 'Weed, and the shape of something that used to be in it.', if: '!idol:hold' }, { remove: 'crate' }] }
+      do: [{ say: 'Packed in black weed: a small green figure. It is warm.', if: 'idol:hold' }, { item: 'The green figure', if: 'idol:hold' }, { say: 'Tied to its neck is a cargo label, signed for at one this morning, in Iris Vane\'s neat hand.', if: 'idol:hold' }, { say: 'Weed, and the shape of something that used to be in it.', if: '!idol:hold' }, { remove: 'crate' }] }
   },
 
   people: {
@@ -142,7 +150,8 @@
         { id: 'what', ask: 'What are we looking for?', reply: '"A figure you could close your hand round. Green stone. Somebody moved it after I saw it."' },
         { id: 'where', ask: 'Where could it be?', reply: '"The chart room chest, the surgery, or the hold. Only one. The water in the baths knows which."' },
         { id: 'then', ask: 'And when we have it?', reply: '"Chalk the ward in the chart room so it stops calling, then swing it off the stern on the cargo winch. Both."' },
-        { id: 'who', if: 'asked:iris:what', ask: 'Who moved it?', reply: '"Someone who could walk the ship at night without being remarked. That is a short list, and you are on it now."' }
+        { id: 'who', if: 'asked:iris:what', ask: 'Who moved it?', reply: '"Someone who could walk the ship at night without being remarked. That is a short list, and you are on it now."' },
+        { id: 'signed', if: 'item:The green figure', ask: 'Someone signed for it in your name.', reply: '"That is my writing. It is not my doing. At one this morning I was in my cabin with a chair against the door, counting the knocks." She looks at her own hand for a long moment. "Whatever moved it has been practising me."' }
       ] },
     steward: { name: 'The steward', role: 'First class steward', portrait: 'sailor', greet: '"Forty one. Forty two. Please do not interrupt the count."',
       topics: [
@@ -155,15 +164,15 @@
 
   moments: {
     tilt: { title: 'A voice in the water', text: 'The water says your name, only to you.',
-      human: [ { label: 'Refuse to listen', text: 'You keep your eyes on the tiles. You gain 1 Clue.', effects: [{ clueSelf: 1 }] },
+      human: [ { label: 'Refuse to listen', text: 'You keep your eyes on the tiles. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] },
                { label: 'Splash it apart', text: 'The voice breaks up, and the ward will draw easier.', effects: [{ pot: { ward: 1 } }] } ],
       hybrid: [ { label: 'Answer it', text: 'It tells you where the chalk is weakest.', effects: [{ pot: { ward: -2 } }] },
-                { label: 'Pretend you did not hear', text: 'You keep your eyes on the tiles. You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] },
+                { label: 'Pretend you did not hear', text: 'You keep your eyes on the tiles. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] },
     manifest: { title: 'The winch chain', text: 'You pass the winch chain where it runs through the hold.',
       human: [ { label: 'Grease the chain', text: 'It will run sweetly.', effects: [{ pot: { winch: 1 } }] },
-               { label: 'Read the old manifest', text: 'You learn who shipped it. You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ],
+               { label: 'Read the old manifest', text: 'You learn who shipped it. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ],
       hybrid: [ { label: 'Loosen a link', text: 'It will not show until there is weight on it.', effects: [{ pot: { winch: -2 } }] },
-                { label: 'Read the old manifest', text: 'Your grandfather\'s name. You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] }
+                { label: 'Read the old manifest', text: 'Your grandfather\'s name. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] }
   },
 
   goals: {

@@ -9,6 +9,12 @@
   sets: ['base', 'btt', 'soa'],
   sound: 'gaslamp',
   rounds: { standard: 12, relaxed: 15 },
+  arrivals: {
+    "Man in a Good Coat": "A man in a very good coat sets down a glass and unbuttons one button.",
+    "Hired Man": "Another good coat, and under it something that pulls the cloth out of shape.",
+    "Elder Cousin": "A cousin you have never met smiles with all of their teeth and holds out both hands.",
+    "Cousin Obed": "Cousin Obed comes in mopping his neck. The handkerchief is wringing wet."
+  },
   figures: { Cultist: 3, HiredGun: 2 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
   loadout: ['38_revolver', 'bullseye_lantern', 'fine_clothes', 'flask', 'knife'],
@@ -120,7 +126,7 @@
   ],
   variants: [{"from": "cousin", "if": ["c:ledger"], "to": "armed"}],
   endings: {
-    armed: {"win": true, "title": "An alliance, and the ledger", "text": "Isobel burns the solicitor's copy in the candle, and holds your eye while it curls.\n\n\"There is a bell that calls them,\" she says. \"We have until the next spring tide to find it. And now we have their own accounts to tell us what they fear.\" For the first time tonight, she smiles."},
+    armed: {"win": true, "title": "An alliance, and the ledger", "text": "Isobel turns to the last page of the ledger and goes very still. There are your names, the ink still wet, and above them two hundred years of small careful notes on what the collectors will not go near.\n\n\"A bell calls them,\" she says. \"We have until the next spring tide to find it, and now we know what they dread.\" For the first time tonight, she smiles."},
     cousin: {"win": true, "title": "An alliance", "text": "Isobel burns the solicitor's copy in the candle, and watches until there is nothing left to read.\n\n\"There is a bell that calls them,\" she says. \"We have until the next spring tide to find it.\" Outside, the harbour lamps are still coming ashore. She does not offer you a bed."},
     lawyer: {"win": true, "title": "Signed", "text": "Mr. Abernethy blots the page with enormous care, and shakes each of you warmly by the hand.\n\nThe money is real. The house is yours. So is the next payment, he mentions at the door, almost as an afterthought, and the one after that."},
     forfeit: {"win": false, "title": "Midnight", "text": "The clock strikes twelve. Mr. Abernethy closes his case with a small sad click.\n\nYou leave without a penny. But when you unfold the letter on the way home, your names are still written in it, and the ink is wet."},

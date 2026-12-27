@@ -10,6 +10,15 @@
   rev: 2,
   sound: 'ward',
   rounds: { standard: 12, relaxed: 15 },
+  arrivals: {
+    "Mourner": "A figure in black rises from a pew, veil stuck to their face.",
+    "Answering Cousin": "Something answers the bell. It is family, and it has come quickly.",
+    "Cousin Obed": "Cousin Obed, dripping from the ears, and very pleased to see you.",
+    "Great Uncle": "Stone grinds. A drawer slides out from the inside, and your great uncle sits up.",
+    "Great Aunt": "A second drawer. Lace, pearls, and very little else holding her together.",
+    "Second Cousin": "Another lid shifts. The family does like to get together.",
+    "The First Vellmouth": "The candles lean away. The oldest of them all stands up without using any of its limbs."
+  },
   figures: { Cultist: 2, Skeleton: 2, Wraith: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
   loadout: ['shotgun', 'holy_water', 'pickaxe', 'bandages', 'candles'],
@@ -51,7 +60,7 @@
     ['InteriorHall', 'ChapelMAD25', 'ChapelMAD25 arch', 'Somebody is praying backwards.'],
     ['InteriorHall', 'Pharmacy', 'Embalming room', 'A sharp smell.'],
     ['ChapelMAD25', 'Basement', 'Family drawers', 'Cold rolls out.'],
-    ['ChapelMAD25', 'InnerSanctum', 'Vestry', 'The lock is old and stiff.', { test: { skill: 'Strength' }, pass: [{ remove: 'go_ChapelMAD25_InnerSanctum' }, { reveal: 'InnerSanctum' }], fail: [{ say: 'It does not give. Try again.' }] }],
+    ['ChapelMAD25', 'InnerSanctum', 'Vestry', 'The lock is old and stiff.', { test: { skill: 'Strength' }, pass: [{ remove: 'go_ChapelMAD25_InnerSanctum' }, { reveal: 'InnerSanctum' }], fail: [{ say: 'It does not give. Somewhere behind it, something shifts its weight.' }] }],
     ['Basement', 'DungeonHall', 'Iron hatch', 'The seal turns and water breathes below.', { need: 'item:Vault seal', locked: 'An iron hatch with a round socket. The sexton wears something round on a cord.' }]
   ],
 

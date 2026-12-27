@@ -8,6 +8,14 @@
   sets: ['soa', 'sot'],
   sound: 'hush',
   rounds: { standard: 13, relaxed: 16 },
+  arrivals: {
+    "Night Guard": "A ring of keys, a long yawn, and then the yawn stops. He has seen you.",
+    "Second Guard": "Boots, quick ones, and a voice asking who left that window open.",
+    "Lisle's Driver": "A man in driving gloves steps in without hurrying. He has been told how this ends.",
+    "The Night Tenant": "The floorboards dip, one after another, under something that has no feet to put on them.",
+    "Exhibit 40": "Inside a case, something that has been standing very still for a very long time shifts its weight.",
+    "Exhibit 12": "Glass rattles. A jaw that was wired shut is no longer wired shut."
+  },
   figures: { HiredGun: 3, Skeleton: 2, Lloigor: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
 

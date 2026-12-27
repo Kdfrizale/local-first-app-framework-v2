@@ -9,6 +9,14 @@
   sets: ['base', 'hj', 'pots'],
   sound: 'sea',
   rounds: { standard: 13, relaxed: 16 },
+  arrivals: {
+    "Cousin Obed": "Obed hauls up over the offerings, gills working, and calls you by your first name.",
+    "Aunt Keziah": "An old woman in a sodden shawl comes up the stair on webbed feet, clucking over how thin you are.",
+    "Herald": "Something vast stands up beside the throne to announce you.",
+    "Boarder": "The hulk tips. A great grey hand closes on the rail, and then another.",
+    "The Witness": "Coils stir in the deep water. It has watched every payment, and intends to watch this one.",
+    "The Collector": "It comes over the stones at a bound, streaming, with the whole sea behind it."
+  },
   figures: { DeepOne: 2, DeepOneHybrid: 2, HuntingDeepOne: 1, SerpentPerson: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
   loadout: ['harpoon', '45_automatic', 'antivenom', 'elder_sign_pendant', 'machete'],
@@ -100,7 +108,7 @@
   clock: [
     { at: 4, title: 'The reef shows', text: 'Heads rise all round the hulk.', check: { who: 'all', skill: 'Will', horror: 1 } },
     { at: 8, title: 'They come aboard', text: 'Wet hands on the rail.', effects: [{ spawn: { type: 'DeepOne', name: 'Boarder', tile: 'ShipDeck5' } }] },
-    { at: -1, title: 'The tide is turning', text: 'You hear it change its mind. Whatever you mean to do, do not save it for later.' }
+    { at: -1, title: 'The tide is turning', text: 'You hear it change its mind. All that water is thinking about coming home.' }
   ],
 
   events: [

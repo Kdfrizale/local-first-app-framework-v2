@@ -9,6 +9,12 @@
   rev: 2,
   sound: 'ward',
   rounds: { standard: 14, relaxed: 17 },
+  arrivals: {
+    "Night Orderly": "Rubber soles, a starched tunic, and a voice telling you gently to get back into bed.",
+    "Former Patient": "A patient in a torn gown steps out, barefoot, and tilts their head at you.",
+    "The Night Shift": "A lamp comes along on its own, and a moment later you can make out the nurse who is holding it.",
+    "The Borrower": "The sleepers breathe in. Something uses the breath to stand up."
+  },
   figures: { HiredGun: 2, Cultist: 1, Ghost: 1, Lloigor: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
   // Each game one answer is true for each sign. Players are shown it in private; one of them is shown a false one.
@@ -111,7 +117,7 @@
       ] },
     nurse: { name: 'Sister Coyle', role: 'Night nurse', portrait: 'coyle', greet: '"Back to bed."',
       topics: [
-        { id: 'water', ask: 'Just a cup of water.', reply: 'She goes to fetch it, and leaves the lamp and the drawer.', do: [{ say: 'In the drawer, dressings. One investigator may discard 1 facedown Damage card, and take 1 off their total in the Bag.' }] },
+        { id: 'water', ask: 'Just a cup of water.', reply: 'She goes to fetch it, and leaves the lamp and the drawer.', do: [{ say: 'In the drawer, dressings. ~ One investigator may discard 1 facedown Damage card, and take 1 off their total in the Bag.' }] },
         { id: 'truth', if: 'remedy', ask: 'You know this is wrong.', test: { skill: 'Influence' },
           pass: { reply: 'Her hands stop. "The doctor says they are resting." She does not believe it, and tells you about the linen press that swings.', do: [{ clue: 1 }, { flag: 'coyle' }] },
           fail: { reply: 'She rings the bell.', do: [{ spawn: { type: 'HiredGun', name: 'Night Orderly' } }] } }
@@ -144,7 +150,7 @@
     { at: 3, title: 'First round', text: 'Lamps move along the corridor.', check: { who: 'all', skill: 'Agility', actions: 1 } },
     { at: 7, title: 'A sweet smell', text: 'Something medicinal is coming through the vents.', check: { who: 'all', skill: 'Will', horror: 1 } },
     { at: 10, title: 'Something sits', text: 'Every sleeper on the ward begins to breathe in time.', effects: [{ spawn: { type: 'Lloigor', name: 'The Borrower', tile: 'InteriorHall' } }] },
-    { at: -1, title: 'Morning medicine', text: 'The trolley is being loaded. Whatever you mean to do, do not save it for later.' }
+    { at: -1, title: 'Morning medicine', text: 'The trolley is being loaded. Glass chinks against glass, and someone is humming as they count.' }
   ],
 
   events: [
@@ -172,7 +178,7 @@
   ],
   variants: [{"from": "all", "if": ["remedy"], "to": "closed"}],
   endings: {
-    closed: {"win": true, "title": "Struck off", "text": "By dawn there is a line of people in nightclothes on the road to town, holding hands, and wide awake.\n\nYou know what was in the bottles, and you say so, to anyone who will listen. Within the month there are boards across the windows of the sanatorium, and nobody sleeps there again."},
+    closed: {"win": true, "title": "Struck off", "text": "At the gate you turn and count the windows, one by one, until you are certain that every bed behind them is empty.\n\nYou know what was in the bottles, and you say so, to anyone who will listen. Within the month there are boards across the windows of the sanatorium, and nobody sleeps there again."},
     all: {"win": true, "title": "Discharged", "text": "By dawn there is a line of people in nightclothes on the road to town, holding hands, and wide awake.\n\nNobody at the police station believes a word. It hardly matters. You are all outside, you all know your own names, and you do not intend to close your eyes."},
     out: {"win": true, "title": "Over the wall", "text": "You are over the wall and in the wet grass, breathing real air in great gulps.\n\nYou do not look back until the road. When you do, one window is still lit, and a lamp is moving slowly from bed to bed, to bed, to bed."},
     admitted: {"win": false, "title": "Voluntary", "text": "The morning trolley rattles in. The doctor is kind, and has a pen ready.\n\nYou have had a restless night, he says, full of strange ideas. You agree that you have. You sign again where he shows you, in a very steady hand."},

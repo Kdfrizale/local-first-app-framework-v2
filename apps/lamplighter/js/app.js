@@ -121,14 +121,21 @@
   }
   function tokenPos(k) {
     if (k.door) return [k.door[0], -k.door[1]];
-    const r = Engine.rect(sc, k.tile);
-    return [r.x0 + k.at[0] * (r.x1 - r.x0), -r.y1 + k.at[1] * (r.y1 - r.y0)];
+    const r = Engine.rect(sc, k.tile), w = r.x1 - r.x0, h = r.y1 - r.y0;
+    let x = k.at[0] * w, y = k.at[1] * h;
+    // Keep clear of the drawn name plate, which sits on the printed corner of the room.
+    const corner = { 0: 'tl', 90: 'bl', 180: 'br', 270: 'tr' }[sc.tiles[k.tile].r], wide = Math.min(w, tileDef(k.tile).name.length * .17 + .6), clear = 1.3;
+    if (!Photos.get(k.tile) && corner) {
+      const inX = corner[1] === 'l' ? x < wide + .3 : x > w - wide - .3, inY = corner[0] === 't' ? y < clear : y > h - clear;
+      if (inX && inY) y = corner[0] === 't' ? clear : h - clear;
+    }
+    return [r.x0 + x, -r.y1 + y];
   }
   const nest = (svg, x, y, size) => svg.replace('<svg class="portrait"', `<svg x="${x}" y="${y}" width="${size}" height="${size}"`);
 
   // ---------- title ----------
   const setNames = ids => ids.map(i => SETS[i].name).join(', ');
-  const LAMP = `<svg class="hero" viewBox="0 0 400 190" aria-hidden="true"><defs><radialGradient id="hg"><stop offset="0" stop-color="#ffd479" stop-opacity=".9"/><stop offset=".35" stop-color="#f2b33d" stop-opacity=".25"/><stop offset="1" stop-color="#f2b33d" stop-opacity="0"/></radialGradient></defs>
+  const LAMP = `<svg class="hero" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><radialGradient id="hg"><stop offset="0" stop-color="#ffd479" stop-opacity=".9"/><stop offset=".35" stop-color="#f2b33d" stop-opacity=".25"/><stop offset="1" stop-color="#f2b33d" stop-opacity="0"/></radialGradient></defs>
     <path d="M0 190V96l28-22 30 20V60h38v30l26-18 34 24v-48l22-16 22 16v92h20V84l30-20 30 20V70h34v34l32-24 34 24v86z" fill="#1b2d30"/>
     <g fill="#f2b33d" opacity=".55"><rect x="70" y="112" width="7" height="11"/><rect x="175" y="92" width="7" height="11"/><rect x="330" y="124" width="7" height="11"/></g>
     <circle cx="272" cy="62" r="70" fill="url(#hg)" class="flicker"/><path d="M269 80h6v110h-6z" fill="#05090a"/><path d="M258 52h28l-6 28h-16z" fill="#ffd479"/><path d="M254 52l18-13 18 13z M262 80h20v5h-20z M271 30h2v10h-2z" fill="#05090a"/>
@@ -282,7 +289,9 @@
   const btn = (a, label, cls = '', v = '', extra = '') => `<button class="${cls}" data-a="${a}" data-v="${v}" ${extra}>${label}</button>`;
   const nextBtn = (label = 'Continue') => `<div class="row end">${btn('ok', label, 'go big')}</div>`;
   const head = (title, kicker, art) => `<div class="head">${art || ''}<div>${kicker ? `<p class="kicker">${kicker}</p>` : ''}<h2>${esc(title)}</h2></div></div>`;
-  const story = t => `<div class="parch story"><p>${esc(t)}</p></div>`;
+  // Anything after ' ~ ' in a line of story is a rule for the table, so it is shown apart from the fiction.
+  const effect = t => { const [words, ...rules] = String(t ?? '').split(' ~ '); return { words, rules: rules.map(r => `<p class="rule effect">${esc(r)}</p>`).join('') }; };
+  const story = t => { const e = effect(t); return `<div class="parch story ${e.words.length > 150 ? 'long' : ''}"><p>${esc(e.words)}</p></div>${e.rules}`; };
   const rule = t => `<p class="rule">${t}</p>`;
   const who = (list, sel, act, note = () => '', disabled = () => false) =>
     `<div class="who">${list.map(i => `<button data-a="${act}" data-v="${i}" class="${[].concat(sel).includes(i) ? 'on' : ''}" aria-pressed="${[].concat(sel).includes(i)}" ${disabled(i) ? 'disabled' : ''}>${Art.investigator(st.inv[i].name, i)}<span>${first(st.inv[i].name)}</span><small>${note(i)}</small></button>`).join('')}</div>`;
@@ -409,7 +418,11 @@
   function talkCard(c) {
     const p = sc.people[c.who_], alive = Engine.alive(st);
     if (!Engine.canAct(st, c.who)) c.who = alive[0] ?? c.who;
-    const bubbles = [{ from: 'them', text: p.greet }, ...(st.chat[c.who_] || [])].map(b => `<div class="say ${b.from}">${b.from === 'you' ? `<small>${first(b.name)}</small>` : ''}<p>${esc(b.text)}</p></div>`).join('');
+    const said = [{ from: 'them', text: p.greet }, ...(st.chat[c.who_] || [])];
+    // Only what has just been said slides in.
+    const fresh = heard.who === c.who_ ? heard.n : said.length;
+    const bubbles = said.map((b, n) => { const e = effect(b.text); return `<div class="say ${b.from} ${n >= fresh ? 'new' : ''}">${b.from === 'you' ? `<small>${first(b.name)}</small>` : ''}<p>${esc(e.words)}</p>${e.rules}</div>`; }).join('');
+    heard = { who: c.who_, n: said.length };
     const t = draft.topic && p.topics.find(x => x.id === draft.topic);
     let foot;
     if (c.closed) foot = `<div class="row end">${btn('leave', 'End the conversation', 'go big')}</div>`;
@@ -419,6 +432,17 @@
     return `<div class="talkhead">${Art.person(p.portrait)}<div><h2>${p.name}</h2><p class="muted">${p.role}</p></div></div><div class="chat" id="chat">${bubbles}</div><div class="foot">${foot}</div>`;
   }
 
+  const HITS = {
+    unarmed: ['Your knuckles find something that gives.', 'You drive a shoulder into it and feel it stagger.', 'A boot, well placed. It folds further than a person should.'],
+    melee: ['It connects with a wet, heavy sound.', 'The edge goes in and does not come out easily.', 'You feel the blow all the way up to your elbow. So does it.'],
+    firearm: ['The shot tells. Something spatters the wall.', 'The muzzle flash shows you exactly where it went, and you wish it had not.', 'It jerks as the round goes home.'],
+    spell: ['The words take hold, and it shudders as if something had it by the spine.', 'The air goes tight around it, and then tighter.', 'It hears you. It very much wishes it had not.']
+  }, MISSES = {
+    unarmed: ['It is like punching wet sacking.', 'You swing at where it was.', 'Your fist glances off something that should not be that hard.'],
+    melee: ['The swing bites nothing but air.', 'It leans out of the way, far further than a spine allows.', 'You catch the furniture instead.'],
+    firearm: ['The shot goes into the woodwork.', 'Your hand jumps, and the round goes high.', 'You would swear you hit it. It does not seem to think so.'],
+    spell: ['The words come out wrong and die in the air.', 'Something else finishes your sentence, and nothing happens.', 'You lose your place, and it smiles.']
+  };
   function attackCard(c) {
     const m = st.monsters.find(x => x.uid === c.uid), alive = Engine.alive(st);
     if (!m) return head('Attack') + nextBtn();
@@ -435,9 +459,10 @@
       const text = { unarmed: 'You go in with fists and elbows.', melee: 'You step inside its reach and swing.', firearm: 'You steady your wrist and squeeze.', spell: 'The words feel wrong in your mouth, which means they are working.' }[g.type];
       return out + story(text) + test(c.who, Engine.WEAPONS[g.type]) + `<div class="row end">${btn('unweapon', 'Different weapon')}</div>`;
     }
-    if (!draft.hits) return out + story('The blow goes wide.') + `<div class="row end">${btn('strike', 'Continue', 'go big', 0)}</div>`;
+    const beat = (c.uid + st.round) % 3;
+    if (!draft.hits) return out + story(MISSES[g.type][beat]) + `<div class="row end">${btn('strike', 'Continue', 'go big', 0)}</div>`;
     const dmg = draft.dmg ?? (g.type === 'spell' ? 1 : g.damage);
-    return out + story('It lands.') + `<p class="muted">${g.type === 'spell' ? 'Follow your Spell card, then set the damage it deals.' : 'Adjust if a card adds or takes away damage.'}</p>
+    return out + story(HITS[g.type][beat]) + `<p class="muted">${g.type === 'spell' ? 'Follow your Spell card, then set the damage it deals.' : 'Adjust if a card adds or takes away damage.'}</p>
       <div class="row center">${btn('dmg', '−', 'round', -1)}<b class="huge">${dmg}</b>${btn('dmg', '+', 'round', 1)}</div><div class="row end">${btn('strike', `Deal ${dmg} damage`, 'go big', dmg)}</div>`;
   }
 
@@ -480,8 +505,8 @@
       case 'tally': return tallyCard(c);
       case 'burden': return phaseSteps(1) + head(sc.burden.title, 'Mythos event') + story(sc.burden.text) + group({ ...checkSpec(sc.burden.check), item: sc.burden.item });
       case 'place': return placement(c.tile);
-      case 'spawn': return mon ? head(`${mon.name} appears`, 'Monster', Art.monster(mon.type)) + rule(`Place a <b>${Engine.monsterDef(mon.type).name}</b> figure ${monsterBox(mon.type)} in the <b>${Engine.tileDef(mon.tile).name}</b>, as far from the investigators as the room allows.`) + nextBtn('It is placed') : head('Monster') + nextBtn();
-      case 'fallenMonster': return head(`${c.name} falls`, '', Art.monster(c.type)) + story(c.boss ? 'It folds back under the water. The water does not stop moving. Use the time.' : 'It does not get up.') + rule('Remove its figure from the table.') + nextBtn();
+      case 'spawn': return mon ? head(`${mon.name} appears`, 'Monster', Art.monster(mon.type)) + (sc.arrivals && sc.arrivals[mon.name] ? story(sc.arrivals[mon.name]) : '') + rule(`Place a <b>${Engine.monsterDef(mon.type).name}</b> figure ${monsterBox(mon.type)} in the <b>${Engine.tileDef(mon.tile).name}</b>, as far from the investigators as the room allows.`) + nextBtn('It is placed') : head('Monster') + nextBtn();
+      case 'fallenMonster': return head(`${c.name} falls`, '', Art.monster(c.type)) + story(c.boss ? 'It folds back under the water. The water does not stop moving. Use the time.' : c.type === 'Ghost' ? 'It thins like breath on glass, and is gone.' : ['It goes down hard, and stays down.', 'It comes apart, and the pieces have the manners to stay apart.', 'It goes still. This time it means it.'][(c.name.length + st.round) % 3]) + rule('Remove its figure from the table.') + nextBtn();
       case 'notice': return head(c.title, '', Art.investigator(st.inv[c.who].name, c.who)) + rule(c.body) + nextBtn();
       case 'item': { const k = sc.itemCards && sc.itemCards[c.item]; return head(c.item, 'Story item', Art.icon('search')) + `<p>The party now carries the <b>${esc(c.item)}</b>. Any of you may use it.</p>${k ? rule(`To stand for it on the table, take <b>${CARDS[k].name}</b> from ${fromDeck(k)}. If you can't find it, any token will do.`) : ''}${nextBtn()}`; }
       case 'node': return nodeCard(c);
@@ -492,7 +517,7 @@
         if (!mon) return head('Evade') + nextBtn();
         const mt = sc.monsterText[mon.type];
         if (draft.result === undefined) return head(`Slip past ${mon.name}`, 'Evade check', Art.monster(mon.type)) + '<p>Needed to leave its space, or to do anything but attack or move.</p>' + test(c.who, 'Agility') + `<div class="row end">${btn('cancel', 'Back')}</div>`;
-        return head(draft.result ? 'You slip past' : 'It catches you', 'Evade check', Art.monster(mon.type)) + story(draft.result ? mt.evade : 'It is faster than you hoped. By the rules that action is lost.') + `<div class="row end">${btn('evaded', 'Continue', 'go big', draft.result)}</div>`;
+        return head(draft.result ? 'You slip past' : 'It catches you', 'Evade check', Art.monster(mon.type)) + story(draft.result ? mt.evade : 'It is faster than you hoped. ~ By the rules that action is lost.') + `<div class="row end">${btn('evaded', 'Continue', 'go big', draft.result)}</div>`;
       }
       case 'mythos': return `<div class="banner"><h1>Mythos phase</h1><p>Hands off the investigators. The night takes its turn.</p>${nextBtn('Let it')}</div>`;
       case 'clock': { const k = sc.clock[c.i]; return phaseSteps(0) + head(k.title, 'The night') + story(k.text) + (k.check ? group(checkSpec(k.check)) : nextBtn()); }
@@ -762,8 +787,8 @@
       return head(d.name, sizeName(d)) + match(arg, `Back: ${Engine.tileDef(d.back).name}`) + story(sc.reveals[arg].text) + (here.length ? `<p>Here now: ${here.map(m => esc(m.name)).join(', ')}.</p>` : '') + close();
     }
     if (kind === 'journal') return head('Journal') + rule(`<b>Objective:</b> ${esc(st.objective)}`) +
-      Object.entries(st.chat).map(([w, lines]) => `<details data-det="chat-${w}" ${draft.open === 'chat-' + w ? 'open' : ''}><summary>Talk with ${sc.people[w].name}</summary>${lines.map(l => `<p class="muted">${l.from === 'you' ? `<b>${first(l.name)}:</b> ` : ''}${esc(l.text)}</p>`).join('')}</details>`).join('') +
-      st.log.slice(0, 30).map(l => `<p class="muted">${esc(l.text)}</p>`).join('') + close();
+      Object.entries(st.chat).map(([w, lines]) => `<details data-det="chat-${w}" ${draft.open === 'chat-' + w ? 'open' : ''}><summary>Talk with ${sc.people[w].name}</summary>${lines.map(l => `<p class="muted">${l.from === 'you' ? `<b>${first(l.name)}:</b> ` : ''}${esc(l.text.replace(' ~ ', ' '))}</p>`).join('')}</details>`).join('') +
+      st.log.slice(0, 30).map(l => `<p class="muted">${esc(l.text.replace(' ~ ', ' '))}</p>`).join('') + close();
     if (kind === 'secret') return secretPanel();
     if (kind === 'brig') return brigPanel();
     if (kind === 'sound') return head('Sound') + soundControls() + close();
@@ -826,16 +851,24 @@
   };
 
   // ---------- render ----------
-  let lastKey = '';
+  let lastKey = '', lastRolls = null, heard = { who: null, n: 0 };
   function render() {
     const prev = document.querySelector('.page, .sheet'), top = prev ? prev.scrollTop : 0;
+    const chips = document.querySelector('.filters'), across = chips ? chips.scrollLeft : 0;
     const c = screen === 'game' && card();
-    const key = screen + (screen === 'game' ? JSON.stringify([c && [c.t, c.id, c.uid, c.tile, c.who], draft.priv && draft.priv.step, panel, draft.topic, draft.target, draft.weapon && draft.weapon.id, draft.group && draft.group.at]) : screen === 'sets' ? openSet : screen === 'game' ? '' : draft.sid || '');
+    const key = screen + (screen === 'game' ? JSON.stringify([c && [c.t, c.id, c.uid, c.tile, c.who, c.title, c.body, c.i], draft.priv && draft.priv.step, panel, draft.topic, draft.target, draft.weapon && draft.weapon.id, draft.group && draft.group.at]) : screen === 'sets' ? openSet : screen === 'game' ? '' : draft.sid || '');
     if (st && st.ended && !st.shelved && sc) shelve();
     $app.innerHTML = fillCodes({ home, sets, story: storyPage, setup, game }[screen]());
     const now = document.querySelector('.page, .sheet');
     if (now && key === lastKey) now.scrollTop = top;
-    if (now && key !== lastKey && screen !== 'game') now.classList.add('enter');
+    if (now && key !== lastKey) now.classList.add(screen === 'game' ? 'fresh' : 'enter');
+    const row = document.querySelector('.filters');
+    if (row) row.scrollLeft = across;
+    // After a roll, bring the result and its button into view.
+    const rolls = (screen === 'game' && draft.test && draft.test.rolls) || null;
+    if (rolls && rolls !== lastRolls) document.querySelector('.sheet .test > .go')?.scrollIntoView?.({ block: 'nearest' });
+    lastRolls = rolls;
+    if (!(screen === 'game' && c && c.t === 'talk')) heard = { who: null, n: 0 };
     lastKey = key;
     extras();
     const chat = document.getElementById('chat');
@@ -852,7 +885,7 @@
     const W = svg.clientWidth || 400, H = svg.clientHeight || 500, sh = document.getElementById('sheet');
     const part = sh && !sh.classList.contains('full') ? sh : null, beside = part && part.offsetWidth < W * .8;
     const rail = st.monsters.length && !beside ? 56 : 0, freeW = (beside ? W - part.offsetWidth : W) - rail, freeH = Math.max(150, H - (part && !beside ? part.offsetHeight : 0));
-    let s = Math.min(freeW / (x1 - x0), freeH / (y1 - y0), freeW / 11);
+    let s = Math.min(freeW / (x1 - x0), freeH / (y1 - y0), freeW / 9);
     let left = x0 - (freeW / s - (x1 - x0)) / 2, top = y0 - (freeH / s - (y1 - y0)) / 2;
     if (!whole && s < 16) {
       // Too big to read at once: show the part around the newest tile, and let the player drag or tap Fit map.

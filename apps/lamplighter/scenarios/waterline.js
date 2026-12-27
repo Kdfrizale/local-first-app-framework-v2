@@ -9,6 +9,14 @@
   sound: 'sea',
   agendas: true,
   rounds: { standard: 14, relaxed: 17 },
+  arrivals: {
+    "Helmsman": "The helmsman lets go of nothing at all, because the wheel is lashed, and turns round.",
+    "Off Watch": "A sailor who should be asleep comes up smiling, with salt drying white on their lips.",
+    "Stoker": "A stoker wades out of the steam. The scalding does not seem to trouble them.",
+    "Second Stoker": "Another shape rises beside the boiler, holding a coal shovel.",
+    "The Singer": "A passenger in evening dress turns from the piano without missing a note.",
+    "The Boarder": "Something long and pale clears the rail in one movement and lands without a sound."
+  },
   figures: { Cultist: 3, DeepOneHybrid: 2, Warlock: 1, HuntingDeepOne: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
 
@@ -123,14 +131,14 @@
     lifebelt:  { title: 'Lifebelt locker', text: 'Cork belts, a coil of line, a tin box.', do: [{ card: 'flare_gun' }, { remove: 'lifebelt' }] },
     davits:    { title: 'Lifeboat davits', text: 'You look at how the falls were cut.', test: { skill: 'Observation' },
       pass: [{ say: 'The cuts were made with a surgical blade.' }, { flag: 'blade' }, { clue: 1 }, { remove: 'davits' }],
-      fail: [{ say: 'Spray in your eyes. You can look again.' }] },
+      fail: [{ say: 'Spray in your eyes. By the time you clear them the boat has swung out of the light.' }] },
     manifest:  { title: 'Cargo manifest', text: 'A clipboard nailed above the waterline.', test: { skill: 'Observation' },
       pass: [{ say: 'One passenger booked a piano aboard, and no cabin.' }, { flag: 'singer' }, { clue: 1 }, { remove: 'manifest' }],
-      fail: [{ say: 'The ink runs. Try again.' }] },
+      fail: [{ say: 'The ink runs under your thumb before you can read it.' }] },
     locker:    { title: 'Sea chest', text: 'Someone\'s whole life, folded small.', do: [{ say: 'A serviceable weapon under an oilskin.' }, { card: 'coal_shovel' }, { remove: 'locker' }] },
     charts:    { title: 'Chart table', text: 'A course is drawn in wet ink, but the lamp over the table has died.', do: [{ puzzle: 'charts' }] },
     cabinet:   { title: 'Medicine cabinet', text: 'Brown bottles, clean linen.',
-      do: [{ say: 'Dressings and smelling salts. The investigator who searched may discard 1 facedown Damage or Horror card, and take 1 off their total in the Bag.' }, { remove: 'cabinet' }] },
+      do: [{ say: 'Dressings and smelling salts. ~ The investigator who searched may discard 1 facedown Damage or Horror card, and take 1 off their total in the Bag.' }, { remove: 'cabinet' }] },
     piano:     { title: 'The piano', text: 'The same six notes, again and again.', test: { skill: 'Will' },
       pass: [{ say: 'You close the lid on the song. For a moment the whole ship rights itself.' }, { pot: { pumps: 2 } }, { remove: 'piano' }],
       fail: [{ say: 'You find yourself humming it.' }, { harm: { horror: 1 } }] }
@@ -157,7 +165,7 @@
         { id: 'hands', ask: 'Why are you still washing?', reply: '"Salt. It keeps coming back from underneath."' },
         { id: 'blade', if: 'blade', ask: 'Someone cut the boats with a surgical blade.', reply: '"Then someone has borrowed one of mine." He counts the roll of instruments twice, and closes it without saying the number.', do: [{ clue: 1 }] },
         { id: 'help', ask: 'Patch us up.', test: { skill: 'Influence' },
-          pass: { reply: 'He works quickly and well. Discard 1 facedown card.', do: [{ say: 'Discard 1 facedown Damage or Horror card, and take 1 off your total in the Bag.' }] },
+          pass: { reply: 'He works quickly and well, and does not look at what he is doing.', do: [{ say: 'The stitches are very neat. ~ Discard 1 facedown Damage or Horror card, and take 1 off your total in the Bag.' }] },
           fail: { reply: '"Later," he says, to the tap.' } }
       ] }
   },
@@ -166,14 +174,14 @@
   moments: {
     seacock: { title: 'The valve wheel', text: 'For a moment your hands are the only ones on the wheel.',
       human: [ { label: 'Wrench it shut', text: 'It bites. The hold drains a little.', effects: [{ pot: { pumps: 1 } }] },
-               { label: 'Study the marks on it', text: 'Fingerprints, webbed. You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ],
+               { label: 'Study the marks on it', text: 'Fingerprints, webbed. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ],
       hybrid: [ { label: 'Back it off a turn', text: 'Nobody hears the difference. The sea does.', effects: [{ pot: { pumps: -2 } }] },
-                { label: 'Leave it be, and watch', text: 'You make sure they see you try. You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] },
+                { label: 'Leave it be, and watch', text: 'You make sure they see you try. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] },
     intake: { title: 'The intake grating', text: 'You reach into black water to feel for the blockage.',
       human: [ { label: 'Drag the weed free', text: 'A great slimy armful comes away.', effects: [{ pot: { pumps: 1 } }] },
-               { label: 'Feel for what else is there', text: 'A brass whistle, cold as a fish. You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ],
+               { label: 'Feel for what else is there', text: 'A brass whistle, cold as a fish. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ],
       hybrid: [ { label: 'Pack the grating tighter', text: 'You come up shaking your head at how bad it is.', effects: [{ pot: { pumps: -2 } }] },
-                { label: 'Take what they left for you', text: 'A brass whistle, cold as a fish. You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] }
+                { label: 'Take what they left for you', text: 'A brass whistle, cold as a fish. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] }
   },
 
   // Secret goals. `met` is checked by the app when the story ends.
@@ -194,7 +202,7 @@
     { at: 3, title: 'She lists', text: 'The deck leans another few degrees. Loose things begin a slow journey to port.' },
     { at: 7, title: 'The lights dip', text: 'Every lamp aboard sinks to a red thread and recovers.', check: { who: 'all', skill: 'Will', horror: 1 } },
     { at: 10, title: 'Something climbs aboard', text: 'The hull rings, low down, then higher.', effects: [{ spawn: { type: 'HuntingDeepOne', name: 'The Boarder', tile: 'ShipDeck1' } }] },
-    { at: -1, title: 'Groaning iron', text: 'The Corvina gives a long complaint from end to end. Whatever you mean to do for her, do not save it for later.' }
+    { at: -1, title: 'Groaning iron', text: 'The Corvina gives a long complaint from end to end. She has not got another one in her.' }
   ],
 
   events: [

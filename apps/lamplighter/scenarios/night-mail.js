@@ -9,6 +9,15 @@
   sound: 'rail',
   agendas: true,
   rounds: { standard: 14, relaxed: 17 },
+  arrivals: {
+    "Sleepless Diner": "A diner lays down a fork, dabs their mouth, and gets to their feet with red eyes.",
+    "Ticketless Man": "A man with no ticket and no luggage blocks the corridor, swaying with the train.",
+    "Stoker": "A stoker climbs up black to the elbows, water running out of the coal dust.",
+    "Second Stoker": "The second stoker follows, dragging the shovel along the boards.",
+    "The Inspector": "\"Tickets,\" says a voice, pleasantly, and the lamps turn the wrong colour.",
+    "The Collector": "The carriage lurches. When it steadies, there is one passenger more, and it is mostly arms.",
+    "The Night Sorter": "Letters drift off the floor. A man in sleeve garters is sorting them, and you can see the wall through him."
+  },
   figures: { Cultist: 3, DeepOneHybrid: 2, Ghost: 1, Warlock: 1, DimensionalShambler: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
   tableNote: 'The train is a straight line about 42 inches long. Lay the first car in the middle of the table, with room behind it for one car and ahead for four.',
@@ -87,7 +96,7 @@
 
   puzzles: {
     bar: { type: 'numbers', title: 'The cabinet lock', text: 'Find the combination.',
-      solved: [{ say: 'A stiff one steadies you. The investigator who opened it may discard 1 facedown Horror card, and take 1 off their total in the Bag.' }, { remove: 'bar' }] },
+      solved: [{ say: 'A stiff one steadies you. ~ The investigator who opened it may discard 1 facedown Horror card, and take 1 off their total in the Bag.' }, { remove: 'bar' }] },
     menu: { type: 'gas', title: 'The car lamps', text: 'Feed every lamp in the dining car, then read what you found.',
       solved: [{ say: 'A railway map with one line inked over an old scar. There is a set of points before the viaduct.' }, { flag: 'points' }, { clue: 1 }, { remove: 'menu' }] },
     sacks: { type: 'crates', title: 'The mail car', text: 'Shift the load until the old sack, marked in gold, reaches the door.', how: 'Slide the load, only along its length, until the gold sack reaches the door. Tap a piece, then a lit square.',
@@ -136,15 +145,15 @@
 
   moments: {
     window: { title: 'Your reflection', text: 'In the black window your reflection has its hand on the emergency cord.',
-      human: [ { label: 'Look away', text: 'You keep your eyes on the floor boards, and see a dropped punch card. You gain 1 Clue.', effects: [{ clueSelf: 1 }] },
+      human: [ { label: 'Look away', text: 'You keep your eyes on the floor boards, and see a dropped punch card. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] },
                { label: 'Pull the cord with it', text: 'Somewhere underneath, a brake block bites.', effects: [{ pot: { brakes: 2 } }] } ],
       hybrid: [ { label: 'Nod to it', text: 'It smiles, and unhooks something underneath.', effects: [{ pot: { brakes: -2 } }] },
-                { label: 'Look away', text: 'You keep your eyes on the floor boards, and see a dropped punch card. You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] },
+                { label: 'Look away', text: 'You keep your eyes on the floor boards, and see a dropped punch card. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] },
     firebox: { title: 'The firebox', text: 'The regulator is within reach, and everyone else is busy.',
       human: [ { label: 'Ease it back', text: 'The beat of the wheels drops a fraction.', effects: [{ pot: { brakes: 2 } }] },
-               { label: 'Study the green flame', text: 'It burns salt. You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ],
+               { label: 'Study the green flame', text: 'It burns salt. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ],
       hybrid: [ { label: 'Open it wider', text: 'The engine sings.', effects: [{ pot: { brakes: -2 } }] },
-                { label: 'Study the green flame', text: 'It burns like home. You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] }
+                { label: 'Study the green flame', text: 'It burns like home. ~ You gain 1 Clue.', effects: [{ clueSelf: 1 }] } ] }
   },
 
   goals: {
@@ -166,7 +175,7 @@
     { at: 7, title: 'Another coupling', text: 'The line is collecting what it is owed, one car at a time.', effects: [{ dropRear: true }] },
     { at: 9, title: 'Something boards', text: 'The roof dents, one step at a time, toward the front.', effects: [{ spawn: { type: 'DimensionalShambler', name: 'The Collector', tile: 'rear' } }] },
     { at: 11, title: 'The last coupling', text: 'A long shriek of metal.', effects: [{ dropRear: true }] },
-    { at: -1, title: 'A whistle ahead', text: 'Far up the line, something answers your own. Whatever you mean to do, do not save it for later.' }
+    { at: -1, title: 'A whistle ahead', text: 'Far up the line, something answers your own. It is much closer than anything should be.' }
   ],
 
   events: [

@@ -8,6 +8,14 @@
   sets: ['base', 'pots'],
   sound: 'jungle',
   rounds: { standard: 16, relaxed: 20 },
+  arrivals: {
+    "The Greeter": "Something lifts its head from the water and bows, politely, from the neck down.",
+    "Dropper": "Leaves whisper overhead. Then there is weight on the floor where there was none.",
+    "Doorward": "What you took for a carved pillar opens its eyes and steps off its plinth.",
+    "Ragged Surveyor": "A man in the remains of a field jacket, still carrying his instruments, smiling at nothing.",
+    "Her Favourite": "A dry rustle, a flash of green feathers, and something very long is between you and the door.",
+    "The Old One": "Feathers the colour of new leaves, coil after coil, and it has not finished arriving."
+  },
   figures: { SerpentPerson: 2, FeatheredSerpent: 1, TempleGuardian: 1, Cultist: 2 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
 
@@ -73,16 +81,16 @@
   },
 
   nodes: {
-    tent: { title: 'Torn tent', text: 'Slashed from the inside.', do: [{ supplies: 2 }, { say: 'Under the canvas, tinned meat. You gain 2 supplies.' }, { remove: 'tent' }] },
+    tent: { title: 'Torn tent', text: 'Slashed from the inside.', do: [{ supplies: 2 }, { say: 'Under the canvas, tinned meat. ~ You gain 2 supplies.' }, { remove: 'tent' }] },
     carving: { title: 'Carved lintel', text: 'A lintel of carved stones that slide in their frame. Somebody has scrambled them.', do: [{ puzzle: 'carving' }] },
     pool: { title: 'The black water', text: 'Something square glints two feet down.', test: { skill: 'Will' },
       pass: [{ say: 'Your arm comes back with a small jade key, and with all its fingers.' }, { item: 'Jade key' }, { remove: 'pool' }],
       fail: [{ say: 'The water takes hold of your wrist.' }, { harm: { damage: 1, horror: 1 } }] },
-    boxes: { title: 'Expedition boxes', text: 'Stencilled BLAINE, and unopened.', do: [{ supplies: 3 }, { say: 'Biscuit, quinine, rope, and her notes. You gain 3 supplies.' }, { card: 'expedition_log' }, { remove: 'boxes' }] },
+    boxes: { title: 'Expedition boxes', text: 'Stencilled BLAINE, and unopened.', do: [{ supplies: 3 }, { say: 'Biscuit, quinine, rope, and her notes. ~ You gain 3 supplies.' }, { card: 'expedition_log' }, { remove: 'boxes' }] },
     jars: { title: 'Sealed jars', text: 'Wax and clay.', buttons: [
       { label: 'Break one open', do: [{ node: 'jar' }] } ] },
     jar: { title: 'What is inside', text: 'You crack the wax.', test: { skill: 'Observation' },
-      pass: [{ say: 'Dried fruit, centuries old and somehow sweet. You gain 2 supplies.' }, { supplies: 2 }, { remove: 'jars' }],
+      pass: [{ say: 'Dried fruit, centuries old and somehow sweet. ~ You gain 2 supplies.' }, { supplies: 2 }, { remove: 'jars' }],
       fail: [{ say: 'Not food.' }, { harm: { horror: 1 } }, { remove: 'jars' }] },
     body: { title: 'The surveyor', text: 'His notebook is buttoned into his shirt.', do: [{ say: '"She sits with them now. She says they are only hungry. She has the green stone."' }, { flag: 'stone' }, { clue: 1 }, { remove: 'body' }] },
     niche: { title: 'Offering niche', text: 'A blade lies where it was left, ringed by small flames that have no business still burning.', do: [{ puzzle: 'niche' }] },
@@ -134,7 +142,7 @@
     { at: 4, title: 'The birds stop', text: 'All of them, together.', check: { who: 'all', skill: 'Will', horror: 1 } },
     { at: 8, title: 'The river rises', text: 'Water creeps into the stores and spoils them.', effects: [{ supplies: -2 }] },
     { at: 12, title: 'Something long', text: 'A dry sound of scales on stone, taking its time.', effects: [{ spawn: { type: 'FeatheredSerpent', name: 'The Old One', tile: 'ThroneChamber' } }] },
-    { at: -1, title: 'The ground swallows', text: 'Everything leans one way, as if the ground were tipping. Whatever you mean to do, do not save it for later.' }
+    { at: -1, title: 'The ground swallows', text: 'Everything leans one way, as if the ground were a plate being tipped. Whatever you came to do, it is very nearly too late to do it.' }
   ],
 
   events: [

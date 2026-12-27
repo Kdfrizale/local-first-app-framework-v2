@@ -9,6 +9,14 @@
   rev: 2,
   sound: 'dream',
   rounds: { standard: 14, relaxed: 17 },
+  arrivals: {
+    "The Footman": "A footman in full livery, eyes shut, asks to take your coats. He does not wait for an answer.",
+    "The Housemaid": "She comes down the passage in her nightdress, fast asleep, with something from the kitchen.",
+    "The Gardener": "Soil falls from his sleeves. He has been digging a long while and does not care to be stopped.",
+    "Your Reflection": "One of you in the glass does not stop when you do.",
+    "The Nurse": "A starched apron, a smell of warm milk, and no feet under the hem.",
+    "The Late Hour": "Every corner of the room grows sharper than a corner can be, and something long unhooks itself from one."
+  },
   figures: { Thrall: 2, Cultist: 2, Ghost: 1, HuntingHorror: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
   // Each pair is one piece of cardboard, turned over during play.
@@ -78,7 +86,7 @@
     sleeper: { title: 'The sleeper', text: 'You bend to catch the words.', test: { skill: 'Will' },
       pass: [{ say: '"Ring in the dough. Key where I rocked. The letter I never sent is behind the glass."' }, { flag: 'told' }, { objective: 'Find her ring, her winding key and the letter.', if: '!revealed:ChapelMAD25' }, { clue: 1 }, { remove: 'sleeper' }],
       fail: [{ say: 'Her eyes open. There is nothing behind them.' }, { harm: { horror: 1 } }] },
-    vanity: { title: 'Dressing table', text: 'Combs, pins, a faded photograph.', do: [{ say: 'A vial of her salts. One investigator may discard 1 facedown Horror card, and take 1 off their total in the Bag.' }, { remove: 'vanity' }] },
+    vanity: { title: 'Dressing table', text: 'Combs, pins, a faded photograph.', do: [{ say: 'A vial of her salts. ~ One investigator may discard 1 facedown Horror card, and take 1 off their total in the Bag.' }, { remove: 'vanity' }] },
     bread: { title: 'Bread crock', text: 'The dough sighs as you press it.', do: [{ say: 'A thin gold ring comes up on your finger.' }, { item: 'Her ring' }, { remove: 'bread' }] },
     desk2: { title: 'Writing desk', text: 'Locked. Where the keyhole should be there is a row of little turning signs.', do: [{ puzzle: 'desk2' }] },
     chair: { title: 'Rocking chair', text: 'It would be easy to sit, and close your eyes.', buttons: [

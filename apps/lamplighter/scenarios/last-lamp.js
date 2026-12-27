@@ -9,6 +9,19 @@
   returnTile: 'RootCellar',
   sound: 'gaslamp',
   rounds: { standard: 15, relaxed: 19 },
+  arrivals: {
+    "Supper Guest": "A chair scrapes back. A guest rises, still chewing, still humming.",
+    "Second Guest": "Another napkin is folded, neatly, and another guest stands up.",
+    "Mrs. Marlowe": "Mrs. Marlowe wades forward, still smiling. There is a carving knife where the teapot should be.",
+    "Neighbour in Oilskin": "The door opens on a neighbour in dripping oilskins, who does not wipe their boots.",
+    "Late Caller": "Somebody knocks, and lets themselves in without waiting.",
+    "Bowl Bearer": "A figure comes on with a bowl held level, taking great care not to spill a drop of it.",
+    "Drowned Lodger": "Water runs across the boards ahead of it. You smell it before you see it.",
+    "Second Lodger": "Another wet step, and another. It is wearing a nightshirt.",
+    "Tide Comer": "It comes up out of the dark on all fours, then remembers how to stand.",
+    "The Tide Warden": "The water heaves, and keeps heaving, and what rises out of it has to stoop under the ceiling.",
+    "The Old Keeper": "The smell of lamp oil. An old man with a long pole stands where there was nobody."
+  },
   figures: { Cultist: 3, DeepOneHybrid: 2, Ghost: 1, DeepOne: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Barricade', 'Darkness', 'Clue'],
 
@@ -118,7 +131,7 @@
     register: { title: 'Guest register', text: 'Page after page of names in a careful hand. Every lodger signed in. Not one of them ever signed out.',
       test: { skill: 'Observation' },
       pass: [{ flag: 'register' }, { clue: 1 }, { say: 'The last line is three days old and the ink is still wet: E. Tull. Room: below.' }, { remove: 'register' }],
-      fail: [{ say: 'The names swim. You can look again with another action.' }] },
+      fail: [{ say: 'The names swim in front of you. Blink, and try them once more.' }] },
     coats: { title: 'Coat stand', text: 'Five coats, all sodden. One is a lamplighter\'s long canvas coat.',
       do: [{ say: 'In its pocket is a stub of pencil and a note in Ephraim\'s hand: "{L1} first. Always {l1} first."' }, { flag: 'amber' }, { remove: 'coats' }] },
     toLobby:  { title: 'Parlour door', text: 'Light shows under the door.', do: [{ remove: 'toLobby' }, { reveal: 'Lobby' }] },
@@ -141,7 +154,7 @@
 
     almanac: { title: 'The dry book', text: 'A tide almanac, annotated by many hands over many years.', test: { skill: 'Lore' },
       pass: [{ say: '"When the Row goes dark the Warden may climb. The lamp below is fed with clean oil and a steady will. It asks a keeper, and it will keep asking." In the margin: the last lens is {l4}.' }, { flag: 'blueLast' }, { flag: 'almanac' }, { clue: 1 }, { remove: 'almanac' }],
-      fail: [{ say: 'The words slide off the page like water off oilcloth. Try again with another action.' }] },
+      fail: [{ say: 'The words slide off the page like water off oilcloth. Not yet.' }] },
     mirror: { title: 'Tall mirror', text: 'Your reflection is a half second late.', test: { skill: 'Will' },
       pass: [{ say: 'Beyond your shoulder, in the glass only, an old man shields a tiny flame somewhere far below you. He looks up and shakes his head: hurry.' }, { clue: 1 }, { remove: 'mirror' }],
       fail: [{ say: 'Your reflection does not copy you. It takes a step closer.' }, { harm: { horror: 1 } }, { remove: 'mirror' }] },
@@ -273,7 +286,7 @@
     { at: 4, title: 'The whistling stops', text: 'For a long moment the whole house holds its breath. Then water knocks in the pipes, low down.' },
     { at: 8, title: 'The tide turns', text: 'A dark stain spreads along the skirting boards.', check: { who: 'all', skill: 'Will', horror: 1 } },
     { at: 11, title: 'Water in the hall', text: 'Seawater sheets across the entry floor. Something comes in with it.', effects: [{ spawn: { type: 'DeepOneHybrid', name: 'Tide Comer', tile: 'EntryHall' } }] },
-    { at: -1, title: 'The flame gutters', text: 'You can feel it going. Whatever you mean to do for that lamp, do not save it for later.' }
+    { at: -1, title: 'The flame gutters', text: 'You can feel it going. The lamp has a few breaths left in it, and so, you suspect, have you.' }
   ],
 
   events: [
