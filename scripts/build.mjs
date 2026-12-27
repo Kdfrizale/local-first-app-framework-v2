@@ -58,17 +58,35 @@ function addCabinet(out, app) {
   writeFileSync(page, html.replace('</head>', `  <script src="./cabinet.js" data-app="${app.id}" data-name="${name}" defer></script>\n</head>`));
 }
 
+/**
+ * An app with a sync.config.js gets the sync button: the shared sync code goes in
+ * devicesync/, and two script tags go on the page. Returns the files added.
+ */
+function addSync(out, app) {
+  if (!existsSync(join(root, app.dir, 'sync.config.js'))) return [];
+  const to = join(out, 'devicesync');
+  cpSync(join(root, 'framework', 'lib'), join(to, 'lib'), { recursive: true });
+  cpSync(join(root, 'framework', 'device'), to, { recursive: true });
+  writeFileSync(join(to, 'app.js'), `export default ${JSON.stringify({ id: app.appId, name: app.name })};\n`);
+  const page = join(out, 'index.html');
+  const tags = '  <script src="./devicesync/capture.js"></script>\n  <script type="module" src="./devicesync/start.js"></script>\n';
+  writeFileSync(page, readFileSync(page, 'utf8').replace('</head>', () => `${tags}</head>`));
+  return ['sync.config.js', ...filesIn(to).filter((f) => !f.endsWith('LICENSE')).map((f) => `devicesync/${f}`)];
+}
+
 // A site/ app brings a finished service worker with its own file list: add to it.
-function patchWorker(out) {
+function patchWorker(out, added) {
   const path = join(out, 'sw.js');
   if (!existsSync(path)) return;
   let sw = readFileSync(path, 'utf8');
   const list = sw.match(/const FILES = (\[.*?\]);/);
   const version = sw.match(/const BUILD = "([0-9a-f]{12})";/);
   if (!list || !version) throw new Error(`${path}: expected const FILES = [...] and const BUILD = "…".`);
-  const build = createHash('sha256').update(version[1])
-    .update(readFileSync(join(out, 'index.html'))).update(readFileSync(join(out, 'cabinet.js'))).digest('hex').slice(0, 12);
-  sw = sw.replace(list[0], `const FILES = ${JSON.stringify([...JSON.parse(list[1]), './cabinet.js'])};`)
+  const files = ['cabinet.js', ...added];
+  const hash = createHash('sha256').update(version[1]);
+  for (const file of ['index.html', ...files]) hash.update(file).update(readFileSync(join(out, file)));
+  const build = hash.digest('hex').slice(0, 12);
+  sw = sw.replace(list[0], `const FILES = ${JSON.stringify([...JSON.parse(list[1]), ...files.map((f) => `./${f}`)])};`)
     .replace(version[0], `const BUILD = "${build}";`);
   writeFileSync(path, sw);
 }
@@ -80,16 +98,20 @@ for (const app of apps) {
   const out = join(dist, app.id);
   if (app.dir.startsWith('site/')) {
     addCabinet(out, app);
-    patchWorker(out);
+    patchWorker(out, addSync(out, app));
     app.cachePrefix = `${app.id}-`;
     continue;
   }
   // Framework apps get the shared code. A plain page in apps/ only needs the offline worker.
-  if (app.framework) cpSync(join(root, 'framework'), out, { recursive: true });
+  if (app.framework) {
+    cpSync(join(root, 'framework'), out, { recursive: true });
+    rmSync(join(out, 'device'), { recursive: true }); // added by addSync where wanted
+  }
   mkdirSync(out, { recursive: true });
   cpSync(join(root, app.dir), out, { recursive: true });
   if (!existsSync(join(out, 'sw.js'))) cpSync(join(root, 'framework', 'sw.js'), join(out, 'sw.js'));
   addCabinet(out, app);
+  addSync(out, app);
   const { files, build } = stamp(out, app.appId);
   app.cachePrefix = `lf-${app.appId}-`;
   console.log(`Built ${app.id}: ${files} files, version ${build}`);

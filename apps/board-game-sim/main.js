@@ -1,4 +1,4 @@
-// Starts the app. Progress is kept in this browser only: it does not sync.
+// Starts the app. Progress is saved in localStorage; sync.config.js syncs it.
 import { createPool } from './sim/pool.js';
 import { mountApp } from './view.js';
 

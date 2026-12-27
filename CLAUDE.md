@@ -24,10 +24,16 @@ To add one:
    anything that matters inside x 60–340, y 60–320. Without one, the card shows
    the app's icon on its color.
 
-Several plain apps (no `app.config.js`) keep progress in the browser only, in
-`localStorage` under their own id. They do not sync. `offline.js` in each one
-registers the worker the build adds. Keep the storage key and the folder name
-once someone has progress.
+**Every app offers sync** to the user's own private repository, with the token
+entered in the app and kept on the device; the build and tests fail without it.
+Framework apps call `mountSyncUI`. An app that saves to `localStorage` adds a
+`sync.config.js` instead: `slot` (the element its sync button goes in) and
+`saves` (which keys are progress; kinds are in `framework/device/bridge.js`),
+plus `connect-src https://api.github.com` in its CSP. Leave device settings
+(sound, units) out of `saves`. `tests/device.e2e.mjs` runs every such app.
+
+Plain apps (no `app.config.js`) get their offline worker from the build, through
+`offline.js`. Keep the storage key and the folder name once someone has progress.
 
 The `name` shown comes from the manifest's `short_name`. Do not rename an `id`
 once someone has data: the app would start empty.

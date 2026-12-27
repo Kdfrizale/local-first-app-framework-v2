@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#070b17">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -1086,7 +1086,7 @@ function journal() {
   <label class="field">How dark is your sky<select id="set-limit">${[[3.5, 'City'], [4.5, 'Suburb'], [5.5, 'Dark countryside']].map(([v, n]) => `<option value="${v}"${s.limit === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
   <label class="field">Place<select id="set-place"><option value="">Custom</option>${Object.entries(PLACES).map(([n, [a, o]]) => `<option value="${n}"${s.lat === a && s.lon === o ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
   <div class="two"><label class="field">Latitude<input id="set-lat" type="number" step="0.01" min="-89" max="89" value="${s.lat}"></label><label class="field">Longitude<input id="set-lon" type="number" step="0.01" min="-180" max="180" value="${s.lon}"></label></div>
-  <h3>Backup</h3><p class="small">${storageOk ? 'Your names are saved in this browser only.' : 'This browser is not letting the page save. Copy a backup before you close it.'}</p>
+  <h3>Backup</h3><p class="small">${storageOk ? 'Your names are saved in this browser, and in your own repository if you turn on sync.' : 'This browser is not letting the page save. Copy a backup before you close it.'}</p>
   <div class="row"><button data-act="copy">Copy backup</button><button data-act="restore">Restore from the box</button></div>
   <textarea id="backup" rows="3" placeholder="Paste a backup here"></textarea><p id="backupsay" class="small" role="status"></p>
   <p class="small">Stars: XHIP catalog (Anderson and Francis, 2012) by way of d3-celestial, © 2015 Olaf Frohn, BSD-3. Planets: JPL approximate orbital elements. Nothing is sent anywhere.</p>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#143d2c">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -1769,7 +1769,7 @@ details.sheet > summary { list-style-position: inside; }
         h('ul', { class: 'mine' }, C.MOVES.map((m) => h('li', null, h('strong', null, MOVE_NAMES[m][0]), h('span', null, MOVE_NAMES[m][1]),
           rec[m].total > 0 && h('em', null, rec[m].right + ' of ' + rec[m].total + ' right first try')))),
         cal && h('p', { class: 'fine' }, 'On verdicts you said ' + cal.said + '% sure on average, and were right ' + cal.right + ' of ' + cal.n + '.')),
-      h('p', { class: 'fine' }, 'Nothing here uses AI or calls the internet. Your progress stays on this device.'));
+      h('p', { class: 'fine' }, 'Nothing here uses AI or calls the internet. Your progress stays on this device unless you turn on sync.'));
   }
 
   function recallView() {

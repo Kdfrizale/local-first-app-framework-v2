@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#5a4628">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -821,7 +821,7 @@ summary{cursor:pointer;min-height:40px}
       el.appendChild(h("div", { class: "continue" }, api.btn(due ? "Your review is due" : "Quick review (best after two days)", function () { api.go(-2); }, due ? "primary" : "")));
     }
     if (resumed) el.appendChild(api.btn("Start over", function () { api.reset(); }, "link"));
-    el.appendChild(h("p", { class: "fine", text: "Your answers stay on this device. No account and no AI inside." }));
+    el.appendChild(h("p", { class: "fine", text: "Your answers stay on this device unless you turn on sync. No AI inside." }));
   }
 
   /* ---------- 1. cold try ---------- */

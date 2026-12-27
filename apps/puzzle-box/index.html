@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#3a1a30">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -289,7 +289,6 @@ button.add{background:transparent;border-style:dashed}
   <button type="button" id="back" class="quiet" hidden>‹ Boxes</button>
   <button type="button" id="who" class="quiet" hidden></button>
   <span id="where" class="muted"></span>
-  <button type="button" id="sync" class="pill" disabled><span class="dot"></span><span>Preview, no sync</span></button>
 </header>
 <main id="app"></main>
 <script>
@@ -1361,7 +1360,7 @@ function pigKey() {
 async function setup() {
   stopSound();
   const connected = await env.connected();
-  const list = people();
+  const list = people().filter(p => p.id !== 'me' && p.id !== 'friend'); /* not the sample pair */
   if (list.length >= 2) {
     return show('', 'setup', h('h1', {}, 'Whose phone is this?'),
       h('div', { class: 'choose' }, list.map(p => h('button', { type: 'button', class: 'big', onclick: () => choose(p.id) }, p.name))),
@@ -1707,7 +1706,12 @@ async function seed() {
   const sealed = await Box.seal({ to: 'Me', from: 'A friend', note: 'This is a sample box for trying things out. A real note would appear here.', locks });
   await store.insert('boxes', { to: 'me', from: 'friend', code: sealed.code, created: Date.now() });
 }
-seed().then(() => start({ store, sync: () => {}, connect: null, connected: async () => true, sentNote: ' This copy does not send it to another phone.' }));
+/* the sync button (sync.config.js) loads after this script, so ask for it late */
+const device = () => window.deviceSync;
+/* once real names have arrived from the other phone, ask whose phone this is */
+if (['me', 'friend'].includes(data.meta['pb-me']) && Object.keys(data.people).some(id => id !== 'me' && id !== 'friend')) delete data.meta['pb-me'];
+seed().then(() => start({ store, sync: () => device() && device().now(), connect: () => device() && device().open(),
+  connected: async () => !!device() && device().connected() }));
 })();
 
 })();

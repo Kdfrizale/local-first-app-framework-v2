@@ -20,7 +20,9 @@ function describe({ state, pending }) {
   return state === 'synced' ? ['ok', 'Synced'] : ['local', 'Saved'];
 }
 
-export function mountSyncUI({ store, engine, scheduler, pill }) {
+// `root` is where the sheet goes. `backup: false` drops the export/import buttons
+// for apps whose own saves are not the framework store (see device/start.js).
+export function mountSyncUI({ store, engine, scheduler, pill, root = document.body, backup = true }) {
   const { config } = store;
   const dot = h('span', { class: 'dot', 'aria-hidden': 'true' });
   const label = h('span', {});
@@ -96,11 +98,11 @@ export function mountSyncUI({ store, engine, scheduler, pill }) {
   const sheet = h('dialog', { class: 'sheet', 'aria-label': 'Sync' },
     h('header', {}, h('h2', {}, 'Sync'), h('button', { type: 'button', class: 'quiet', onclick: () => sheet.close() }, 'Close')),
     statusLine, error, installHint, form, connected,
-    h('footer', {},
+    backup && h('footer', {},
       h('button', { type: 'button', onclick: exportBackup }, 'Export backup'),
       h('button', { type: 'button', onclick: () => file.click() }, 'Import backup'),
       file));
-  document.body.append(sheet);
+  root.append(sheet);
 
   async function render() {
     const settings = await store.getMeta('settings');

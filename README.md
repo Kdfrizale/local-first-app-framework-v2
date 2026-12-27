@@ -15,10 +15,11 @@ How sync works: [DESIGN.md](DESIGN.md).
 | `apps/goals` | lead and lag measures, hand-drawn SVG charts with pace lines and a shared cursor, tallies that add up across devices |
 | `apps/habits` | counters that add up across devices, reordering by position |
 | `apps/lists` | the smallest app: a checklist |
-| `apps/serverways` | a system design simulator game: incidents and challenges, offline, no sync (its [model and limits](apps/serverways/MODEL.md)) |
+| `apps/serverways` | a system design simulator game: first steps, incidents and challenges, stars and the current design synced, a top-to-bottom diagram on phones (its [model and limits](apps/serverways/MODEL.md)) |
 
 The other folders in `apps/` are games and learning benches that run on their
-own, keep progress on the device and do not sync. `apps.json` lists everything.
+own and save on the device. Each can also sync that save to your private
+repository, set up from its sync button (`sync.config.js`). `apps.json` lists everything.
 
 Layout: `framework/` is shared; each folder in `apps/` is one installable app;
 `home/` is **Cabinet**, the installable library that lists them all from

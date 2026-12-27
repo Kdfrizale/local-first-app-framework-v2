@@ -44,6 +44,10 @@ export function readRegistry(root) {
     if ('id' in manifest) bad(`${dir}/manifest.webmanifest must not set "id"`);
     // Each app stays inside its own folder, or installing one would swallow another.
     if (manifest.scope !== './' || manifest.start_url !== './') bad(`${dir}/manifest.webmanifest needs "scope" and "start_url" of "./"`);
+    // Every app offers sync: its own, or the shared one through sync.config.js.
+    const ownSync = readdirSync(path).filter((f) => f.endsWith('.js'))
+      .some((f) => readFileSync(join(path, f), 'utf8').includes('mountSyncUI('));
+    if (!ownSync && !existsSync(join(path, 'sync.config.js'))) bad(`${dir} has no sync setting: add a sync.config.js (see CLAUDE.md)`);
     apps.push({ ...entry, dir, framework: existsSync(join(path, 'app.config.js')), name: manifest.short_name ?? manifest.name ?? id });
   }
   for (const dir of onDisk) {
