@@ -10,6 +10,9 @@ export function registerServiceWorker(onUpdateReady) {
   });
   navigator.serviceWorker.register('./sw.js').then((reg) => {
     const offer = (worker) => onUpdateReady(() => {
+      // Another open tab may have accepted it already. That worker is running and
+      // will never change the controller again, so this tab only has to reload.
+      if (worker.state !== 'installed') return location.reload();
       asked = true;
       worker.postMessage('activate');
     });

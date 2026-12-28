@@ -25,7 +25,7 @@
   addEventListener("appinstalled", () => { prompt = null; changed(); });
 
   window.Pwa = {
-    version: "49cec5dbefe4",
+    version: "46b10be98038",
     ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
     installed: standalone,
     canInstall: () => !!prompt,
@@ -37,7 +37,8 @@
     },
     waiting: () => !!waiting,
     check: () => (reg ? reg.update().catch(() => {}) : Promise.resolve()),
-    update() { if (waiting) { asked = true; waiting.postMessage("activate"); } },
+    /* another open tab may have updated already: then there is nothing to wake, only to reload */
+    update() { if (!waiting) return; if (waiting.state !== "installed") { location.reload(); return; } asked = true; waiting.postMessage("activate"); },
     persist() { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); },
     onChange: fn => listeners.push(fn)
   };

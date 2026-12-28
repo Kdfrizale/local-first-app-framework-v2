@@ -505,6 +505,26 @@ await step('a new version is offered and applied without losing data', async () 
   assert.deepEqual(await data(phone), before);
 });
 
+await step('a second open tab can still update after the first one has', async () => {
+  const second = await phone.context.newPage();
+  await second.goto(url);
+  await second.waitForFunction(() => navigator.serviceWorker.controller);
+  const next = mkdtempSync(join(tmpdir(), 'lf-later-'));
+  for (const part of ['framework', 'apps', 'site', 'home', 'scripts', 'apps.json', 'package.json']) cpSync(join(root, part), join(next, part), { recursive: true });
+  appendFileSync(join(next, 'framework/base.css'), '\n/* a later version */\n');
+  execFileSync(process.execPath, [join(next, 'scripts/build.mjs'), dist]);
+  fastTiming();
+  const offer = (page) => page.locator('.toast', { hasText: 'new version' });
+  await phone.page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
+  await offer(phone.page).waitFor();
+  await offer(second).waitFor();
+  await Promise.all([phone.page.waitForEvent('load'), phone.page.click('.toast button')]);
+  // The new worker is already running now, so the second tab has only to reload.
+  await Promise.all([second.waitForEvent('load', { timeout: 5000 }), second.click('.toast button')]);
+  await second.locator('.title', { hasText: 'Apples x6' }).waitFor();
+  await second.close();
+});
+
 if (process.env.SCREENSHOTS) {
   for (const scheme of ['light', 'dark']) {
     await laptop.page.emulateMedia({ colorScheme: scheme });

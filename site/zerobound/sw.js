@@ -1,6 +1,6 @@
 /* Offline copy of the game. build.js fills in the version and the file list.
    Saved progress lives in localStorage, which nothing here touches, so an update keeps it. */
-const BUILD = "49cec5dbefe4";
+const BUILD = "46b10be98038";
 const FILES = ["./","./achievements.js","./app.css","./core.js","./data.js","./fonts.css","./fonts/barlow-400.woff2","./fonts/barlow-600.woff2","./fonts/barlow-condensed-600.woff2","./fonts/barlow-condensed-700.woff2","./fonts/barlow-condensed-800.woff2","./fx.js","./game.css","./icons/apple-touch-icon.png","./icons/favicon-64.png","./icons/icon-192.png","./icons/icon-512.png","./icons/maskable-512.png","./index.html","./manifest.webmanifest","./music.js","./pwa.js","./sound.js","./style.css","./ui.js"];
 /* every project on one github.io address shares cache storage, so only ever touch our own */
 const PREFIX = "zerobound-";
