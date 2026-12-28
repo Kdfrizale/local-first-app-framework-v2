@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { readRegistry } from './registry.mjs';
+import { readRegistry, SHARED } from './registry.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = process.argv[2] ?? join(root, 'dist');
@@ -108,6 +108,11 @@ for (const app of apps) {
     rmSync(join(out, 'device'), { recursive: true }); // added by addSync where wanted
   }
   mkdirSync(out, { recursive: true });
+  // A plain app that links ./base.css gets the shared look and screen helpers, without
+  // the store or sync code. A file of the same name in the app's folder wins.
+  if (!app.framework && readFileSync(join(root, app.dir, 'index.html'), 'utf8').includes('href="./base.css"')) {
+    for (const file of SHARED) cpSync(join(root, 'framework', file), join(out, file), { recursive: true });
+  }
   cpSync(join(root, app.dir), out, { recursive: true });
   if (!existsSync(join(out, 'sw.js'))) cpSync(join(root, 'framework', 'sw.js'), join(out, 'sw.js'));
   addCabinet(out, app);

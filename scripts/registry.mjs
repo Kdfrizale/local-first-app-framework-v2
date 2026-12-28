@@ -7,6 +7,9 @@ const folders = (root, dir) => (existsSync(join(root, dir))
   ? readdirSync(join(root, dir)).filter((n) => !n.startsWith('.') && statSync(join(root, dir, n)).isDirectory()).map((n) => `${dir}/${n}`)
   : []);
 
+// Framework files the build hands to apps, so no app folder needs a copy.
+export const SHARED = ['base.css', 'lib/ui.js'];
+
 export function readRegistry(root) {
   const registry = JSON.parse(readFileSync(join(root, 'apps.json'), 'utf8'));
   const problems = [];
@@ -36,6 +39,13 @@ export function readRegistry(root) {
     const path = join(root, dir);
     for (const file of ['index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png']) {
       if (!existsSync(join(path, file))) bad(`${dir}/${file} is missing`);
+    }
+    // An exact copy would quietly stop following the shared file. A changed one is the app's own.
+    for (const file of SHARED) {
+      const shared = join(root, 'framework', file);
+      if (existsSync(join(path, file)) && existsSync(shared) && readFileSync(join(path, file)).equals(readFileSync(shared))) {
+        bad(`${dir}/${file} is a copy of framework/${file}: delete it, the build adds it`);
+      }
     }
     let manifest = {};
     try { manifest = JSON.parse(readFileSync(join(path, 'manifest.webmanifest'), 'utf8')); } catch { bad(`${dir}/manifest.webmanifest does not parse`); }

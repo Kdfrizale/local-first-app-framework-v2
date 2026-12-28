@@ -16,6 +16,9 @@ To add one:
    `icons/icon-192.png`, `icon-512.png`, `maskable-512.png`.
    - With `app.config.js` it gets the framework (`apps/lists` is the smallest).
    - Without it, it is a plain page: the build adds an offline service worker.
+     If the page links `./base.css`, the build also adds the shared `base.css`
+     and `lib/ui.js`. Never copy those into the app (the build and tests fail on
+     an exact copy); put only your own styles and helpers in its folder.
 2. Manifest: `"start_url": "./"`, `"scope": "./"`, and **no `"id"`**. An id of
    `"./"` resolves to the site's root and gives every app the same identity.
 3. Add its entry to `apps.json`: `id` (the folder name), `section`, `added`
