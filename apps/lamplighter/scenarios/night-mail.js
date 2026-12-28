@@ -9,6 +9,26 @@
   sound: 'rail',
   agendas: true,
   rounds: { standard: 14, relaxed: 17 },
+  intros: {
+    gane: "The only other passenger left in your carriage.",
+    racks: "Luggage nobody has claimed.",
+    go_PassengerCar1_Carboose: "Back toward the end of the train.",
+    go_PassengerCar1_DiningCar2: "Forward, toward the front of the train.",
+    log: "The guard sleeps here. He may keep notes.",
+    tail: "The lamp that marks the end of the train.",
+    urn: "Something hot, if your nerves need it.",
+    menu: "A place has been set aside for someone.",
+    go_DiningCar2_LoungeCar: "On to the next carriage forward.",
+    sayle: "The train's guard, in his braided cap.",
+    bar: "A locked drinks cabinet with number wheels.",
+    go_LoungeCar_FreightCar1: "The mail van, locked. It is Post Office property.",
+    wire: "A telegraph key, tapping by itself.",
+    quill: "The mail sorter, buried in letters.",
+    sacks: "Mail sacks and crates, stacked to the roof.",
+    go_FreightCar1_Engine: "Over the coal to the engine.",
+    wheel: "The brake. Stopping a train takes many hands.",
+    cab: "Where the driver kept his things."
+  },
   arrivals: {
     "Sleepless Diner": "A diner lays down a fork, dabs their mouth, and gets to their feet with red eyes.",
     "Ticketless Man": "A man with no ticket and no luggage blocks the corridor, swaying with the train.",
@@ -20,7 +40,7 @@
   },
   figures: { Cultist: 3, DeepOneHybrid: 2, Ghost: 1, Warlock: 1, DimensionalShambler: 1 },
   tokens: ['Search', 'Interact', 'Explore', 'Person', 'Clue'],
-  tableNote: 'The train is a straight line about 42 inches long. Lay the first car in the middle of the table, with room behind it for one car and ahead for four.',
+  tableNote: 'Leave room: the train runs about 42 inches in a straight line.',
 
   // Rear to front. The last three never come loose.
   train: ['Carboose', 'PassengerCar1', 'DiningCar2', 'LoungeCar', 'FreightCar1', 'Engine'],

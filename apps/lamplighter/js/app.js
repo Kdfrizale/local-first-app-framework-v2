@@ -335,23 +335,28 @@
   const phaseSteps = k => `<div class="steps4">${['Night', 'Event', 'Monsters', 'Horror'].map((n, i) => `<span class="${i === k ? 'on' : i < k ? 'done' : ''}">${n}</span>`).join('')}</div>`;
 
   // ---------- cards ----------
+  // The tile to fetch: its picture beside the box it comes from and the name on its other side.
+  const tileRow = id => { const d = tileDef(id); return `<div class="lay"><div class="shot ${d.size[0] === d.size[1] ? 'sq' : ''}" style="aspect-ratio:${d.size[0]}/${d.size[1]}"><img src="${picture(id, 70)}" alt="The ${d.name} tile"></div><div><p class="from">From ${tileBox(id)}</p><p class="muted">${sizeName(d)} · back: ${Engine.tileDef(d.back).name}</p>${btn('photo', Photos.get(id) ? 'Edit photo' : 'Photograph it', '', id)}</div></div>`; };
+  // Every marker in a room, with what the party can tell about it from where they stand.
+  const marksIn = id => st.tokens.filter(k => sc.tokenDefs[k].tile === id);
+  const markList = (id, title, numbered) => {
+    const list = marksIn(id);
+    return list.length ? `${title ? `<p class="kicker">${esc(title)}</p>` : ''}<ul class="marks">${list.map((k, n) => { const d = sc.tokenDefs[k]; return `<li><span class="mi">${Art.icon(d.type)}${numbered ? `<b class="num">${n + 1}</b>` : ''}</span><div><p><b>${esc(d.label)}</b> <small>${d.type[0].toUpperCase() + d.type.slice(1)}</small></p><p class="muted">${esc((sc.intros || {})[k] || '')}</p></div></li>`; }).join('')}</ul>` : '';
+  };
+  const marksTitle = id => `Put a token on each · ${marksIn(id).length} here`;
   function placement(id) {
-    const t = sc.tiles[id], def = tileDef(id), back = Engine.tileDef(def.back).name, photo = Photos.get(id);
-    const shape = def.size[0] === def.size[1] ? 'the 7 inch square' : `the ${def.size[0]} × ${def.size[1]} inch tile`;
-    const corner = { 0: 'top left', 90: 'bottom left', 180: 'bottom right', 270: 'top right' }[t.r];
-    const lie = def.size[0] === def.size[1] ? '' : t.r % 180 ? ', standing tall' : ', lying wide';
-    let where = sc.tableNote || 'Put it down with plenty of room around it.', need = null;
+    const photo = Photos.get(id);
+    let need = null;
     for (const other of st.revealed) {
       if (other === id) break;
       const theirs = Engine.doors(sc, other);
       const d = Engine.doors(sc, id).find(a => theirs.some(b => Math.abs(a.x - b.x) < .1 && Math.abs(a.y - b.y) < .1));
-      if (d) { const dir = d.ny === -1 ? 'above' : d.ny === 1 ? 'below' : d.nx === 1 ? 'to the left of' : 'to the right of'; where = `Set it ${dir} the <b>${Engine.tileDef(other).name}</b> so their doorways meet.`; need = d.slot; break; }
+      if (d) { need = d.slot; break; }
     }
-    return head(`Lay the ${def.name}`, 'Explore') +
-      match(id, `${photo ? 'Your photo' : 'Drawing'} · ${sizeName(def)} · back: ${back}`) +
-      rule(`Find ${shape} printed <b>${def.name}</b>. ${where} Turn it so its printed name sits at the <b>${corner}</b>${lie}.`) +
+    return head(`Lay the ${tileDef(id).name}`, 'Explore') + tileRow(id) +
+      (sc.tableNote && st.revealed[0] === id ? rule(sc.tableNote) : '') +
       (photo && need && !photo.doors.includes(need) ? rule('Your photo has no doorway marked where this room joins. Check how the tile is turned, or edit its doorways.') : '') +
-      `${story(sc.reveals[id].text)}<p class="muted">Put a matching token on each glowing marker. A printed doorway with nothing beyond it stays shut.</p>${nextBtn('It is placed')}`;
+      `${story(sc.reveals[id].text)}${markList(id, marksTitle(id), true)}${nextBtn('It is placed')}`;
   }
 
   // A puzzle is drawn the first time it is opened and then kept with the game, so it can be left and come back to.
@@ -496,7 +501,7 @@
       case 'begin': return head('Investigator phase') + rule('Investigators usually take two actions each, in any order. The app does not count them. End the phase when you are ready.') + '<p>Tap a marker on the map to search, talk or explore. Tap a monster to attack it. Tap a portrait below to choose who is acting.</p>' + (st.secrets ? '<p>The Menu holds your secret, and a way to lock someone up if you stop trusting them.</p>' : '') + nextBtn('Start');
       case 'newround': return head('Investigator phase') + '<p>Take your turns, then end the phase when you are ready.</p>' + nextBtn();
       case 'drop': return head('A car is lost') + rule(`Take ${c.tiles.map(t => `the <b>${Engine.tileDef(t).name}</b> ${tileBox(t)}`).join(' and ')} off the table, with anything on ${c.tiles.length > 1 ? 'them' : 'it'}. Monsters there are gone.`) + nextBtn('It is gone');
-      case 'flip': { const t = sc.tiles[c.to]; return head('The room turns over', 'Explore') + match(c.to, `Other side of the ${Engine.tileDef(c.from).name}`) + rule(`Turn the <b>${Engine.tileDef(c.from).name}</b> over so the <b>${Engine.tileDef(c.to).name}</b> faces up, in the same spot, with its printed name at the <b>${{ 0: 'top left', 90: 'bottom left', 180: 'bottom right', 270: 'top right' }[t.r]}</b>. Figures and monsters stay. Take its old tokens away and lay the new markers.`) + story(sc.reveals[c.to].text) + nextBtn('It is turned'); }
+      case 'flip': return head('The room turns over', 'Explore') + rule(`Turn the <b>${Engine.tileDef(c.from).name}</b> over to the <b>${Engine.tileDef(c.to).name}</b>. Its old tokens come off. Figures and monsters stay.`) + tileRow(c.to) + story(sc.reveals[c.to].text) + markList(c.to, marksTitle(c.to), true) + nextBtn('It is turned');
       case 'check': return head(c.title) + (c.text ? story(c.text) : '') + group(checkSpec(c.check));
       case 'choice': { const d = sc.choices[c.id]; return head(d.title) + story(d.text) + `<div class="choices">${d.options.map((o, j) => (Engine.cond(st, o.if) ? btn('option', `${esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}`, 'big', j) : '')).join('')}</div>`; }
       case 'alarm': { const m = sc.noise.marks[c.i]; return head(m.title, sc.noise.kicker || 'The noise') + story(m.text) + nextBtn(); }
@@ -787,6 +792,7 @@
       list('You have spoken with', Object.keys(st.chat).map(w => sc.people[w].name)) +
       list('You carry', st.items) +
       list('Still abroad:', st.monsters.map(m => m.name)) +
+      [...st.revealed].reverse().map(t => markList(t, `In the ${Engine.tileDef(t).name}`)).join('') +
       `<div class="row end">${btn('panel', 'Carry on', 'go big')}</div>`;
   }
 
@@ -802,7 +808,7 @@
     }
     if (kind === 'room') {
       const d = tileDef(arg), here = st.monsters.filter(m => m.tile === arg);
-      return head(d.name, sizeName(d)) + match(arg, `Back: ${Engine.tileDef(d.back).name}`) + story(sc.reveals[arg].text) + (here.length ? `<p>Here now: ${here.map(m => esc(m.name)).join(', ')}.</p>` : '') + close();
+      return head(d.name, sizeName(d)) + match(arg, `Back: ${Engine.tileDef(d.back).name}`) + story(sc.reveals[arg].text) + markList(arg, 'Still here') + (here.length ? `<p>Here now: ${here.map(m => esc(m.name)).join(', ')}.</p>` : '') + close();
     }
     if (kind === 'journal') return head('Journal') + rule(`<b>Objective:</b> ${esc(st.objective)}`) +
       Object.entries(st.chat).map(([w, lines]) => `<details data-det="chat-${w}" ${draft.open === 'chat-' + w ? 'open' : ''}><summary>Talk with ${sc.people[w].name}</summary>${lines.map(l => `<p class="muted">${l.from === 'you' ? `<b>${first(l.name)}:</b> ` : ''}${esc(l.text.replace(' ~ ', ' '))}</p>`).join('')}</details>`).join('') +
@@ -823,7 +829,9 @@
     const pending = st.queue.slice(1).filter(q => q.t === 'place').map(q => q.tile);
     const shown = st.revealed.filter(t => !pending.includes(t));
     let s = shown.map(t => mapTile(t, t === hi)).join('');
-    s += st.tokens.filter(k => shown.includes(sc.tokenDefs[k].tile)).map(id => { const k = sc.tokenDefs[id], [x, y] = tokenPos(k); return `<g class="tok" data-token="${id}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="${k.label}"><circle r="1.1" fill="transparent"/><g transform="scale(.82)"><circle class="pulse" r=".66" fill="none" stroke="${Art.RING[k.type]}" stroke-width=".1"/>${Art.marker(k.type)}</g></g>`; }).join('');
+    const fresh = c && (c.t === 'place' || c.t === 'flip') ? marksIn(hi) : [];
+    const badge = n => (n < 0 ? '' : `<g class="num" transform="translate(.55 -.55)"><circle r=".38"/><text y=".17">${n + 1}</text></g>`);
+    s += st.tokens.filter(k => shown.includes(sc.tokenDefs[k].tile)).map(id => { const k = sc.tokenDefs[id], [x, y] = tokenPos(k); return `<g class="tok" data-token="${id}" transform="translate(${x} ${y})" role="button" tabindex="0" aria-label="${k.label}"><circle r="1.1" fill="transparent"/><g transform="scale(.82)"><circle class="pulse" r=".66" fill="none" stroke="${Art.RING[k.type]}" stroke-width=".1"/>${Art.marker(k.type)}</g>${badge(fresh.indexOf(id))}</g>`; }).join('');
     const count = {};
     for (const m of st.monsters) if (shown.includes(m.tile)) { const n = (count[m.tile] = (count[m.tile] || 0) + 1) - 1, [x, y] = spot(m, n); s += `<g class="mon" data-mon="${m.uid}" role="button" tabindex="0" aria-label="${m.name}">${nest(Art.monster(m.type), x - .8, y - .8, 1.6)}</g>`; }
     return { html: s, shown, hi };

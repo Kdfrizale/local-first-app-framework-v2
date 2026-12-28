@@ -9,6 +9,23 @@
   sets: ['base', 'btt', 'soa'],
   sound: 'gaslamp',
   rounds: { standard: 12, relaxed: 15 },
+  intros: {
+    abernethy: "The solicitor handling the will.",
+    umbrellas: "Wet umbrellas, more than you would expect.",
+    go_EntryHall_Lobby: "Where the heirs are meant to gather.",
+    go_EntryHall_HallStairs: "Up the stairs, where someone is waiting.",
+    piano: "An old piano with something fastened under its lid.",
+    portrait: "The family, all together.",
+    go_Lobby_Speakeasy: "Hollow panelling. There is something behind it.",
+    go_Lobby_Library: "The family's records.",
+    go_Lobby_Study: "Where the dead man worked.",
+    isobel: "A young woman of the family, in mourning.",
+    safe: "A wall safe with a picture where the dial should be.",
+    shelves: "Generations of the family, written down.",
+    desk: "Where the dead man kept his papers.",
+    go_Study_Balcony: "Out over the harbour.",
+    glass: "A spyglass by the rail."
+  },
   arrivals: {
     "Man in a Good Coat": "A man in a very good coat sets down a glass and unbuttons one button.",
     "Hired Man": "Another good coat, and under it something that pulls the cloth out of shape.",

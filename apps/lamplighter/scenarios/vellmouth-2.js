@@ -10,6 +10,22 @@
   rev: 2,
   sound: 'ward',
   rounds: { standard: 12, relaxed: 15 },
+  intros: {
+    names: "The family dead, cut into the wall.",
+    stair: "Your way out, once you have what you came for.",
+    go_HallStairs_InteriorHall: "Deeper into the vault.",
+    niches: "Things left for the dead.",
+    go_InteriorHall_ChapelMAD25: "An archway with a voice beyond it.",
+    go_InteriorHall_Pharmacy: "Where the bodies were prepared.",
+    sexton: "The man who tends the vault.",
+    go_ChapelMAD25_Basement: "Where the family is laid away.",
+    go_ChapelMAD25_InnerSanctum: "A small stiff door off the chapel.",
+    salts: "Jars from the embalmer's shelf.",
+    drawers: "One drawer holds something other than a body.",
+    go_Basement_DungeonHall: "An iron hatch with a round socket.",
+    covenant: "A written page, lit by black candles.",
+    bell: "The tide bell itself."
+  },
   arrivals: {
     "Mourner": "A figure in black rises from a pew, veil stuck to their face.",
     "Answering Cousin": "Something answers the bell. It is family, and it has come quickly.",

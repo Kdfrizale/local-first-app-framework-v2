@@ -9,6 +9,22 @@
   sets: ['base', 'hj', 'pots'],
   sound: 'sea',
   rounds: { standard: 13, relaxed: 16 },
+  intros: {
+    boatman: "The man who rowed you out. He will not wait for ever.",
+    lockers: "Ship's stores.",
+    go_ShipDeck5_StorageHold: "Down into the hulk.",
+    offerings: "Gifts the family has left, each with its candle.",
+    go_StorageHold_ShipDeck2: "Back up to the open air, aft.",
+    line: "Rope, always worth having at sea.",
+    go_ShipDeck2_ThroneChamber: "Down to what the tide has uncovered.",
+    throne: "A seat with the family's names on it.",
+    go_ThroneChamber_SunlitChamber: "An arch toward the moonlight.",
+    go_ThroneChamber_PoolChamber: "Steps winding down into warm water.",
+    elder: "Someone very old, sitting in the water.",
+    pool: "Something shines beneath the steps.",
+    go_PoolChamber_AltarChamber: "The last door.",
+    door: "Their door, with a hook beside it."
+  },
   arrivals: {
     "Cousin Obed": "Obed hauls up over the offerings, gills working, and calls you by your first name.",
     "Aunt Keziah": "An old woman in a sodden shawl comes up the stair on webbed feet, clucking over how thin you are.",
