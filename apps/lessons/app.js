@@ -579,12 +579,34 @@ function turn(l) {
     next ? along(next, `Next lesson: ${next.manifest.title}`, 'Next ›') : h('span', {}));
 }
 
+// Keep it in review, from the reader. Changes in place, like the done mark.
+// Off leaves the cards' history alone, so on again picks up where it was.
+function reviewToggle(l) {
+  if (l.status === 'archived' || !lessonCards(l.manifest, states(store)).length) return null;
+  let on = l.status === 'reviewing';
+  const node = h('button', { type: 'button', class: 'small keeptoggle', 'aria-label': 'Keep in review', onclick: async () => {
+    const was = on;
+    const set = async (next) => { show(next); await setStatus(store, l.id, next ? 'reviewing' : 'new'); };
+    await set(!was);
+    keepStorage();
+    toast(was ? 'Out of review' : 'Kept in review', 'Undo', () => set(was));
+  } });
+  const show = (next) => {
+    on = next;
+    node.textContent = on ? '✓ In review' : 'Review';
+    node.setAttribute('aria-pressed', String(on));
+  };
+  show(on);
+  return node;
+}
+
 function readScreen(id, anchor) {
   const l = lesson(store, id);
   if (!l) return missingLesson();
   if (!l.read) mark(store, id, { read: Date.now() });
   return [
     h('div', { class: 'bar', style: tint(l) }, upLink(`‹ ${l.manifest.course}`, pageOf(found, l), 'backc'), h('span', { class: 'space' }),
+      reviewToggle(l),
       l.manifest.questions?.length ? button('Quiz', () => go(`#/quiz/${part(id)}`), 'small') : null),
     lessonFrame(l, { anchor }, 'reader', l.manifest.title),
     turn(l),

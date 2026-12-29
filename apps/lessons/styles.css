@@ -307,7 +307,8 @@ iframe { width: 100%; border: 1px solid var(--line); border-radius: 14px; backgr
 iframe.auto { height: 420px; }
 .bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem 0.5rem; }
 .bar .space { flex: 1; }
-.bar .backc { min-width: 0; white-space: nowrap; overflow: hidden; }
+.bar .backc { display: block; min-width: 0; line-height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .keeptoggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 body[data-screen="read"] { height: 100dvh; min-height: 0; }
 body[data-screen="read"] main { max-width: none; }
 body[data-screen="read"] .top { display: none; }
