@@ -315,7 +315,7 @@ html.big body { font-size: 20px; }
 .marks li { display: flex; align-items: flex-start; gap: 8px; }
 .marks .mi { position: relative; flex: none; width: 28px; height: 28px; margin-top: 2px; }
 .marks .mi svg { display: block; }
-.marks small { color: var(--brass); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+.marks small { display: inline; margin-left: 6px; color: var(--brass); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
 .marks .muted { line-height: 1.35; }
 .marks .num { position: absolute; left: -7px; top: -6px; width: 17px; height: 17px; border-radius: 50%; background: var(--paper); color: var(--ink); display: grid; place-items: center; font-size: .7rem; }
 .sheet.k-place:has(.marks), .sheet.k-flip:has(.marks) { max-height: 80%; gap: 9px; }

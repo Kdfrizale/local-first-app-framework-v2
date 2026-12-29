@@ -926,13 +926,14 @@
     // Keep the map in the part of the screen the sheet does not cover.
     const W = svg.clientWidth || 400, H = svg.clientHeight || 500, sh = document.getElementById('sheet');
     const part = sh && !sh.classList.contains('full') ? sh : null, beside = part && part.offsetWidth < W * .8;
-    const rail = st.monsters.length && !beside ? 56 : 0, freeW = (beside ? W - part.offsetWidth : W) - rail, freeH = Math.max(150, H - (part && !beside ? part.offsetHeight : 0));
+    const rail = st.monsters.length && !beside ? 56 : 0, freeW = (beside ? W - part.offsetWidth : W) - rail, freeH = Math.max(100, H - (part && !beside ? part.offsetHeight : 0));
     let s = Math.min(freeW / (x1 - x0), freeH / (y1 - y0), freeW / 9);
     let left = x0 - (freeW / s - (x1 - x0)) / 2, top = y0 - (freeH / s - (y1 - y0)) / 2;
     if (!whole && s < 16) {
       // Too big to read at once: show the part around the newest tile, and let the player drag or tap Fit map.
-      s = 16;
       const r = Engine.rect(sc, focus || tiles[tiles.length - 1] || sc.start.tile);
+      // The margin leaves room for the numbers on doorway markers.
+      s = focus ? Math.min(16, freeW / (r.x1 - r.x0 + 1.8), freeH / (r.y1 - r.y0 + 1.8)) : 16;
       const clamp = (v, lo, hi) => (hi < lo ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
       left = clamp((r.x0 + r.x1) / 2 - freeW / s / 2, x0, x1 - freeW / s);
       top = clamp(-(r.y0 + r.y1) / 2 - freeH / s / 2, y0, y1 - freeH / s);
