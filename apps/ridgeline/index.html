@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#f4f3ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+  <title>Ridgeline</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./base.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./offline.js" defer></script>
+  <script type="module" src="./main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="heading"><h1>Ridgeline</h1><p class="muted" id="chapter"></p></div>
+    <button type="button" id="menu" class="pill">Chapters</button>
+  </header>
+  <main>
+    <section class="coach">
+      <div id="dots" class="dots"></div>
+      <h2 id="title"></h2>
+      <p id="ask"></p>
+      <canvas id="card" class="card" role="img" aria-label="Map symbol" hidden></canvas>
+      <div id="sliders" class="sliders"></div>
+      <p id="say" class="say" aria-live="polite"></p>
+      <div id="choices" class="choices"></div>
+      <div id="views" class="views"></div>
+      <p id="lesson" class="learned" aria-live="polite"></p>
+      <button type="button" id="next" class="primary" hidden>Next</button>
+    </section>
+    <section id="stage" class="stage">
+      <figure id="land-box">
+        <canvas id="land" role="img" aria-label="The same land in three dimensions"></canvas>
+        <div id="veil" class="veil" hidden>Answer first, then see the land</div>
+        <figcaption id="stretch"></figcaption>
+      </figure>
+      <figure id="map-box">
+        <canvas id="map" role="img" aria-label="Contour map"></canvas>
+        <figcaption><b id="where"></b><span id="legend"></span></figcaption>
+      </figure>
+    </section>
+    <canvas id="profile" class="profile" role="img" aria-label="Side view along the dashed line" hidden></canvas>
+  </main>
+  <dialog id="plan" class="sheet" aria-label="Chapters">
+    <header><h2>Chapters</h2><button type="button" id="plan-close" class="quiet">Close</button></header>
+    <ol id="chapters" class="chapters"></ol>
+  </dialog>
+</body>
+</html>

@@ -7,6 +7,12 @@
   ],
   "apps": [
     {
+      "id": "ridgeline", "section": "learn", "added": "2026-12-29", "color": "#a8733f",
+      "hook": "Read the lay of the land",
+      "about": "Learn topographic maps on real mountains. Eight chapters, from flooding a volcano to an expedition with only the map.",
+      "tags": ["Study", "Maps"]
+    },
+    {
       "id": "serverways", "section": "games", "added": "2026-12-25", "color": "#5b7cff",
       "hook": "Design a system, then watch it break",
       "about": "Wire up load balancers, services and databases, send real-looking traffic at them, and read the postmortem when something falls over.",

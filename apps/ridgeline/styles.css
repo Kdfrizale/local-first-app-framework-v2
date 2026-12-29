@@ -1,0 +1,48 @@
+body { max-width: 68rem; }
+.top { padding: 0.6rem 0.75rem 0.5rem; gap: 0.5rem; }
+.heading { flex: 1; min-width: 0; }
+h1 { font-size: 1.35rem; }
+main { padding: 0 0.75rem; }
+main { display: flex; flex-direction: column; gap: 0.75rem; padding-bottom: 1.5rem; }
+.coach { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 0.6rem 0.85rem 0.75rem; display: grid; gap: 0.4rem; }
+.coach p { margin: 0; }
+.dots { display: flex; gap: 0.35rem; }
+.dots button { flex: 1; min-height: 24px; padding: 0; border: 0; background: linear-gradient(var(--line), var(--line)) center / 100% 5px no-repeat; }
+.dots button.on { background-image: linear-gradient(var(--accent), var(--accent)); }
+.sliders { display: grid; gap: 0.15rem; }
+.sliders:empty, .views:empty { display: none; }
+.slider { display: flex; align-items: center; gap: 0.6rem; }
+.slider span { flex: 0 0 6.6rem; font-size: 0.82rem; color: var(--muted); }
+.slider input { flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; accent-color: #2f7fd1; }
+.slider output { min-width: 4.6rem; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.views { display: grid; gap: 0.5rem; }
+.views button { padding: 0.25rem; }
+.views canvas { display: block; width: 100%; height: 74px; }
+.card { width: 100%; height: 130px; border-radius: 12px; border: 1px solid var(--line); }
+.say { color: var(--muted); font-size: 0.9rem; }
+.choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.choices:empty, .learned:empty { display: none; }
+.choices button { flex: 1 1 8rem; }
+.learned { border-left: 4px solid var(--ok); padding-left: 0.65rem; font-weight: 600; }
+.stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; justify-items: center; }
+figure { margin: 0; width: 100%; max-width: 32rem; position: relative; }
+#map, #land { display: block; width: 100%; border-radius: 14px; }
+#map { aspect-ratio: 1; }
+#land { aspect-ratio: 16 / 10; }
+/* On a phone the map sits under the instructions unless the step is about the land. */
+@media (max-width: 619px) { .stage:not(.land-first) #map-box { order: -1; } }
+/* Side by side once there is room: unfolded Fold, tablet, desktop. */
+@media (min-width: 620px) {
+  .stage { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  #land, .veil { aspect-ratio: 1; }
+}
+#map { border: 1px solid var(--line); cursor: crosshair; touch-action: manipulation; }
+#land { color: var(--text); background: var(--card); border: 1px solid var(--line); touch-action: pan-y; cursor: grab; }
+figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 0.75rem; font-size: 0.78rem; color: var(--muted); padding: 0.25rem 0.15rem 0; }
+.veil { width: 100%; min-height: 3.5rem; display: grid; place-items: center; text-align: center; padding: 1rem; border: 1px dashed var(--line); border-radius: 14px; color: var(--muted); }
+.profile { width: 100%; height: 130px; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.chapters { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+.chapters button { width: 100%; display: grid; text-align: left; padding: 0.6rem 0.8rem; }
+.chapters button.on { border-color: var(--accent); border-width: 2px; }
+.chapters span { font-size: 0.88rem; color: var(--muted); }
+.chapters em { font-style: normal; font-size: 0.85rem; color: var(--ok); font-weight: 700; }
