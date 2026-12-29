@@ -111,8 +111,8 @@
     {
       "id": "board-game-sim", "section": "learn", "added": "2026-12-27", "color": "#48a36c",
       "hook": "Learn strategy by simulation",
-      "about": "Plays cribbage and other card games thousands of times to show what good strategy looks like, and lets you practise it.",
-      "tags": ["Cards", "Odds", "Strategy"]
+      "about": "Odds and practice for cribbage, poker, Farkle, Catan, Wingspan and more. See what good strategy looks like, then try it yourself.",
+      "tags": ["Cards", "Dice", "Odds", "Strategy"]
     },
     {
       "id": "sailing-school", "section": "learn", "added": "2026-12-27", "color": "#3fa3c9",

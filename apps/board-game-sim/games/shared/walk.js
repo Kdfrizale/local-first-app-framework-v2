@@ -1,6 +1,7 @@
 // Shows a first lesson: one step on screen, one thing to tap, then Next.
 import { h } from '../../lib/ui.js';
 import { chip } from './cards-ui.js';
+import { die, dice } from './dice.js';
 import { NAMES } from '../kings-cribbage/tiles.js';
 import { BASICS } from './basics.js';
 
@@ -10,6 +11,8 @@ const at = {};
 const tile = (v) => h('span', { class: 'rtile light' }, NAMES[v]);
 const face = (item) => {
   if (item.card !== undefined) return [chip(item.card)];
+  if (item.die) return [die(item.die)];
+  if (item.dice) return [dice(item.dice, { small: true })];
   if (item.tile !== undefined) return [tile(item.tile)];
   if (item.line) return [h('span', { class: 'cards' }, ...item.line.map(tile))];
   if (item.cards) return [h('b', {}, item.text), h('span', { class: 'cards' }, ...item.cards.map((c) => chip(c, { small: true })))];
@@ -36,8 +39,8 @@ export function walk(box, game, onDone) {
   next.hidden = true;
 
   // Unless a step asks for several, a tap replaces the last pick.
-  const words = step.items.some((i) => i.text !== undefined || i.line);
-  const items = step.items.map((item, i) => h('button', { type: 'button', class: item.card !== undefined || item.tile !== undefined ? 'pickme' : 'answer-pick', 'data-walk': i, 'aria-pressed': 'false', onclick: () => {
+  const words = step.items.some((i) => i.text !== undefined || i.line || i.dice);
+  const items = step.items.map((item, i) => h('button', { type: 'button', class: item.card !== undefined || item.tile !== undefined || item.die ? 'pickme' : 'answer-pick', 'data-walk': i, 'aria-pressed': 'false', onclick: () => {
     if (!next.hidden) return;
     picked = !step.multi ? [i] : picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i];
     for (const [k, b] of items.entries()) b.setAttribute('aria-pressed', String(picked.includes(k)));

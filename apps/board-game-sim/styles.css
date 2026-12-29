@@ -325,3 +325,36 @@ details.more > summary { font-weight: 500; color: var(--muted); }
 .turnpick[aria-pressed="true"] { outline: 3px solid var(--crib); }
 #count-outs .row.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: 0.4rem; }
 #count-outs button[aria-pressed="true"] { outline: 3px solid var(--crib); opacity: 1; font-weight: 700; }
+/* dice */
+.die { display: inline-grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); width: 2.7rem; height: 2.7rem; padding: 0.32rem; gap: 1px; background: #fff; border: 1px solid #c9c6bd; border-radius: 0.6rem; box-sizing: border-box; }
+.die i { border-radius: 50%; }
+.die i.on { background: #1d1d1b; }
+.die.small { width: 1.7rem; height: 1.7rem; padding: 0.18rem; border-radius: 0.4rem; }
+.die.blank { opacity: 0.45; }
+.dice { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; justify-content: center; }
+.table > .dice { display: flex; margin: 0.5rem 0; }
+.walk .guess .pickme[aria-pressed="true"] .die { outline: 3px solid var(--crib); }
+.guess.sixdice { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.2rem; max-width: 24rem; margin-inline: auto; }
+.sixdice .pickme { padding: 0.15rem; min-width: 0; }
+/* island board */
+.island { display: block; width: 100%; max-width: 30rem; margin: 0.5rem auto; touch-action: manipulation; }
+.island text { pointer-events: none; }
+.island [role="button"] { cursor: pointer; }
+.island [role="button"]:focus-visible circle, .island [role="button"]:focus-visible polygon { stroke: #f47230; }
+.row.pair.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+.spots { margin: 0; padding-left: 1.2rem; }
+.spots li { margin: 0.25rem 0; }
+/* bird game */
+.birds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0.6rem 0; }
+.bird { display: flex; flex-direction: column; gap: 0.2rem; text-align: left; align-items: flex-start; justify-content: flex-start; padding: 0.6rem; border: 2px solid var(--line); border-top-width: 8px; border-radius: 12px; background: var(--card); color: var(--text); }
+.bird.forest { border-top-color: #2f6b45; }
+.bird.grass { border-top-color: #c99a2e; }
+.bird.water { border-top-color: #2f74b5; }
+.bird small, .bird span { font-size: 0.82rem; line-height: 1.25; }
+.bird .power { font-weight: 600; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; flex-direction: column; padding: 0.3rem 0; border-bottom: 1px solid rgb(255 255 255 / 0.25); }
+.feeder { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.feeder span { padding: 0.1rem 0.45rem; border-radius: 6px; background: #fff; color: #1d1d1b; font-size: 0.85rem; }
+.moves, .foods { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0; }
+.moves button[aria-pressed="true"] { outline: 3px solid var(--crib); }

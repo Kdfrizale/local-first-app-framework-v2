@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
+    "test:odds": "node --test tests/boardsim-odds.mjs tests/boardsim-kings-full.mjs tests/boardsim-cards-full.mjs",
     "test:e2e": "node tests/e2e.mjs && node tests/apps.e2e.mjs && node tests/goals.e2e.mjs && node tests/garden.e2e.mjs && node tests/flip7.e2e.mjs && node tests/serverways.e2e.mjs && node tests/serverways-teaching.e2e.mjs && node tests/serverways-firststeps.e2e.mjs && node tests/device.e2e.mjs && node tests/library.e2e.mjs",
     "build": "node scripts/build.mjs",
     "dev": "node scripts/build.mjs && node scripts/serve.mjs"

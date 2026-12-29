@@ -35,11 +35,11 @@ const pathId = (game) => `path-${game}`;
 
 export const pathOf = (store, game) => ({ levels: {}, at: null, ...store.get('table', pathId(game)) });
 
+// Only the fields that change are written: a write lands a moment later, so
+// writing back what was just read could undo the write before it.
 function savePath(store, game, patch) {
-  const { id, ...old } = pathOf(store, game);
-  const values = { ...old, ...patch };
-  if (store.has('table', pathId(game))) store.update('table', pathId(game), values);
-  else store.insert('table', { id: pathId(game), ...values });
+  if (store.has('table', pathId(game))) store.update('table', pathId(game), patch);
+  else store.insert('table', { id: pathId(game), ...patch });
 }
 
 /** The level to open: the one you were last on, else the first not yet passed. 'free' is any hand. */
@@ -98,7 +98,9 @@ export function moveOn(store, game, levels, id) {
   const { levels: done } = pathOf(store, game);
   const from = levels.findIndex((l) => l.id === id) + 1;
   const next = [...levels.slice(from), ...levels.slice(0, from)].find((l) => l.id !== id && !done[l.id]?.done);
-  chooseLevel(store, game, next?.id ?? 'free');
+  const to = next?.id ?? 'free';
+  chooseLevel(store, game, to);
+  return to;
 }
 
 /** A lesson finished (or skipped) is passed outright. */

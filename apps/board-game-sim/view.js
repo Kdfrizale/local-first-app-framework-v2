@@ -5,6 +5,9 @@ import { mountCribbage } from './games/cribbage/ui.js';
 import { mountKingsCribbage } from './games/kings-cribbage/ui.js';
 import { mountHoldem } from './games/holdem/ui.js';
 import { mountTripoly } from './games/tripoly/ui.js';
+import { mountFarkle } from './games/farkle/ui.js';
+import { mountCatan } from './games/catan/ui.js';
+import { mountWingspan } from './games/wingspan/ui.js';
 import { tallyOf, tallyText, pathOf } from './games/shared/practice.js';
 
 export const LIBRARY = [
@@ -12,6 +15,9 @@ export const LIBRARY = [
   { id: 'kings-cribbage', name: 'Kings Cribbage', blurb: 'Cribbage scoring with tiles on a board. Find the best turn.', mount: mountKingsCribbage },
   { id: 'tripoly', name: 'Tripoly', blurb: 'Chips, poker and a race to shed your cards, all in one deal.', mount: mountTripoly },
   { id: 'holdem', name: 'Texas Hold’em', blurb: 'Poker: guess your chance to win, and when a call pays.', mount: mountHoldem },
+  { id: 'farkle', name: 'Farkle', blurb: 'Six dice: what to set aside, and when to stop rolling.', mount: mountFarkle },
+  { id: 'catan', name: 'Catan', blurb: 'Where to settle, and how long until you can build.', mount: mountCatan },
+  { id: 'wingspan', name: 'Wingspan', blurb: 'Points now or power later, and what the feeder will give.', mount: mountWingspan },
 ];
 
 export function mountApp({ store, pool, keepStorage = () => {} }) {
