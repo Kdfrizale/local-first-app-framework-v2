@@ -13,6 +13,12 @@
       "tags": ["Study", "Maps"]
     },
     {
+      "id": "serverways2", "section": "games", "added": "2026-12-30", "color": "#8a5bff",
+      "hook": "Now with connections and copies",
+      "about": "Build request handling systems and watch them break under load. New levels cover connections, pile-ups and database copies.",
+      "tags": ["Solo", "Strategy"]
+    },
+    {
       "id": "serverways", "section": "games", "added": "2026-12-25", "color": "#5b7cff",
       "hook": "Design a system, then watch it break",
       "about": "Wire up load balancers, services and databases, send real-looking traffic at them, and read the postmortem when something falls over.",
