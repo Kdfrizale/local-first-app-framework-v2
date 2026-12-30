@@ -8,6 +8,7 @@ import { pullLessons, cached, shownEntries } from '../apps/lessons/lib/files.js'
 import { useFiles, fileProblems, lessons, today, grade, undoGrade, skipCard, states } from '../apps/lessons/lib/library.js';
 import { memoryStore } from '../apps/lessons/lib/memory-store.js';
 import config from '../apps/lessons/app.config.js';
+import { mentioned, relatedTo, brokenLinks } from '../apps/lessons/lib/related.js';
 import { createIndex } from '../apps/lessons/lib/search.js';
 import { frameDoc, widgetFile } from '../apps/lessons/lib/frame.js';
 import { lessonDate, readDate, byNewest, byOldest } from '../apps/lessons/lib/dates.js';
@@ -261,4 +262,29 @@ test('categories and courses come from the lessons, and each lesson has one page
   const { begun } = keepGoing(found, (x) => !!x.read);
   assert.deepEqual(begun.map((x) => [x.course.name, x.next.id]), [['System design', 'a2']]);
   assert.equal(keepGoing(found, () => false).start.course.name, 'System design', 'with nothing begun, one to start');
+});
+
+const linking = (id, related, body = '') => ({ id, manifest: { id, related }, html: body });
+
+test('lessons point at each other through the list, mentions and back links', () => {
+  const all = [
+    linking('a', ['b'], '<p>See <span data-lesson="c">C</span> and <b data-lesson="a">this one</b></p>'),
+    linking('b'), linking('c'), linking('d', ['a', 'gone']),
+  ];
+  assert.deepEqual(mentioned(all[0].html), ['c', 'a']);
+  const related = relatedTo(all);
+  assert.deepEqual(related.get('a'), ['b', 'c', 'd']);
+  assert.deepEqual(related.get('c'), ['a']);
+  assert.deepEqual(related.get('d'), ['a']);
+  assert.deepEqual(brokenLinks(all), [{ id: 'd', message: 'Links to "gone", but no lesson has that id.' }]);
+});
+
+test('text that only talks about data-lesson is not a link', () => {
+  assert.deepEqual(mentioned('<p>Write data-lesson="x" on a span</p>'), []);
+});
+
+test('the framed page carries the link bridge', () => {
+  const page = frameDoc('<body><script>1</script></body>', { y: 40 });
+  assert.match(page, /openLesson/);
+  assert.match(page, /"y":40/);
 });

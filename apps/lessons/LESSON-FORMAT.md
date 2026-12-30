@@ -123,6 +123,22 @@ greyed out. When you write one, give the new lesson the rest of the list and use
 the planned title. The app reads the list from the last lesson only. Do not invent
 a plan the person has not asked for.
 
+## Links to other lessons
+
+Lessons open each other inside the app.
+
+- **In the text**, wrap a mention in `<span data-lesson="lesson-id">Exact title</span>`.
+  It is plain text in a browser and a link in the app. Put it in reading text only,
+  not in a widget, heading or `<a>`.
+- **With no sentence to put it in**, list ids in the manifest:
+  `"related": ["net-10-dns"]`.
+- The app lists both under **Related lessons**, and shows the link from the other
+  lesson too, so write each pair once or twice as you like.
+- Do not write a lesson's number in text, and do not print the course and number at
+  the top of the page: the app shows both, and they change when a course is reordered.
+
+Check every lesson together, so a link to a missing id is reported.
+
 ## At a glance
 
 `glance` is the lesson's front page: a list card and a screen that shows the main

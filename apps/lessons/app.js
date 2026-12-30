@@ -18,6 +18,7 @@ import { schedule, label } from './lib/fsrs.js';
 import { createIndex, snippet } from './lib/search.js';
 import { pageText } from './lib/text.js';
 import { frameDoc, widgetFile } from './lib/frame.js';
+import { relatedTo } from './lib/related.js';
 import { byNewest, dayLabel } from './lib/dates.js';
 import { glanceOf, subjectOf } from './lib/glance.js';
 import { sequences, placeOf, isDone } from './lib/sequence.js';
@@ -179,6 +180,17 @@ function lessonFrame(l, options, cls, title) {
   frame.srcdoc = frameDoc(l.html, options);
   return frame;
 }
+// A mention tapped inside a lesson. The spot is kept so Back returns to it.
+const spots = new Map();
+addEventListener('message', (event) => {
+  const id = event.data?.openLesson;
+  if (typeof id !== 'string') return;
+  const from = [...document.querySelectorAll('iframe')].find((f) => f.contentWindow === event.source);
+  if (!from) return;
+  if (!lesson(store, id)) return toast('That lesson is not here');
+  if (from.classList.contains('reader') && Number.isFinite(event.data.y)) spots.set(here.hash, event.data.y);
+  go(`#/read/${part(id)}`);
+});
 addEventListener('message', (event) => {
   const height = event.data?.lessonHeight;
   if (!Number.isFinite(height)) return;
@@ -436,6 +448,15 @@ function playground(l, key, ids) {
   return [h('div', { class: 'try' }, ...buttons), slot];
 }
 
+/** The lessons this one points at, and those that point back. */
+function related(l) {
+  const all = lessons(store);
+  const byId = new Map(all.map((x) => [x.id, x]));
+  const list = (relatedTo(all).get(l.id) ?? []).map((id) => byId.get(id)).filter(Boolean);
+  if (!list.length) return null;
+  return h('div', { class: 'group' }, h('h3', { class: 'sec' }, 'Related lessons'), ...list.map((x) => row(x, { sub: x.manifest.course })));
+}
+
 /** "What's inside": each part shows its gist, and opens for detail and widgets. */
 function inside(l, parts) {
   if (!parts.length) return [];
@@ -529,6 +550,7 @@ function lessonScreen(id) {
       ...picture(g.picture),
       ...inside(l, g.parts),
       g.loose.length ? h('div', { class: 'loose' }, h('h3', { class: 'sec' }, g.parts.length ? 'More widgets' : 'Widgets'), ...playground(l, `${id}:loose`, g.loose)) : null,
+      related(l),
       h('div', { class: 'gap' }),
       cards.length ? fold(`${id}:facts`, `${plural(cards.length, 'fact')} to remember`, [
         asked.length ? link('Practise these', `#/review/${part(id)}`, 'practise') : null,
@@ -608,7 +630,7 @@ function readScreen(id, anchor) {
     h('div', { class: 'bar', style: tint(l) }, upLink(`‹ ${l.manifest.course}`, pageOf(found, l), 'backc'), h('span', { class: 'space' }),
       reviewToggle(l),
       l.manifest.questions?.length ? button('Quiz', () => go(`#/quiz/${part(id)}`), 'small') : null),
-    lessonFrame(l, { anchor }, 'reader', l.manifest.title),
+    lessonFrame(l, { anchor, y: returning ? spots.get(here.hash) : 0 }, 'reader', l.manifest.title),
     turn(l),
   ];
 }

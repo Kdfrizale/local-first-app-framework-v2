@@ -4,8 +4,26 @@
 
 import { readManifest, replaceManifest } from './lesson-format.js';
 
-function bridge({ widget, anchor, auto }) {
+function bridge({ widget, anchor, auto, y }) {
   const body = document.body;
+  // A mention of another lesson is plain text in the file. Inside the app it
+  // becomes a link; a shared widget file has no app to ask, so it stays text.
+  const linked = () => {
+    if (parent === window) return;
+    for (const el of document.querySelectorAll('[data-lesson]')) {
+      el.setAttribute('role', 'link');
+      el.tabIndex = 0;
+      el.style.cssText += ';text-decoration:underline;text-underline-offset:3px;cursor:pointer';
+    }
+  };
+  const openLesson = (event) => {
+    const el = event.target.closest?.('[data-lesson]');
+    if (!el || parent === window) return false;
+    event.preventDefault();
+    parent.postMessage({ openLesson: el.getAttribute('data-lesson'), y: Math.round(scrollY) }, '*');
+    return true;
+  };
+  document.addEventListener('keydown', (event) => { if (event.key === 'Enter') openLesson(event); });
   const isolate = () => {
     let node = document.querySelector(`[data-widget="${CSS.escape(widget)}"]`);
     if (!node) return;
@@ -29,6 +47,7 @@ function bridge({ widget, anchor, auto }) {
   }
   const go = (id) => document.getElementById(id)?.scrollIntoView();
   document.addEventListener('click', (event) => {
+    if (openLesson(event)) return;
     const link = event.target.closest?.('a[href]');
     if (!link) return;
     const href = link.getAttribute('href');
@@ -41,7 +60,9 @@ function bridge({ widget, anchor, auto }) {
     }
   });
   const ready = () => {
-    if (anchor) {
+    linked();
+    if (y) scrollTo(0, y);
+    else if (anchor) {
       const el = document.querySelector(`[data-widget="${CSS.escape(anchor)}"]`) ?? document.getElementById(anchor);
       el?.scrollIntoView();
     }
