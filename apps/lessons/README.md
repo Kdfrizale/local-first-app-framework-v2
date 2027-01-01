@@ -10,8 +10,8 @@ their own, quizzes when you choose to take them, and spaced review of the facts.
   to its lessons, and you can pin either to keep it first. All lessons by date are
   one tap from "Recently added".
 - **The header** on home has search, practice (numbered when cards are due; it
-  opens review and the mixed quizzes) and more (flags and notes, by date,
-  settings). On a wide screen the last two open at the side.
+  opens review and the mixed quizzes) and more (sync status and when it last
+  synced, flags and notes, by date, settings). On a wide screen the last two open at the side.
 - **At a glance.** A lesson opens to its main idea, key numbers, a diagram and an
   outline that opens part by part, with the widgets inside. One bottom bar marks
   it done, quizzes you or opens the full lesson.

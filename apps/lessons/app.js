@@ -15,7 +15,7 @@ import { courseScreen, datesScreen, homeScreen, subjectScreen } from './screens/
 import { lessonScreen, widgetScreen } from './screens/lesson.js';
 import { loadLessons, pull, showNewest } from './screens/loading.js';
 import { closeSheets, marksScreen } from './screens/marks.js';
-import { homeTools, moreSheet, practiceSheet } from './screens/menu.js';
+import { homeTools, moreSheet, practiceSheet, watchSync } from './screens/menu.js';
 import { restorePlace, startHistory } from './screens/nav.js';
 import { endQuiz, mixScreen, quizScreen } from './screens/quiz.js';
 import { leaveReader, readScreen, sendMarks } from './screens/read.js';
@@ -41,6 +41,7 @@ if (preview || store.temporary) {
   scheduler = createScheduler(store, engine);
   mountSyncUI({ store, engine, scheduler, pill: $('#sync') });
   provide({ scheduler });
+  watchSync();
 }
 
 // ----------------------------------------------------------------- router ----

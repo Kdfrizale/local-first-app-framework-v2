@@ -179,6 +179,7 @@ for (const [name, options] of Object.entries(SIZES)) {
       await page.click(button);
       const sheet = page.locator('dialog.menusheet');
       await sheet.waitFor();
+      if (button === '#more') await sheet.locator('.row.sync:has-text("synced")').waitFor();
       await sheet.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
       const box = await sheet.boundingBox();
       const view = page.viewportSize();

@@ -120,6 +120,31 @@ test('two devices share progress, and an offline one keeps working and catches u
   app.close();
 });
 
+test('the More sheet says how sync stands and when it last ran, even after a restart offline', async () => {
+  const github = publish(fakeGitHub());
+  const device = storage();
+  let app = await boot({ github, device });
+  const row = () => app.$('dialog.menusheet .row.sync').textContent;
+  await app.click('#more');
+  assert.match(row(), /On this device.*sync is off/);
+  await app.click('dialog.menusheet header button');
+  await app.connect();
+  await until(() => app.$('.tile'), 'lessons');
+  await app.click('#more');
+  assert.match(row(), /Synced.*Last synced just now/);
+  await app.click('dialog.menusheet .row.sync');
+  assert.equal(app.$('dialog.menusheet'), null);
+  assert.ok(app.$('dialog[aria-label=Sync]').open, 'tapping it opens the sync sheet');
+  app.close();
+
+  app = await boot({ device });
+  app.net.offline = true;
+  await until(() => app.$('.tile'), 'offline start');
+  await app.click('#more');
+  assert.match(row(), /Last synced (just now|\d+ min ago)/);
+  app.close();
+});
+
 test('the app only ever reads lesson files', async () => {
   const github = publish(fakeGitHub());
   const app = await boot({ github });
