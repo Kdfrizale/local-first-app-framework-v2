@@ -161,6 +161,20 @@ for (const [name, options] of Object.entries(SIZES)) {
   await run(d, `${name}: the header sheets sit on screen`, async () => {
     await go(page, '#/');
     await fits(page, 'home header');
+    if (name === 'phone') {
+      // A folded screen, with changes still waiting to sync: the title stays whole.
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: 360, height: size.height });
+      const whole = await page.evaluate(() => {
+        const pill = document.querySelector('#sync');
+        pill.dataset.tone = 'warn';
+        pill.lastElementChild.textContent = 'Saved · will sync';
+        const title = document.querySelector('#title');
+        return title.scrollWidth <= title.clientWidth;
+      });
+      assert.ok(whole, 'the title is not cut off');
+      await page.setViewportSize(size);
+    }
     for (const button of ['#practice', '#more']) {
       await page.click(button);
       const sheet = page.locator('dialog.menusheet');
