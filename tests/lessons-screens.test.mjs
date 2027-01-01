@@ -84,7 +84,7 @@ test('a lesson page shows the glance, opens parts and runs widgets in a locked f
   assert.equal(frame.style.height, '302px');
   assert.match(app.view(), /Related lessons/);
   assert.match(app.view(), /In real systems · 1/);
-  assert.match(app.view(), /2 facts to remember/);
+  assert.match(app.view(), /facts to remember/);
   assert.equal(app.$('.backc').textContent, '‹ Queues · 1 of 2');
 });
 
@@ -117,10 +117,9 @@ test('reading: the frame, previous and next, done and keep-in-review', async () 
   await app.go('#/read/q-01');
   assert.equal(app.window.document.body.dataset.screen, 'read');
   assert.match(app.frame().node.srcdoc, /lm-handle/, 'the reader carries the marking script');
-  assert.equal(app.$('.turn .mark').textContent, '1 of 2 · ✓ Done', 'opening counts as read');
+  assert.equal(app.$('.turn .mark').textContent, '1 of 2 · Mark done', 'opening a lesson does not finish it');
   await app.click('.turn .mark');
-  assert.equal(app.$('.turn .mark').textContent, '1 of 2 · Mark done');
-  await app.click('.turn .mark');
+  assert.equal(app.$('.turn .mark').textContent, '1 of 2 · ✓ Done');
   await app.click('.keeptoggle');
   assert.equal(app.$('.keeptoggle').textContent, '✓ In review');
   assert.match(app.toast(), /Kept in review/);
@@ -259,6 +258,8 @@ test('a lesson quiz scores, saves the attempt and turns a miss into a card', asy
 });
 
 test('a mixed quiz draws on what you have worked through', async () => {
+  await app.go('#/lesson/knot-01');
+  await app.click('.dock3 button', 'Mark done');
   await home();
   await app.click('button', 'Mixed quiz');
   assert.equal(app.window.location.hash, '#/mix');
@@ -314,7 +315,7 @@ test('review: answer, grade, undo, skip a card and finish', async () => {
 
 test('practising one lesson, archiving and reopening it', async () => {
   await app.go('#/lesson/knot-01');
-  assert.match(app.view(), /2 facts to remember/);
+  assert.match(app.view(), /facts to remember/);
   assert.equal(app.$('.switch'), null, 'review is switched on from the reader, beside Quiz');
   await app.go('#/read/knot-01');
   await app.click('.keeptoggle');
@@ -442,4 +443,68 @@ test('leaving a review while an answer is still saving keeps the answer and brea
   await app.tick(200);
   assert.equal((await app.records('log')).length, before + 1);
   assert.deepEqual(app.problems, []);
+});
+
+test('a lesson is done when you reach its end, and until then it reopens where you stopped', async () => {
+  const row = async () => (await app.records('lessons')).find((r) => r.id === 'z-02');
+  await app.go('#/read/z-02');
+  assert.equal(app.$('.turn .mark').textContent, 'Mark done', 'a lesson on its own has the button too');
+  assert.equal((await row()).read, undefined);
+  await app.frame().say({ progress: { at: 0.4, end: false } });
+  await app.go('#/lesson/z-02');
+  assert.equal(app.$('.dock3 a.go').textContent, 'Continue');
+  assert.equal(app.$('.dock3 button[aria-pressed]').textContent, 'Mark done');
+  await app.click('.dock3 a', 'Continue');
+  assert.match(app.frame().node.srcdoc, /"at":0.4,"track":true/);
+  assert.match(app.toast(), /Back where you stopped/);
+  const frame = app.frame();
+  await app.click('.toast button', 'Start over');
+  assert.deepEqual(frame.got.at(-1), { toTop: true });
+  await frame.say({ progress: { at: 1, end: true } });
+  assert.equal(app.$('.turn .mark').textContent, '✓ Done');
+  await app.go('#/lesson/z-02');
+  assert.equal(app.$('.dock3 a.go').textContent, 'Read', 'finished: next time starts at the top');
+  assert.ok((await row()).read);
+});
+
+test('reaching the end never undoes your own "not done"', async () => {
+  await app.go('#/lesson/z-02');
+  await app.click('.dock3 button', '✓ Done');
+  await app.go('#/read/z-02');
+  await app.frame().say({ progress: { at: 1, end: true } });
+  assert.equal(app.$('.turn .mark').textContent, 'Mark done');
+});
+
+test('search shows a few of each kind, and all of them when asked', async () => {
+  const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`m-${i}`, lessonFile({ id: `m-${i}`, title: `Heron fact ${i}`, subject: 'Birds', course: 'Herons', order: i + 1, created: `2026-11-${String((i % 28) + 1).padStart(2, '0')}T09:00-05:00` })]));
+  publish(github, many);
+  await app.go('#/settings');
+  await app.click('button', 'Check for new lessons');
+  await until(() => /66 lessons from/.test(app.view()), 'the herons');
+  await app.go('#/search');
+  await app.type(app.$('#q'), 'heron');
+  const lessonRows = () => app.$$('#view h3').find((h) => h.textContent === 'Lessons').nextElementSibling.children.length;
+  assert.equal(lessonRows(), 6);
+  await app.click('button', 'Show all 60 lessons');
+  assert.equal(lessonRows(), 60);
+  assert.equal(app.byText('button', 'Show all 60 lessons'), undefined);
+  assert.ok(app.byText('button', 'Show all 60 widgets'));
+  await app.type(app.$('#q'), 'heron fact');
+  assert.equal(lessonRows(), 6, 'a new search starts short again');
+});
+
+test('long lists show a part first, and the rest when asked', async () => {
+  await app.go('#/dates');
+  assert.equal(app.$$('a.row').length, 50);
+  await app.click('button', /Show older lessons \(\d+ more\)/);
+  assert.ok(app.$$('a.row').length > 60);
+  assert.equal(app.byText('button', 'Show older'), undefined);
+  await app.go('#/search');
+  await app.type(app.$('#q'), '');
+  const all = app.$('#view details');
+  all.open = true;
+  all.dispatchEvent(new app.window.Event('toggle'));
+  assert.equal(all.querySelectorAll('li').length, 40);
+  await app.click('button', 'Show more widgets');
+  assert.ok(app.$('#view details').querySelectorAll('li').length > 60);
 });

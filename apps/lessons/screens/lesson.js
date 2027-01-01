@@ -100,7 +100,7 @@ function dock(l, place) {
     h('div', {},
       h('button', { type: 'button', class: finished ? 'btn on' : 'btn', 'aria-pressed': String(finished), onclick: () => setDone(l.id, !finished) }, finished ? '✓ Done' : 'Mark done'),
       questions ? link(last ? `Quiz · ${last.right}/${last.total}` : 'Quiz', `#/quiz/${part(l.id)}`, 'btn') : null,
-      link('Read', `#/read/${part(l.id)}`, 'btn go')));
+      link(l.spot ? 'Continue' : 'Read', `#/read/${part(l.id)}`, 'btn go')));
 }
 
 export function lessonScreen(id) {

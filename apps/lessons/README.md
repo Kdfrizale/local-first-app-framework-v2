@@ -19,6 +19,8 @@ their own, quizzes when you choose to take them, and spaced review of the facts.
   to any stretch, and pick a tag: Note, Confusing, Go deeper or your own. A tag can
   say what your AI should do with it; ask it to fix the open flags
   ([how](LESSON-FORMAT.md#flags-from-the-reader)) and what it did shows beside each.
+- **Done** means you reached the end of the lesson, or tapped Done. Until then it
+  reopens where you stopped, on any synced device.
 - **Mixed quiz** draws ten questions from the lessons you have read, brings recent
   misses back and rests what you just got right. Answer order changes each time.
 - **Review** is opt-in per lesson, with a toggle beside Quiz while reading. Cards are scheduled with FSRS-5 at 90% target

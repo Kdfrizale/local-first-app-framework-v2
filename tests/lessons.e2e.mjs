@@ -6,7 +6,7 @@ import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fakeGitHub } from './fake-github.mjs';
 import { browser, server, problems, device, connect, closeSheet, step, fastTiming, dist, until } from './harness.mjs';
-import { publish } from './lessons-sample.mjs';
+import { publish, lessonFile } from './lessons-sample.mjs';
 
 fastTiming('lessons');
 
@@ -105,6 +105,34 @@ for (const [name, options] of Object.entries(SIZES)) {
     await go(page, '#/marks');
     await page.locator('.markrow:has-text("A queue")').waitFor();
     await fits(page, 'marks');
+  });
+
+  await run(d, `${name}: done at the end, not on opening, and it reopens where you stopped`, async () => {
+    const long = publish(github, { 'long-01': lessonFile({ id: 'long-01', title: 'A long one', subject: 'Making', course: 'Length', created: '2026-12-05T09:00-05:00', body: '<p>More to read.</p>'.repeat(200) }) });
+    assert.ok(long);
+    await go(page, '#/');
+    await page.click('#sync');
+    await page.click('dialog[aria-label=Sync] button:has-text("Sync now")');
+    await closeSheet(d);
+    await go(page, '#/lesson/long-01');
+    await page.locator('h2:has-text("A long one")').waitFor();
+    await page.click('.dock3 a.go');
+    await reader(page).locator('h1:has-text("A long one")').waitFor();
+    assert.equal(await page.locator('.turn .mark').innerText(), 'Mark done');
+    const box = await page.locator('iframe.reader').boundingBox();
+    const wheel = async (by) => {
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, by);
+    };
+    await wheel(2500);
+    await page.waitForTimeout(2600); // saved once you pause
+    await go(page, '#/lesson/long-01');
+    await page.click('.dock3 a:has-text("Continue")');
+    const scrolled = () => reader(page).locator('html').evaluate(() => scrollY);
+    await until(async () => (await scrolled()) > 1000, 'reopened where it was left');
+    await wheel(100000);
+    await page.locator('.turn .mark:has-text("✓ Done")').waitFor();
+    await go(page, '#/');
   });
 
   await run(d, `${name}: quiz and review`, async () => {

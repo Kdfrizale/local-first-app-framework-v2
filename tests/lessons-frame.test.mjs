@@ -129,3 +129,15 @@ test('a shared widget file stands alone', () => {
   assert.match(file, /From the lesson “Widgets”/);
   assert.doesNotMatch(file, /A model answer|The key fact/);
 });
+
+test('the reader says how far you are, and that you reached the end only by scrolling there', async () => {
+  const f = await open(PAGE, { track: true, at: 0.5 });
+  let top = 0;
+  Object.defineProperty(f.w, 'scrollY', { get: () => top });
+  Object.defineProperty(f.w.document.documentElement, 'scrollHeight', { get: () => f.w.innerHeight + 1000 });
+  const scroll = async (to) => { top = to; f.w.dispatchEvent(new f.w.Event('scroll')); await sleep(300); return f.sent.at(-1).progress; };
+  assert.deepEqual(await scroll(950), { at: 0.95, end: false }, 'a jump to a part is not reading to it');
+  f.fire(f.w.document.body, 'pointerdown');
+  assert.deepEqual(await scroll(400), { at: 0.4, end: false });
+  assert.deepEqual(await scroll(900), { at: 0.9, end: true });
+});

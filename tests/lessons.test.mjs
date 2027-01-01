@@ -440,3 +440,13 @@ test('only the reader gets the marking script', () => {
   assert.ok(!frameDoc(example).includes('lm-handle'));
   assert.ok(!widgetFile(example, 'forgetting-curve').includes('lm-handle'));
 });
+
+test('an opened lesson counts as begun and recently used, but not as done', () => {
+  const lesson = (id, order, more) => ({ id, status: 'new', manifest: { id, title: id, course: 'C', order }, ...more });
+  const list = [lesson('a', 1, { opened: 5 }), lesson('b', 2)];
+  const done = (l) => isDone(l);
+  const found = categories(list, done);
+  const category = found.get('C');
+  assert.deepEqual([category.done, category.begun, category.used], [0, true, 5]);
+  assert.equal(keepGoing(found, done).begun[0].next.id, 'a');
+});

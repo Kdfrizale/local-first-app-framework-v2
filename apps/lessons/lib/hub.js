@@ -6,8 +6,9 @@ import { subjectOf } from './glance.js';
 import { sequences, sequenceKey } from './sequence.js';
 
 const part = encodeURIComponent;
-const lastUsed = (list) => list.reduce((at, l) => Math.max(at, l.read ?? 0, l.when?.at ?? 0), 0);
-const lastRead = (list) => list.reduce((at, l) => Math.max(at, l.read ?? 0), 0);
+const seen = (l) => Math.max(l.opened ?? 0, l.read ?? 0);
+const lastUsed = (list) => list.reduce((at, l) => Math.max(at, seen(l), l.when?.at ?? 0), 0);
+const lastRead = (list) => list.reduce((at, l) => Math.max(at, seen(l)), 0);
 
 /**
  * A Map of categories by name. `lessons` are the ones to show (not archived) and
@@ -29,6 +30,7 @@ export function categories(lessons, done) {
   const count = (x) => {
     x.total = x.lessons.length;
     x.done = x.lessons.filter(done).length;
+    x.begun = x.lessons.some((l) => done(l) || !!l.opened);
     x.used = lastUsed(x.lessons);
   };
   for (const category of found.values()) {
@@ -68,7 +70,7 @@ export function keepGoing(found, done, limit = 3) {
     .filter((course) => course.sequence)
     .map((course) => ({ course, next: course.sequence.steps.find((l) => !done(l)), steps: course.sequence.steps }))
     .filter((x) => x.next);
-  const begun = all.filter((x) => x.steps.some(done))
+  const begun = all.filter((x) => x.steps.some((l) => done(l) || !!l.opened))
     .sort((a, b) => lastRead(b.steps) - lastRead(a.steps))
     .slice(0, limit);
   if (begun.length) return { begun, start: null };

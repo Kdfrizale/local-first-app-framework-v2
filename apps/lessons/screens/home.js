@@ -147,7 +147,7 @@ const head = (x, counts) => h('div', { class: 'pagehead' },
 function courseLessons(course, latest) {
   const steps = course.sequence?.steps ?? [];
   const next = steps.find((l) => !done(l));
-  const begun = steps.some(done);
+  const begun = steps.some((l) => done(l) || !!l.opened);
   return group(
     ...course.lessons.map((l) => {
       const i = steps.findIndex((x) => x.id === l.id);
@@ -168,8 +168,8 @@ export function subjectScreen(name) {
     ? progressRow(course, courseHash(course), null, holdsNew(course, latest))
     : row(course.lessons[0], { sub: course.name === name ? null : course.name, fresh: course.lessons[0].id === latest?.id }));
   const groups = [
-    ['In progress', courses.filter((c) => c.done && c.done < c.total)],
-    ['Not started', courses.filter((c) => !c.done)],
+    ['In progress', courses.filter((c) => c.begun && c.done < c.total)],
+    ['Not started', courses.filter((c) => !c.begun)],
     ['Finished', courses.filter((c) => c.done === c.total)],
   ].filter(([, list]) => list.length);
   return [
@@ -195,17 +195,25 @@ export function courseScreen(subject, name) {
   ];
 }
 
+// A few weeks' worth at a time: hundreds of rows at once are slow and unread.
+const PAGE = 50;
+let datesShown = PAGE;
 export function datesScreen() {
   const latest = unreadNewest();
+  const all = lessons(store).filter((x) => x.status !== 'archived').sort(byNewest);
   const days = new Map();
-  for (const l of lessons(store).filter((x) => x.status !== 'archived').sort(byNewest)) {
+  for (const l of all.slice(0, datesShown)) {
     const day = l.when ? new Date(l.when.at).toDateString() : '';
     days.set(day, [...(days.get(day) ?? []), l]);
   }
-  return [...days.values()].flatMap((list) => [
-    h('h3', { class: 'day' }, list[0].when ? dayLabel(list[0].when.at) : 'No date'),
-    group(...list.map((l) => row(l, { sub: where(l), fresh: l.id === latest?.id }))),
-  ]);
+  const older = all.length - datesShown;
+  return [
+    ...[...days.values()].flatMap((list) => [
+      h('h3', { class: 'day' }, list[0].when ? dayLabel(list[0].when.at) : 'No date'),
+      group(...list.map((l) => row(l, { sub: where(l), fresh: l.id === latest?.id }))),
+    ]),
+    older > 0 ? button(`Show older lessons (${older} more)`, () => { datesShown += PAGE; render(); }, 'wide') : null,
+  ];
 }
 const strengthNote = (l, review) => {
   const s = strength(l.manifest, review, Date.now());

@@ -50,13 +50,26 @@ function buildIndex() {
   }
   return createIndex(docs);
 }
+// How many widgets "All widgets" shows, and which kinds of result are shown in full.
+const PAGE = 40;
+let widgetsShown = PAGE;
+const inFull = new Set();
+let searched = '';
+
 /** All widgets, newest lessons first, built only when opened. */
 function everyWidget() {
   const all = lessons(store).sort(byNewest).flatMap((l) => (l.manifest.widgets ?? []).map((w) => [l, w]));
   if (!all.length) return null;
   const list = h('ul', { class: 'cards' });
-  const node = fold('all-widgets', `All widgets · ${all.length}`, [list], 'quiet-fold');
-  const fill = () => { if (node.open && !list.childElementCount) list.append(...all.map(([l, w]) => widgetCard(l, w))); };
+  const next = button('', () => { widgetsShown += PAGE; fill(); }, 'wide');
+  const node = fold('all-widgets', `All widgets · ${all.length}`, [list, next], 'quiet-fold');
+  function fill() {
+    if (!node.open) return;
+    list.append(...all.slice(list.childElementCount, widgetsShown).map(([l, w]) => widgetCard(l, w)));
+    const left = all.length - list.childElementCount;
+    next.textContent = `Show more widgets (${left} left)`;
+    next.hidden = !left;
+  }
   node.addEventListener('toggle', fill);
   fill();
   return node;
@@ -80,7 +93,13 @@ export function searchScreen() {
     index ??= buildIndex();
     const hits = index(query);
     const names = new Map(lessons(store).map((l) => [l.id, l]));
-    const of = (type, n) => hits.filter((f) => f.type === type).slice(0, n);
+    if (query !== searched) {
+      searched = query;
+      inFull.clear();
+    }
+    const total = (type) => hits.filter((f) => f.type === type).length;
+    const of = (type, n) => hits.filter((f) => f.type === type).slice(0, inFull.has(type) ? undefined : n);
+    const rest = (type, shown, what) => (total(type) > shown.length ? button(`Show all ${total(type)} ${what}`, () => { inFull.add(type); run(); }, 'wide') : null);
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const matches = (text) => words.every((w) => text.toLowerCase().includes(w));
     const hubs = [...found.values()].filter((c) => matches(c.name)).slice(0, 4);
@@ -95,9 +114,9 @@ export function searchScreen() {
     const facts = of('card', 8);
     results.replaceChildren(...[
       ...(pages.length ? section('Categories and courses', group(...pages)) : []),
-      ...(widgets.length ? section('Widgets', h('ul', { class: 'cards' }, ...widgets.map(({ l, w }) => widgetCard(l, w)))) : []),
-      ...(inLessons.length ? section('Lessons', h('ul', { class: 'cards' }, ...inLessons.map((f) => h('li', { style: tint(names.get(f.lessonId)) }, h('a', { href: `#/lesson/${part(f.lessonId)}` }, h('strong', {}, f.title), h('span', { class: 'muted clamp' }, snippet(f.text, query))))))) : []),
-      ...(facts.length ? section('Facts', ...facts.map((f) => fold(`search:${f.lessonId}:${f.id}`, f.title, [rich(f.text), link(names.get(f.lessonId).manifest.title, `#/lesson/${part(f.lessonId)}`)], 'fact'))) : []),
+      ...(widgets.length ? section('Widgets', h('ul', { class: 'cards' }, ...widgets.map(({ l, w }) => widgetCard(l, w))), rest('widget', widgets, 'widgets')) : []),
+      ...(inLessons.length ? section('Lessons', h('ul', { class: 'cards' }, ...inLessons.map((f) => h('li', { style: tint(names.get(f.lessonId)) }, h('a', { href: `#/lesson/${part(f.lessonId)}` }, h('strong', {}, f.title), h('span', { class: 'muted clamp' }, snippet(f.text, query)))))), rest('lesson', inLessons, 'lessons')) : []),
+      ...(facts.length ? section('Facts', ...facts.map((f) => fold(`search:${f.lessonId}:${f.id}`, f.title, [rich(f.text), link(names.get(f.lessonId).manifest.title, `#/lesson/${part(f.lessonId)}`)], 'fact')), rest('card', facts, 'facts')) : []),
       hits.length || pages.length ? null : h('p', { class: 'empty' }, 'No match. Try fewer or different words.'),
     ].filter(Boolean));
   };

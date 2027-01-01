@@ -35,7 +35,7 @@ export const fileProblems = () => problems;
 
 const joined = (store, file) => {
   const row = store.get('lessons', file.id) ?? {};
-  return { ...file, status: row.status ?? 'new', added: row.since, read: row.read, done: row.done, notes: row.notes ?? '' };
+  return { ...file, status: row.status ?? 'new', added: row.since, read: row.read, opened: row.opened, spot: row.spot, done: row.done, notes: row.notes ?? '' };
 };
 export const lessons = (store) => files.map((file) => joined(store, file));
 export const lesson = (store, id) => {

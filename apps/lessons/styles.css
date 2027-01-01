@@ -74,7 +74,7 @@ button:active, a.row:active, a.tile:active, .cards a:active { transform: scale(0
 
 /* Home: what to pick up, what is new, every category */
 .reviewbtn { min-height: 48px; }
-main a.searchbox { display: flex; align-items: center; min-height: 46px; padding: 0 0.85rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--muted); text-decoration: none; }
+main a.searchbox { margin-bottom: 0.75rem; display: flex; align-items: center; min-height: 46px; padding: 0 0.85rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--muted); text-decoration: none; }
 .tools a[hidden] { display: none; }
 .group { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .group > * + * { border-top: 1px solid var(--line); }

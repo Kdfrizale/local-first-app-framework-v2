@@ -1,6 +1,4 @@
 // Reading a lesson: the page itself, turning to the next one, and marking.
-// Reading a lesson counts as done, so the way back is right there. It changes
-// in place: redrawing would lose your spot on the page.
 
 import { pageOf } from '../lib/hub.js';
 import { lesson, mark, setStatus, states } from '../lib/library.js';
@@ -12,20 +10,24 @@ import { h, toast } from '../lib/ui.js';
 import { setDone } from './lesson.js';
 import { editMark, editTags } from './marks.js';
 import { missingLesson, spotOn, step, upLink } from './nav.js';
-import { button, copy, found, go, lessonFrame, part, paths, resolved, spots, store, tint } from './shared.js';
+import { button, copy, done, found, go, lessonFrame, part, paths, resolved, spots, store, tint } from './shared.js';
 
+// Opening a lesson does not finish it: reaching its end does, or the Done button.
+// The button changes in place, since redrawing would lose your spot on the page.
 function readMark(l, position) {
-  let value = l.done ?? true;
+  let value = done(l);
+  const before = position ? `${position} · ` : '';
   const node = h('button', { type: 'button', class: 'mark', onclick: () => {
     show(!value);
     setDone(l.id, value, () => show(!value));
   } });
   const show = (next) => {
     value = next;
-    node.textContent = value ? `${position} · ✓ Done` : `${position} · Mark done`;
+    node.textContent = value ? `${before}✓ Done` : `${before}Mark done`;
     node.setAttribute('aria-pressed', String(value));
   };
   show(value);
+  if (reading) reading.showDone = show;
   return node;
 }
 
@@ -33,7 +35,7 @@ const along = (l, name, text) => h('button', { type: 'button', class: 'turnlink'
 
 function turn(l) {
   const place = placeOf(paths, l);
-  if (!place) return null;
+  if (!place) return h('div', { class: 'turn', style: tint(l) }, h('span', {}), readMark(l), h('span', {}));
   const { sequence, at, previous, next } = place;
   return h('div', { class: 'turn', role: 'navigation', style: tint(l), 'aria-label': `${sequence.course} lessons` },
     previous ? along(previous, `Previous lesson: ${previous.manifest.title}`, '‹ Previous') : h('span', {}),
@@ -137,7 +139,8 @@ addEventListener('message', (event) => {
   if (data?.marksReady) {
     sendMarks(reading.focus);
     reading.focus = null;
-  } else if (data && typeof data === 'object' && 'picked' in data) choose(data.picked);
+  } else if (data?.progress) progressed(data.progress);
+  else if (data && typeof data === 'object' && 'picked' in data) choose(data.picked);
   else if (data?.moved) {
     reading.at = spot(data.moved) ?? reading.at;
     placeMenu();
@@ -145,12 +148,46 @@ addEventListener('message', (event) => {
 });
 addEventListener('resize', placeMenu);
 
+// Where you are in a lesson, saved when you pause, so it reopens there.
+let unsaved = null; // { id, at }
+let saving;
+function savePlace() {
+  clearTimeout(saving);
+  if (!unsaved) return;
+  const { id, at } = unsaved;
+  unsaved = null;
+  const l = lesson(store, id);
+  if (l && Math.abs((l.spot ?? 0) - at) >= 0.01) mark(store, id, { spot: at });
+}
+function progressed(data) {
+  const at = Number(data?.at);
+  if (!Number.isFinite(at)) return;
+  const { id } = reading;
+  const end = data.end === true;
+  if (end) {
+    const l = lesson(store, id);
+    if (l && !l.read) {
+      mark(store, id, { read: Date.now() });
+      if (l.done === undefined) reading.showDone?.(true);
+    }
+  }
+  // Finished, or barely started: the next visit begins at the top.
+  unsaved = { id, at: end || at >= 0.97 || at < 0.03 ? 0 : Math.round(at * 1000) / 1000 };
+  clearTimeout(saving);
+  saving = setTimeout(savePlace, 2000);
+}
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && savePlace());
+
 export function readScreen(id, anchor) {
   const l = lesson(store, id);
   if (!l) return missingLesson();
-  if (!l.read) mark(store, id, { read: Date.now() });
+  savePlace();
+  if (!l.opened && !l.read) mark(store, id, { opened: Date.now() });
   const focus = anchor?.startsWith('mark~') ? anchor.slice(5) : null;
-  const frame = lessonFrame(l, { anchor: focus ? undefined : anchor, y: focus ? 0 : spotOn(spots), marks: true }, 'reader', l.manifest.title);
+  const y = focus ? 0 : spotOn(spots);
+  const resume = focus || anchor || y ? 0 : l.spot;
+  const frame = lessonFrame(l, { anchor: focus ? undefined : anchor, y, at: resume, track: true, marks: true }, 'reader', l.manifest.title);
+  if (resume) toast('Back where you stopped', 'Start over', () => frame.contentWindow?.postMessage({ toTop: true }, '*'));
   const menu = markMenu();
   reading = { id, frame, menu, focus, picked: null, at: null, text: '' };
   return [
@@ -162,4 +199,7 @@ export function readScreen(id, anchor) {
     menu,
   ];
 }
-export const leaveReader = () => { reading = null; };
+export const leaveReader = () => {
+  savePlace();
+  reading = null;
+};

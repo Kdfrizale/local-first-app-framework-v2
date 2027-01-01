@@ -319,7 +319,7 @@ function marking(find) {
   else addEventListener('load', ready);
 }
 
-function bridge({ widget, anchor, auto, y }) {
+function bridge({ widget, anchor, auto, y, at, track }) {
   const body = document.body;
   // A mention of another lesson is plain text in the file. Inside the app it
   // becomes a link; a shared widget file has no app to ask, so it stays text.
@@ -361,6 +361,21 @@ function bridge({ widget, anchor, auto, y }) {
     document.addEventListener('DOMContentLoaded', isolate);
   }
   const go = (id) => document.getElementById(id)?.scrollIntoView();
+  const room = () => document.documentElement.scrollHeight - innerHeight;
+  // In the reader: say how far down you are, and when you have reached the end.
+  const watch = () => {
+    let byHand = false; // only your own scrolling can finish a lesson, not a jump to a part
+    for (const type of ['touchstart', 'wheel', 'keydown', 'pointerdown']) addEventListener(type, () => { byHand = true; }, { capture: true, passive: true });
+    let waiting = 0;
+    const tell = () => {
+      waiting = 0;
+      const most = room();
+      if (most < 40) return; // nothing to scroll: Done is yours to tap
+      parent.postMessage({ progress: { at: Math.min(1, Math.max(0, scrollY / most)), end: byHand && scrollY >= most - 200 } }, '*');
+    };
+    addEventListener('scroll', () => { waiting ||= setTimeout(tell, 250); }, { passive: true });
+    addEventListener('message', (event) => { if (event.source === parent && event.data?.toTop) scrollTo(0, 0); });
+  };
   document.addEventListener('click', (event) => {
     if (openLesson(event)) return;
     const link = event.target.closest?.('a[href]');
@@ -380,7 +395,8 @@ function bridge({ widget, anchor, auto, y }) {
     else if (anchor) {
       const el = document.querySelector(`[data-widget="${CSS.escape(anchor)}"]`) ?? document.getElementById(anchor);
       el?.scrollIntoView();
-    }
+    } else if (at) scrollTo(0, at * room());
+    if (track) watch();
     if (auto && window.ResizeObserver) {
       let last = 0;
       const tell = () => {
