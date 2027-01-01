@@ -57,6 +57,7 @@ for (const [name, options] of Object.entries(SIZES)) {
   const github = publish(fakeGitHub());
   const d = await device(name, github, { app: 'lessons', options });
   const { page, context } = d;
+  page.on('pageerror', (e) => console.log(`page error in ${e.stack}`));
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 
   await run(d, `${name}: connect and see the lessons`, async () => {
