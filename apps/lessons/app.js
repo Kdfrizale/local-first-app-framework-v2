@@ -11,11 +11,11 @@ import { toast, onChange } from './lib/ui.js';
 import { registerServiceWorker } from './lib/pwa.js';
 import { memoryStore } from './lib/memory-store.js';
 import { FOLDER, cached, keepLocal } from './lib/files.js';
-import { lessons } from './lib/library.js';
 import { courseScreen, datesScreen, homeScreen, subjectScreen } from './screens/home.js';
 import { lessonScreen, widgetScreen } from './screens/lesson.js';
 import { loadLessons, pull, showNewest } from './screens/loading.js';
 import { closeSheets, marksScreen } from './screens/marks.js';
+import { homeTools, moreSheet, practiceSheet } from './screens/menu.js';
 import { restorePlace, startHistory } from './screens/nav.js';
 import { endQuiz, mixScreen, quizScreen } from './screens/quiz.js';
 import { leaveReader, readScreen, sendMarks } from './screens/read.js';
@@ -64,7 +64,7 @@ function render() {
   $('#title').hidden = !title;
   $('#back').hidden = !name;
   $('#tools').hidden = !!name;
-  $('#tools [href="#/search"]').hidden = !name && lessons(store).length > 0; // home has a search box
+  if (!name) homeTools();
   view.replaceChildren(...screens[name](...args).filter(Boolean));
   if (moved) {
     current = location.hash;
@@ -76,6 +76,8 @@ function render() {
     if (spot && spot.getBoundingClientRect().bottom > innerHeight) spot.scrollIntoView({ block: 'center' });
   }
 }
+$('#practice').addEventListener('click', practiceSheet);
+$('#more').addEventListener('click', moreSheet);
 // Redraw, but never under someone's hands or a running frame.
 function redraw(change) {
   if (document.body.dataset.screen === 'read') return sendMarks();

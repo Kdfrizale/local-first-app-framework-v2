@@ -153,6 +153,24 @@ for (const [name, options] of Object.entries(SIZES)) {
     await fits(page, 'review');
   });
 
+  await run(d, `${name}: the header sheets sit on screen`, async () => {
+    await go(page, '#/');
+    await fits(page, 'home header');
+    for (const button of ['#practice', '#more']) {
+      await page.click(button);
+      const sheet = page.locator('dialog.menusheet');
+      await sheet.waitFor();
+      await sheet.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
+      const box = await sheet.boundingBox();
+      const view = page.viewportSize();
+      assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= view.width + 1 && box.y + box.height <= view.height + 1, `${button} sheet is on screen`);
+      // On a wide screen it stands at the side; on a phone it comes up from below.
+      assert.ok(view.width >= 700 ? box.x > 0 && box.height >= view.height - 1 : box.y + box.height >= view.height - 1, `${button} sheet is where it belongs`);
+      await page.mouse.click(5, 5);
+      await sheet.waitFor({ state: 'detached' });
+    }
+  });
+
   await run(d, `${name}: synced to the data repository`, async () => {
     await go(page, '#/');
     await page.click('#sync');
@@ -178,7 +196,9 @@ for (const [name, options] of Object.entries(SIZES)) {
     await page.click('.toast button:has-text("Update")');
     await page.waitForFunction(() => !window.beforeUpdate);
     await page.locator('.tile').first().waitFor();
-    await page.locator('a.row:has-text("Flags and notes")').waitFor();
+    await page.click('#more');
+    await page.locator('dialog.menusheet a.row:has-text("open flag")').waitFor();
+    await page.click('dialog.menusheet header button');
     await page.locator('summary:has-text("In review")').waitFor();
   });
 

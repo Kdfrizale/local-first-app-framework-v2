@@ -5,11 +5,13 @@ their own, quizzes when you choose to take them, and spaced review of the facts.
 
 - **Lessons** are HTML files in `lessons/lessons/` in your private data repository,
   added by you or an AI agent. See [LESSON-FORMAT.md](LESSON-FORMAT.md).
-- **Home** shows the review button when cards are due, the courses you are in the
-  middle of, the three newest lessons and a tile for every category. A category
-  opens to its courses, a course to its lessons. Search reaches any of them, and
-  you can pin a category or course to keep it first. All lessons by date are one
-  tap from "Recently added".
+- **Home** shows only lessons: the courses you are in the middle of, the three
+  newest and a tile for every category. A category opens to its courses, a course
+  to its lessons, and you can pin either to keep it first. All lessons by date are
+  one tap from "Recently added".
+- **The header** on home has search, practice (numbered when cards are due; it
+  opens review and the mixed quizzes) and more (flags and notes, by date,
+  settings). On a wide screen the last two open at the side.
 - **At a glance.** A lesson opens to its main idea, key numbers, a diagram and an
   outline that opens part by part, with the widgets inside. One bottom bar marks
   it done, quizzes you or opens the full lesson.

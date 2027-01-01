@@ -7,10 +7,9 @@ import { lessons, prefs, savePrefs, states } from '../lib/library.js';
 import { strength } from '../lib/review.js';
 import { h } from '../lib/ui.js';
 import { loadLessons } from './loading.js';
-import { marksLine } from './marks.js';
 import { upLink } from './nav.js';
 import { mixButton } from './quiz.js';
-import { $, askForLesson, button, connection, copy, done, fold, found, go, newest, part, plural, queue, render, scheduler, store, tint, where } from './shared.js';
+import { $, askForLesson, button, connection, copy, done, fold, found, newest, part, plural, render, scheduler, store, tint, where } from './shared.js';
 
 function emptyScreen() {
   const sample = async () => {
@@ -120,14 +119,9 @@ export function homeScreen() {
   const live = all.filter((l) => l.status !== 'archived');
   const reviewing = live.filter((l) => l.status === 'reviewing');
   const archived = all.filter((l) => l.status === 'archived');
-  const due = queue().items.length;
   const latest = unreadNewest();
   const review = states(store);
   return [
-    due ? button(`Review ${plural(due, 'card')}`, () => go('#/review'), 'primary wide reviewbtn') : null,
-    h('a', { class: 'searchbox', href: '#/search' }, `Search ${plural(all.length, 'lesson')}`),
-    mixButton(),
-    marksLine(),
     ...ongoing(),
     ...(live.length ? [...recent(live, latest), ...tiles(latest)] : []),
     reviewing.length ? fold('in-review', `In review · ${reviewing.length}`, [group(...reviewing.map((l) => row(l, { sub: [where(l), strengthNote(l, review)].filter(Boolean).join(' · ') })))], 'quiet-fold') : null,

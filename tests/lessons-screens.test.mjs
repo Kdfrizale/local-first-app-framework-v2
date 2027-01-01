@@ -24,13 +24,34 @@ test('home offers what to start, what is new and every category', async () => {
   await home();
   assert.equal(app.$('#title').textContent, 'Lessons');
   assert.equal(app.$('#back').hidden, true);
-  assert.equal(app.$('.searchbox').textContent, 'Search 4 lessons');
+  assert.equal(app.$('#tools [href="#/search"]').hidden, false);
+  assert.equal(app.$('.searchbox, .reviewbtn'), null, 'nothing but lessons on home');
   assert.match(app.view(), /Start here/);
   assert.match(app.view(), /Next: Queues fill up/);
   assert.match(app.view(), /Recently added/);
   assert.deepEqual(app.$$('.tile b').map((n) => n.textContent).sort(), ['Computing', 'Making']);
   assert.match(app.byText('.tile', 'Computing').textContent, /3 lessons/);
   assert.equal(app.byText('button', 'Mixed quiz'), undefined, 'no mixed quiz before anything is read');
+});
+
+test('the header opens practice and everything else as sheets', async () => {
+  await home();
+  assert.equal(app.$('#practice .badge').hidden, true, 'nothing due, so no number');
+  await app.click('#practice');
+  assert.match(app.$('dialog.menusheet').textContent, /No cards due/);
+  await app.click('dialog.menusheet header button');
+  assert.equal(app.$('dialog.menusheet'), null);
+  await app.click('#more');
+  assert.match(app.flagsLine(), /Nothing marked yet/);
+  await app.click('#more');
+  await app.click('dialog.menusheet a.row', 'All lessons by date');
+  assert.equal(app.window.location.hash, '#/dates');
+  assert.equal(app.$('dialog.menusheet'), null, 'going somewhere closes the sheet');
+  assert.equal(app.$('#tools').hidden, true);
+  await home();
+  await app.click('#more');
+  await app.click('dialog.menusheet a.row', 'Settings');
+  assert.equal(app.window.location.hash, '#/settings');
 });
 
 test('categories sort by name and can be pinned', async () => {
@@ -166,7 +187,7 @@ test('marking: pick a tag, add a note, the list, fix, reopen, remove and undo', 
   await app.click('dialog.marksheet button', 'Done');
 
   await home();
-  assert.match(app.byText('a.row', 'Flags and notes').textContent, /1 open flag · 1 note/);
+  assert.match(app.flagsLine(), /1 open flag · 1 note/);
   await app.go('#/marks');
   assert.match(app.view(), /Open flags · 1/);
   assert.match(app.view(), /Notes and other tags · 1/);
@@ -261,7 +282,8 @@ test('a mixed quiz draws on what you have worked through', async () => {
   await app.go('#/lesson/knot-01');
   await app.click('.dock3 button', 'Mark done');
   await home();
-  await app.click('button', 'Mixed quiz');
+  await app.click('#practice');
+  await app.click('dialog.menusheet button', 'Mixed quiz');
   assert.equal(app.window.location.hash, '#/mix');
   const first = await finishQuiz();
   assert.ok(first.length >= 4);
@@ -274,7 +296,10 @@ test('a mixed quiz draws on what you have worked through', async () => {
 
 test('review: answer, grade, undo, skip a card and finish', async () => {
   await home();
-  await app.click('.reviewbtn');
+  assert.equal(app.$('#practice .badge').textContent, '3');
+  assert.equal(app.$('#practice').getAttribute('aria-label'), 'Practice, 3 cards due');
+  await app.click('#practice');
+  await app.click('dialog.menusheet .reviewbtn');
   assert.equal(app.window.location.hash, '#/review');
   const left = () => app.$('.focusbar .muted').textContent;
   assert.equal(left(), '3 left');
@@ -309,7 +334,7 @@ test('review: answer, grade, undo, skip a card and finish', async () => {
   assert.match(app.view(), /you were right/);
   await app.click('button', 'Done');
   assert.equal(app.window.location.hash, '#/');
-  assert.equal(app.$('.reviewbtn'), null);
+  assert.equal(app.$('#practice .badge').hidden, true);
   assert.match(app.view(), /In review · 1/);
 });
 

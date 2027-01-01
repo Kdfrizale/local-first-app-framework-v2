@@ -109,6 +109,13 @@ export async function boot({ github, device = storage(), hash = '' } = {}) {
     /** The first element matching `sel` whose text contains (or matches) `text`. */
     byText: (sel, text) => $$(sel).find((n) => (text instanceof RegExp ? text.test(n.textContent) : n.textContent.includes(text))),
     view: () => $('#view').textContent,
+    /** What the More sheet says about your flags and notes, opened and closed again. */
+    flagsLine() {
+      $('#more').click();
+      const text = app.byText('dialog.menusheet a.row', 'Flags and notes').querySelector('small').textContent;
+      $('dialog.menusheet').close();
+      return text;
+    },
     toast: () => $('.toast:not([hidden])')?.textContent ?? '',
     tick: (ms = 40) => sleep(ms),
     async go(next) { window.location.hash = next; await sleep(40); },

@@ -25,7 +25,10 @@ function startQuiz(id) {
 /** Lessons you have worked through, in a category or course or anywhere. */
 const mixPool = (subject, course) => lessons(store).filter((l) => l.status !== 'archived' && done(l) && l.manifest.questions?.length
   && (!subject || subjectOf(l.manifest) === subject) && (!course || l.manifest.course === course));
-const mixHash = (subject, course) => ['#/mix', subject, course].filter(Boolean).map((x, i) => (i ? part(x) : x)).join('/');
+export const mixHash = (subject, course) => ['#/mix', subject, course].filter(Boolean).map((x, i) => (i ? part(x) : x)).join('/');
+
+/** Categories with enough read to quiz on their own. */
+export const mixSubjects = () => [...new Set(mixPool().map((l) => subjectOf(l.manifest)))].filter((name) => mixPool(name).length > 1).sort((a, b) => a.localeCompare(b));
 
 export function mixButton(subject, course) {
   if (mixPool(subject, course).length < 2) return null;

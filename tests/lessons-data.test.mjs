@@ -40,7 +40,7 @@ async function restore(device, { records, meta, local }) {
 }
 
 async function checkFixtureState(app) {
-  assert.match(app.byText('a.row', 'Flags and notes').textContent, /1 open flag · 1 note/);
+  assert.match(app.flagsLine(), /1 open flag · 1 note/);
   assert.match(app.view(), /In review · 1/);
   assert.deepEqual(app.$$('.tile b').map((n) => n.textContent).sort(), ['★ Making', 'Computing'].sort());
   await app.go('#/lesson/q-01');
@@ -65,7 +65,7 @@ test('the files the published app synced give a new device the same progress', a
   for (const [path, text] of Object.entries(fixture.repo)) github.handEdit(path, text);
   const app = await boot({ github });
   await app.connect();
-  await until(() => app.byText('a.row', 'Flags and notes'), 'data pulled');
+  await until(() => /open flag/.test(app.flagsLine()), 'data pulled');
   await app.go('#/subject/Making');
   await app.go('#/');
   await checkFixtureState(app);
@@ -96,7 +96,7 @@ test('two devices share progress, and an offline one keeps working and catches u
 
   app = await boot({ github, device: laptop });
   await app.connect();
-  await until(() => app.byText('a.row', 'Flags and notes'), 'the flag arrives');
+  await until(() => /open flag/.test(app.flagsLine()), 'the flag arrives');
   await app.go('#/marks');
   assert.match(app.view(), /Backpressure helps/);
   await app.go('#/settings');

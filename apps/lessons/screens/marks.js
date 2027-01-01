@@ -11,7 +11,7 @@ import { button, connection, copy, fold, link, part, plural, render, resolved, s
 /** After a change to a mark or tag: repaint the reader, or redraw the screen. */
 const marksChanged = () => (document.body.dataset.screen === 'read' ? sendMarks() : render());
 
-export const closeSheets = () => document.querySelectorAll('dialog.marksheet').forEach((d) => d.close());
+export const closeSheets = () => document.querySelectorAll('dialog.marksheet, dialog.menusheet').forEach((d) => d.close());
 
 /** A sheet that saves as you go, with whatever closes it. */
 function openSheet(label, before, ...children) {
@@ -179,10 +179,8 @@ export function marksScreen() {
   ];
 }
 
-/** The way into your marks from home. */
-export function marksLine() {
+/** "2 open flags · 1 note", or nothing when there is nothing marked. */
+export function marksSummary() {
   const { flags, notes, fixed } = sortedMarks();
-  const sub = [flags.length && plural(flags.length, 'open flag'), notes.length && plural(notes.length, 'note'), fixed.length && `${fixed.length} fixed`].filter(Boolean).join(' · ');
-  if (!sub) return null;
-  return group(h('a', { class: 'row', href: '#/marks' }, h('span', { class: 'tick' }, '⚑'), h('span', { class: 'txt' }, h('b', {}, 'Flags and notes'), h('small', {}, sub))));
+  return [flags.length && plural(flags.length, 'open flag'), notes.length && plural(notes.length, 'note'), fixed.length && `${fixed.length} fixed`].filter(Boolean).join(' · ') || null;
 }
