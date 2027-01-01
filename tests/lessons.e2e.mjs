@@ -43,13 +43,23 @@ async function select(d, touch) {
   await d.page.locator('.tagmenu:not([hidden])').waitFor();
 }
 
+// Say what was on screen when a step fails.
+const run = async (d, name, fn) => {
+  try {
+    await step(name, fn);
+  } catch (error) {
+    console.log(`✗ ${name}\n${d.page.url()}\n${(await d.page.locator('body').innerText()).slice(0, 1500)}\n${problems.join('\n')}`);
+    throw error;
+  }
+};
+
 for (const [name, options] of Object.entries(SIZES)) {
   const github = publish(fakeGitHub());
   const d = await device(name, github, { app: 'lessons', options });
   const { page, context } = d;
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 
-  await step(`${name}: connect and see the lessons`, async () => {
+  await run(d, `${name}: connect and see the lessons`, async () => {
     await connect(d);
     await closeSheet(d);
     await page.locator('.tile').first().waitFor();
@@ -57,7 +67,7 @@ for (const [name, options] of Object.entries(SIZES)) {
     await fits(page, 'home');
   });
 
-  await step(`${name}: category, course, lesson, widget`, async () => {
+  await run(d, `${name}: category, course, lesson, widget`, async () => {
     await page.click('.tile:has-text("Computing")');
     await page.click('a.row:has-text("Queues")');
     await page.click('a.row:has-text("Queues fill up")');
@@ -68,14 +78,14 @@ for (const [name, options] of Object.entries(SIZES)) {
     await fits(page, 'lesson');
   });
 
-  await step(`${name}: search`, async () => {
+  await run(d, `${name}: search`, async () => {
     await go(page, '#/search');
     await page.fill('#q', 'friction hitch');
     await page.locator('#view a:has-text("Why rope holds")').first().waitFor();
     await fits(page, 'search');
   });
 
-  await step(`${name}: read, hold and drag, drop-down on screen, copy, tag, edit tags`, async () => {
+  await run(d, `${name}: read, hold and drag, drop-down on screen, copy, tag, edit tags`, async () => {
     await go(page, '#/read/q-01');
     await select(d, name !== 'desktop');
     const menu = await page.locator('.tagmenu').boundingBox();
@@ -96,7 +106,7 @@ for (const [name, options] of Object.entries(SIZES)) {
     await fits(page, 'marks');
   });
 
-  await step(`${name}: quiz and review`, async () => {
+  await run(d, `${name}: quiz and review`, async () => {
     await go(page, '#/quiz/net-01');
     await page.click('.choices button:text-is("right")');
     await page.click('.dock button');
@@ -104,6 +114,9 @@ for (const [name, options] of Object.entries(SIZES)) {
     await page.click('button:has-text("Missed it")');
     await page.locator('.finish').waitFor();
     await page.click('button:has-text("in review")');
+    // Saved before moving on: home lists it once it is.
+    await go(page, '#/');
+    await page.locator('summary:has-text("In review")').waitFor();
     await go(page, '#/review');
     await page.locator('.focusbar').waitFor();
     await page.locator('button:has-text("I know it"), button:has-text("Check")').first().click();
@@ -111,7 +124,7 @@ for (const [name, options] of Object.entries(SIZES)) {
     await fits(page, 'review');
   });
 
-  await step(`${name}: synced to the data repository`, async () => {
+  await run(d, `${name}: synced to the data repository`, async () => {
     await go(page, '#/');
     await page.click('#sync');
     await page.click('dialog[aria-label=Sync] button:has-text("Sync now")');
@@ -119,7 +132,7 @@ for (const [name, options] of Object.entries(SIZES)) {
     await closeSheet(d);
   });
 
-  await step(`${name}: works offline, even reloaded`, async () => {
+  await run(d, `${name}: works offline, even reloaded`, async () => {
     await d.setOffline(true);
     await page.reload();
     await page.locator('.tile').first().waitFor();
@@ -128,10 +141,10 @@ for (const [name, options] of Object.entries(SIZES)) {
     await d.setOffline(false);
   });
 
-  await step(`${name}: updating the app keeps progress and marks`, async () => {
+  await run(d, `${name}: updating the app keeps progress and marks`, async () => {
     appendFileSync(join(dist, 'lessons', 'sw.js'), `\n// update for ${name}\n`);
     await go(page, '#/');
-    await page.reload();
+    await page.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update());
     await page.evaluate(() => { window.beforeUpdate = true; });
     await page.click('.toast button:has-text("Update")');
     await page.waitForFunction(() => !window.beforeUpdate);
