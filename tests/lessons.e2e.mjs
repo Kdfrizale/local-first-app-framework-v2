@@ -181,6 +181,7 @@ for (const [name, options] of Object.entries(SIZES)) {
     await page.click('dialog[aria-label=Sync] button:has-text("Sync now")');
     await until(() => Object.keys(github.files()).some((p) => p.startsWith('lessons/data/marks/')), 'marks pushed');
     await closeSheet(d);
+    await go(page, '#/'); // the next step expects home
   });
 
   await run(d, `${name}: works offline, even reloaded`, async () => {
