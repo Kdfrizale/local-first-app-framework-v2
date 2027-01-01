@@ -2,12 +2,14 @@
 // (put there by you or an AI agent). The app keeps a copy on the device so it
 // works offline, and only ever reads them: your progress is stored separately.
 
+import { RESOLVED } from './marks.js';
+
 export const FOLDER = 'lessons/lessons/';
 const KEY = 'files';
 const LESSON = /\.html?$/i;
 
 export async function cached(store) {
-  return { repo: null, tree: null, entries: {}, sample: null, checked: 0, ...(await store.getMeta(KEY)) };
+  return { repo: null, tree: null, entries: {}, resolved: null, sample: null, checked: 0, ...(await store.getMeta(KEY)) };
 }
 
 /** What to show: the synced files, or the sample lesson while there are none. */
@@ -32,7 +34,12 @@ export async function pullLessons(store, makeClient, { force = false } = {}) {
   if (same && have.tree === sync.tree && !force) return null;
 
   const gh = makeClient(settings);
-  const listed = (await gh.listTree(sync.tree)).filter((f) => f.path.startsWith(FOLDER) && LESSON.test(f.path));
+  const tree = await gh.listTree(sync.tree);
+  const listed = tree.filter((f) => f.path.startsWith(FOLDER) && LESSON.test(f.path));
+  // What an AI agent says it did about your flags (see lib/marks.js).
+  const done = tree.find((f) => f.path === RESOLVED);
+  let resolved = null;
+  if (done) resolved = same && have.resolved?.sha === done.sha ? have.resolved : { sha: done.sha, text: await gh.getBlob(done.sha) };
   const old = same ? have.entries : {};
   // Note when a file first turns up, for a lesson that does not say its date.
   // Not on the first download, when everything arrives at once.
@@ -51,7 +58,7 @@ export async function pullLessons(store, makeClient, { force = false } = {}) {
       entries[f.path] = { sha: f.sha, html: texts[i], ...(seen && { seen }) };
     });
   }
-  await store.setMeta(KEY, { ...have, repo: settings.repo, tree: sync.tree, entries, checked: Date.now() });
+  await store.setMeta(KEY, { ...have, repo: settings.repo, tree: sync.tree, entries, resolved, checked: Date.now() });
   return {
     added: wanted.filter((f) => !old[f.path]).length,
     updated: wanted.filter((f) => old[f.path]).length,

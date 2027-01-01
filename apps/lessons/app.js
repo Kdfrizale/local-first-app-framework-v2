@@ -25,6 +25,9 @@ import { sequences, placeOf, isDone } from './lib/sequence.js';
 import { categories, hasPage, onlyCourse, categoryHash, courseHash, pageOf, keepGoing } from './lib/hub.js';
 import { stepsBack, under } from './lib/trail.js';
 import { picture } from './lib/pictures.js';
+import { locate } from './lib/anchor.js';
+import { KINDS, isFlag, readResolved, flagState, marksOf, openFlags, byMade, picked, askToFix } from './lib/marks.js';
+import { pickQuestions, answered, shuffle, optionOrder } from './lib/mixed.js';
 
 const $ = (sel) => document.querySelector(sel);
 const view = $('#view');
@@ -52,10 +55,12 @@ if (preview || store.temporary) {
 let connection = null; // { repo } once GitHub sync is set up
 let loadedAt = null;
 let index = null;
+let resolved = {}; // what an AI says it did about your flags
 
 async function loadLessons() {
   const cache = await cached(store);
   useFiles(shownEntries(cache));
+  resolved = readResolved(cache.resolved?.text);
   loadedAt = cache.checked;
   index = null;
 }
@@ -345,6 +350,8 @@ function homeScreen() {
   return [
     due ? button(`Review ${plural(due, 'card')}`, () => go('#/review'), 'primary wide reviewbtn') : null,
     h('a', { class: 'searchbox', href: '#/search' }, `Search ${plural(all.length, 'lesson')}`),
+    mixButton(),
+    marksLine(),
     ...ongoing(),
     ...(live.length ? [...recent(live, latest), ...tiles(latest)] : []),
     reviewing.length ? fold('in-review', `In review · ${reviewing.length}`, [group(...reviewing.map((l) => row(l, { sub: [where(l), strengthNote(l, review)].filter(Boolean).join(' · ') })))], 'quiet-fold') : null,
@@ -394,6 +401,7 @@ function subjectScreen(name) {
     h('div', { class: 'page', style: tint(name) },
       trailBar(['Home', '#/']),
       head(category, only ? `${category.done} of ${category.total} done` : `${plural(category.courses.size, 'course')}, ${plural(category.total, 'lesson')}`),
+      mixButton(name),
       ...(only
         ? [only.name === name ? null : h('h3', { class: 'sec' }, only.name), courseLessons(only, latest)]
         : groups.flatMap(([title, list]) => [h('h3', { class: 'sec' }, `${title} · ${list.length}`), group(...list.map(entry))])).filter(Boolean)),
@@ -407,6 +415,7 @@ function courseScreen(subject, name) {
     h('div', { class: 'page', style: tint(subject) },
       trailBar(['Home', '#/'], [subject, categoryHash(subject)]),
       head(course, `${course.done} of ${course.total} done`),
+      mixButton(subject, name),
       courseLessons(course, unreadNewest())),
   ];
 }
@@ -457,6 +466,15 @@ function related(l) {
   return h('div', { class: 'group' }, h('h3', { class: 'sec' }, 'Related lessons'), ...list.map((x) => row(x, { sub: x.manifest.course })));
 }
 
+/** Your highlights and flags on this lesson. */
+function marksFold(l) {
+  const mine = marksOf(store.all('marks'), l.id);
+  if (!mine.length) return null;
+  const open = openFlags(mine, resolved).length;
+  const words = wordsOnce();
+  return fold(`${l.id}:marks`, `Your marks · ${mine.length}${open ? ` (${plural(open, 'open flag')})` : ''}`, [group(...mine.map((m) => markRow(m, words)))], 'group');
+}
+
 /** "What's inside": each part shows its gist, and opens for detail and widgets. */
 function inside(l, parts) {
   if (!parts.length) return [];
@@ -496,7 +514,7 @@ function setDone(id, value, undone) {
 function dock(l, place) {
   const finished = done(l);
   const questions = l.manifest.questions?.length ?? 0;
-  const last = store.all('attempts').filter((a) => a.lesson === l.id).sort((a, b) => b.at - a.at)[0];
+  const last = store.all('attempts').filter((a) => a.lesson === l.id && !a.mixed).sort((a, b) => b.at - a.at)[0];
   const next = place?.next;
   return h('div', { class: 'dock3', style: tint(l) },
     finished && next ? h('button', { type: 'button', class: 'nextline', onclick: () => step(`#/lesson/${part(next.id)}`) }, `Next: ${next.manifest.title}  ›`) : null,
@@ -550,6 +568,7 @@ function lessonScreen(id) {
       ...picture(g.picture),
       ...inside(l, g.parts),
       g.loose.length ? h('div', { class: 'loose' }, h('h3', { class: 'sec' }, g.parts.length ? 'More widgets' : 'Widgets'), ...playground(l, `${id}:loose`, g.loose)) : null,
+      marksFold(l),
       related(l),
       h('div', { class: 'gap' }),
       cards.length ? fold(`${id}:facts`, `${plural(cards.length, 'fact')} to remember`, [
@@ -622,16 +641,209 @@ function reviewToggle(l) {
   return node;
 }
 
+// ------------------------------------------------------------------ marks ----
+// Highlights and flags. The lesson frame says what is selected; the app keeps it.
+let reading = null; // { id, frame, bar, picked, focus } for the lesson on screen
+
+const dot = (kind) => h('i', { class: `dot ${kind}`, 'aria-hidden': 'true' });
+
+function sendMarks(focus) {
+  if (!reading) return;
+  const shown = marksOf(store.all('marks'), reading.id).filter((m) => m.kind === 'highlight' || flagState(m, resolved).open || m.id === focus);
+  reading.frame.contentWindow?.postMessage({
+    marks: shown.map(({ id, kind, quote, prefix, suffix, note }) => ({ id, kind, quote, prefix, suffix, note: !!note })),
+    focus,
+  }, '*');
+}
+
+let hiding;
+function choose(selection) {
+  if (!reading) return;
+  clearTimeout(hiding);
+  if (selection) {
+    reading.picked = selection;
+    reading.bar.hidden = false;
+    return;
+  }
+  // Tapping the bar can drop the selection first, so give the tap time to land.
+  const { bar } = reading;
+  hiding = setTimeout(() => (bar.hidden = true), 500);
+}
+
+async function addMark(kind, write) {
+  if (!reading?.picked) return;
+  const { id: lessonId, picked: selection, bar, frame } = reading;
+  reading.picked = null;
+  clearTimeout(hiding);
+  bar.hidden = true;
+  const id = await store.insert('marks', { lesson: lessonId, title: lesson(store, lessonId)?.manifest.title ?? '', kind, note: '', made: Date.now(), ...selection });
+  keepStorage();
+  frame.contentWindow?.postMessage({ clearSelection: true }, '*');
+  sendMarks();
+  if (write) return editMark(id, true);
+  if (kind === 'highlight') toast('Highlighted', 'Undo', async () => { await store.remove('marks', id); sendMarks(); });
+  else toast(`Flagged: ${KINDS[kind].label.toLowerCase()}`, 'Add note', () => editMark(id, true));
+}
+
+function markBar() {
+  const choice = (kind, text, write) => h('button', { type: 'button', onclick: () => addMark(kind, write) }, dot(write ? 'note' : kind), text);
+  return h('div', { class: 'markbar', role: 'toolbar', 'aria-label': 'Mark the selected words', hidden: true },
+    choice('highlight', 'Highlight'), choice('highlight', 'Note', true),
+    ...['wrong', 'confusing', 'deeper'].map((kind) => choice(kind, KINDS[kind].label)));
+}
+
+/** After a change to a mark: repaint the reader, or redraw the list. */
+const marksChanged = () => (document.body.dataset.screen === 'read' ? sendMarks() : render());
+
+const closeSheets = () => document.querySelectorAll('dialog.marksheet').forEach((d) => d.close());
+
+/** One mark: what kind it is, your note, and what was done about it. */
+function editMark(id, typing) {
+  const mark = store.get('marks', id);
+  if (!mark) return;
+  closeSheets();
+  const state = flagState(mark, resolved);
+  let kind = mark.kind;
+  let gone = false;
+  const note = h('textarea', { rows: 4, 'aria-label': 'Note', placeholder: 'Add a note (optional)' });
+  note.value = mark.note ?? '';
+  const kinds = Object.entries(KINDS).map(([value, k]) => h('button', { type: 'button', class: 'chip', onclick: () => { kind = value; press(); save(); } }, dot(value), k.label));
+  const press = () => kinds.forEach((b, i) => b.setAttribute('aria-pressed', String(Object.keys(KINDS)[i] === kind)));
+  press();
+  let timer;
+  const save = () => {
+    clearTimeout(timer);
+    if (!gone && store.get('marks', id)) return store.update('marks', id, { kind, note: note.value.trim() });
+  };
+  note.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(save, 500); });
+  const finish = async (values) => {
+    await save();
+    await store.update('marks', id, values);
+    dialog.close();
+  };
+  const remove = async () => {
+    gone = true;
+    clearTimeout(timer);
+    await store.remove('marks', id);
+    dialog.close();
+    toast('Removed', 'Undo', async () => { await store.restore('marks', id); marksChanged(); });
+  };
+  const fixed = isFlag(mark) && !state.open;
+  const dialog = h('dialog', { class: 'sheet marksheet', 'aria-label': 'Your mark' },
+    h('header', {}, h('strong', {}, mark.heading || 'Your mark'), button('Done', () => dialog.close(), 'small primary')),
+    h('blockquote', {}, mark.quote),
+    h('div', { class: 'chips wrap' }, ...kinds),
+    note,
+    state.reply ? h('p', { class: 'reply' }, h('b', {}, 'What your AI did: '), state.reply) : null,
+    h('div', { class: 'row-panel' },
+      button('Remove', remove, 'small quiet'),
+      fixed ? button('Reopen flag', () => finish({ reopened: Date.now() }), 'small')
+        : state.open ? button('Mark as fixed', () => finish({ closed: Date.now() }), 'small') : null));
+  dialog.addEventListener('close', async () => {
+    await save();
+    dialog.remove();
+    marksChanged();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  if (typing) note.focus();
+}
+
+addEventListener('message', (event) => {
+  if (!reading || event.source !== reading.frame.contentWindow) return;
+  const data = event.data;
+  if (data?.marksReady) {
+    sendMarks(reading.focus);
+    reading.focus = null;
+  } else if (data && typeof data === 'object' && 'picked' in data) choose(picked(data.picked));
+  else if (typeof data?.openMark === 'string' && store.get('marks', data.openMark)) editMark(data.openMark);
+});
+
+/** The words of a lesson as it stands, to say when a marked passage has changed. */
+function pageWords(html) {
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  page.querySelectorAll('script, style, noscript, template').forEach((n) => n.remove());
+  return page.body.textContent;
+}
+
+/** A mark in a list: tap to read it where it is. */
+function markRow(mark, words) {
+  const l = lesson(store, mark.lesson);
+  const { reply } = flagState(mark, resolved);
+  // Words inside a widget are drawn by its script, so they cannot be checked here.
+  const moved = l && !mark.widget && !locate(words(l), mark);
+  return h('div', { class: 'markrow' },
+    h('a', { href: l ? `#/read/${part(l.id)}/mark~${part(mark.id)}` : '#/marks' },
+      h('span', { class: 'kind' }, dot(mark.kind), KINDS[mark.kind]?.label ?? 'Mark', mark.heading ? h('em', {}, mark.heading) : null),
+      h('q', { class: 'clamp' }, mark.quote),
+      mark.note ? h('span', { class: 'note' }, mark.note) : null,
+      reply ? h('span', { class: 'reply' }, reply) : null,
+      moved ? h('small', {}, reply ? 'The passage has been rewritten.' : 'The lesson has changed and this passage is gone.') : null),
+    h('button', { type: 'button', class: 'small', 'aria-label': 'Edit this mark', onclick: () => editMark(mark.id) }, '⋯'));
+}
+function wordsOnce() {
+  const seen = new Map();
+  return (l) => {
+    if (!seen.has(l.id)) seen.set(l.id, pageWords(l.html));
+    return seen.get(l.id);
+  };
+}
+
+/** Marks under a heading for each lesson. */
+function byLesson(list, words) {
+  const groups = new Map();
+  for (const m of list) groups.set(m.lesson, [...(groups.get(m.lesson) ?? []), m]);
+  return [...groups].flatMap(([id, items]) => {
+    const l = lesson(store, id);
+    return [h('h4', { style: l ? tint(l) : '' }, l ? link(l.manifest.title, `#/lesson/${part(id)}`) : `${items[0].title || id} (lesson removed)`), group(...items.map((m) => markRow(m, words)))];
+  });
+}
+
+function sortedMarks() {
+  const all = [...store.all('marks')].sort(byMade);
+  return {
+    flags: openFlags(all, resolved),
+    highlights: all.filter((m) => m.kind === 'highlight'),
+    fixed: all.filter((m) => isFlag(m) && !flagState(m, resolved).open),
+  };
+}
+
+function marksScreen() {
+  const { flags, highlights, fixed } = sortedMarks();
+  const words = wordsOnce();
+  if (!flags.length && !highlights.length && !fixed.length) return [h('p', { class: 'empty' }, 'Nothing yet. While reading, select some words to highlight or flag them.')];
+  return [
+    h('h3', {}, `Open flags · ${flags.length}`),
+    flags.length ? button('Copy what to ask your AI', () => copy(askToFix(connection?.repo)), 'primary wide') : h('p', { class: 'muted' }, 'Nothing waiting to be fixed.'),
+    ...byLesson(flags, words),
+    ...(highlights.length ? [h('h3', {}, `Highlights and notes · ${highlights.length}`), ...byLesson(highlights, words)] : []),
+    fixed.length ? fold('fixed-flags', `Fixed · ${fixed.length}`, byLesson(fixed, words), 'quiet-fold') : null,
+  ];
+}
+
+/** The way into your marks from home. */
+function marksLine() {
+  const { flags, highlights, fixed } = sortedMarks();
+  const sub = [flags.length && plural(flags.length, 'open flag'), highlights.length && plural(highlights.length, 'highlight'), fixed.length && `${fixed.length} fixed`].filter(Boolean).join(' · ');
+  if (!sub) return null;
+  return group(h('a', { class: 'row', href: '#/marks' }, h('span', { class: 'tick' }, '⚑'), h('span', { class: 'txt' }, h('b', {}, 'Flags and highlights'), h('small', {}, sub))));
+}
+
 function readScreen(id, anchor) {
   const l = lesson(store, id);
   if (!l) return missingLesson();
   if (!l.read) mark(store, id, { read: Date.now() });
+  const focus = anchor?.startsWith('mark~') ? anchor.slice(5) : null;
+  const frame = lessonFrame(l, { anchor: focus ? undefined : anchor, y: returning && !focus ? spots.get(here.hash) : 0, marks: true }, 'reader', l.manifest.title);
+  const bar = markBar();
+  reading = { id, frame, bar, focus, picked: null };
   return [
     h('div', { class: 'bar', style: tint(l) }, upLink(`‹ ${l.manifest.course}`, pageOf(found, l), 'backc'), h('span', { class: 'space' }),
       reviewToggle(l),
       l.manifest.questions?.length ? button('Quiz', () => go(`#/quiz/${part(id)}`), 'small') : null),
-    lessonFrame(l, { anchor, y: returning ? spots.get(here.hash) : 0 }, 'reader', l.manifest.title),
+    frame,
     turn(l),
+    bar,
   ];
 }
 
@@ -875,62 +1087,102 @@ addEventListener('keydown', (event) => {
 
 // ------------------------------------------------------------------- quiz ----
 let quiz = null;
+const askedNow = () => new Map(store.all('asked').map((r) => [r.id, r]));
+const withOrder = (items) => items.map((item) => ({ ...item, order: item.q.type === 'choice' ? optionOrder(item.q) : null }));
+
+/** One lesson's questions: as written the first time, shuffled after that. */
 function startQuiz(id) {
   const items = (lesson(store, id)?.manifest.questions ?? []).map((q) => ({ lessonId: id, q }));
-  return { id, items, at: 0, results: [] };
+  const asked = askedNow();
+  const again = items.some((i) => asked.has(stateKey(id, i.q.id)));
+  return { key: id, items: withOrder(again ? shuffle(items) : items), at: 0, results: [] };
+}
+
+/** Lessons you have worked through, in a category or course or anywhere. */
+const mixPool = (subject, course) => lessons(store).filter((l) => l.status !== 'archived' && done(l) && l.manifest.questions?.length
+  && (!subject || subjectOf(l.manifest) === subject) && (!course || l.manifest.course === course));
+const mixHash = (subject, course) => ['#/mix', subject, course].filter(Boolean).map((x, i) => (i ? part(x) : x)).join('/');
+
+function mixButton(subject, course) {
+  if (mixPool(subject, course).length < 2) return null;
+  return button(subject ? 'Mixed quiz from what you have read' : 'Mixed quiz', () => go(mixHash(subject, course)), 'wide');
+}
+
+function startMix(subject, course) {
+  const items = pickQuestions({ lessons: mixPool(subject, course), asked: askedNow(), now: Date.now() });
+  return { key: mixHash(subject, course), items: withOrder(items), at: 0, results: [] };
 }
 
 function quizScreen(id) {
-  if (!quiz || quiz.id !== id) quiz = startQuiz(id);
+  if (!quiz || quiz.key !== id) quiz = startQuiz(id);
+  return runQuiz(`#/lesson/${part(id)}`, () => wayOut(id));
+}
+
+function mixScreen(subject, course) {
+  const key = mixHash(subject, course);
+  if (!quiz || quiz.key !== key) quiz = startMix(subject, course);
+  const back = course ? courseHash({ subject, name: course }) : subject ? categoryHash(subject) : '#/';
+  const another = () => { quiz = null; render(); scrollTo(0, 0); };
+  return runQuiz(back, () => [button('Another mixed quiz', another, 'primary wide'), button('Done', () => up(back), 'wide')], true);
+}
+
+function runQuiz(back, ways, mixed = false) {
+  const run = quiz;
   const box = h('div', { class: 'session' });
-  const back = `#/lesson/${part(id)}`;
   const finish = async () => {
-    const right = quiz.results.filter((r) => r.score === 1).length;
+    const right = run.results.filter((r) => r.score === 1).length;
     const perLesson = new Map();
-    for (const r of quiz.results) {
+    for (const r of run.results) {
       const p = perLesson.get(r.lessonId) ?? { right: 0, total: 0 };
       p.total++; if (r.score === 1) p.right++;
       perLesson.set(r.lessonId, p);
     }
-    const missed = quiz.results.filter((r) => r.score < 1);
-    const total = quiz.results.length;
+    const missed = run.results.filter((r) => r.score < 1);
+    const total = run.results.length;
     quiz = null;
-    for (const [lessonId, p] of perLesson) await store.insert('attempts', { lesson: lessonId, at: Date.now(), ...p, mixed: false });
+    for (const [lessonId, p] of perLesson) await store.insert('attempts', { lesson: lessonId, at: Date.now(), ...p, mixed });
     for (const r of missed) await addMissed(store, r.lessonId, r.q);
     const outside = [...new Set(missed.map((r) => r.lessonId))].map((x) => lesson(store, x)).filter((l) => l && l.status !== 'reviewing');
-    box.replaceChildren(
+    const keep = async (e) => { e.target.disabled = true; for (const l of outside) await setStatus(store, l.id, 'reviewing'); };
+    box.replaceChildren(...[
       h('section', { class: 'panel finish' },
         h('p', { class: 'big' }, `${right}/${total}`),
         missed.length ? h('p', {}, `${plural(missed.length, 'miss', 'misses')} saved as review cards.`) : h('p', {}, 'All of them.')),
-      ...outside.map((l) => button(`Keep “${l.manifest.title}” in review`, async (e) => { await setStatus(store, l.id, 'reviewing'); e.target.disabled = true; }, 'wide')),
-      ...wayOut(id).filter(Boolean));
+      outside.length ? button(outside.length === 1 ? `Keep “${outside[0].manifest.title}” in review` : `Keep those ${outside.length} lessons in review`, keep, 'wide') : null,
+      ...ways(),
+    ].filter(Boolean));
   };
   const draw = () => {
-    const item = quiz.items[quiz.at];
-    if (!item) return quiz.results.length ? finish() : box.replaceChildren(h('p', {}, 'No questions yet.'), upLink('Back', back));
-    const { q, lessonId } = item;
+    const item = run.items[run.at];
+    if (!item) return run.results.length ? finish() : box.replaceChildren(h('p', {}, 'No questions yet.'), upLink('Back', back));
+    const { q, lessonId, order } = item;
     const l = lesson(store, lessonId);
-    const advance = () => { quiz.at++; draw(); scrollTo(0, 0); };
-    const next = button(quiz.at + 1 === quiz.items.length ? 'See score' : 'Next', advance, 'primary wide');
+    const answer = (score) => {
+      run.results.push({ lessonId, q, score });
+      const key = stateKey(lessonId, q.id);
+      store.writeMany('asked', [{ id: key, values: answered(store.get('asked', key), score, Date.now()) }], { create: true });
+    };
+    const advance = () => { run.at++; draw(); scrollTo(0, 0); };
+    const next = button(run.at + 1 === run.items.length ? 'See score' : 'Next', advance, 'primary wide');
     const dock = h('div', { class: 'dock', hidden: true }, next);
     const feedback = h('div', { class: 'answer', hidden: true, 'aria-live': 'polite' });
     let body;
     if (q.type === 'choice') {
-      const opts = q.options.map((o, i) => h('button', { type: 'button', onclick: () => {
-        opts.forEach((b, j) => { b.disabled = true; if (j === q.answer) b.classList.add('right'); });
+      const opts = order.map((i) => h('button', { type: 'button', onclick: (e) => {
+        opts.forEach((b, j) => { b.disabled = true; if (order[j] === q.answer) b.classList.add('right'); });
         const ok = i === q.answer;
-        if (!ok) opts[i].classList.add('wrong');
-        quiz.results.push({ lessonId, q, score: ok ? 1 : 0 });
+        if (!ok) e.currentTarget.classList.add('wrong');
+        answer(ok ? 1 : 0);
         feedback.replaceChildren(h('p', { class: ok ? 'good' : 'bad' }, ok ? 'Right.' : 'Not quite.'), rich(q.why));
         feedback.hidden = false;
         dock.hidden = false;
-      } }, o));
+      } }, q.options[i]));
       body = h('div', { class: 'choices' }, ...opts);
     } else {
       const typed = h('textarea', { rows: 4, 'aria-label': 'Your answer', placeholder: 'Write it in your own words, then compare.' });
       const compare = button('Compare with a model answer', () => {
         compare.hidden = true;
-        const rate = (score) => { quiz.results.push({ lessonId, q, score }); advance(); };
+        const rate = (score) => { answer(score); advance(); };
         feedback.replaceChildren(rich(q.model), h('p', { class: 'muted' }, 'How did you do?'),
           h('div', { class: 'actions three' }, button('Got it', () => rate(1)), button('Partly', () => rate(0.5)), button('Missed it', () => rate(0))));
         feedback.hidden = false;
@@ -938,7 +1190,7 @@ function quizScreen(id) {
       body = h('div', {}, typed, compare);
     }
     box.replaceChildren(
-      focusBar(back, quiz.at, quiz.items.length, `${quiz.at + 1} of ${quiz.items.length}`),
+      focusBar(back, run.at, run.items.length, `${run.at + 1} of ${run.items.length}`),
       h('p', { class: 'eyebrow', style: tint(l) }, [l.manifest.title, q.tag].filter(Boolean).join(' · ')),
       rich(q.q, 'h2', 'front'), body, feedback, dock);
   };
@@ -996,8 +1248,8 @@ function showNewest() {
 }
 
 // ----------------------------------------------------------------- router ----
-const screens = { '': homeScreen, library: homeScreen, lesson: lessonScreen, read: readScreen, widget: widgetScreen, search: searchScreen, subject: subjectScreen, course: courseScreen, dates: datesScreen, review: reviewScreen, quiz: quizScreen, settings: settingsScreen };
-const TITLES = { '': 'Lessons', library: 'Lessons', search: 'Search', dates: 'By date', settings: 'Settings' };
+const screens = { '': homeScreen, library: homeScreen, lesson: lessonScreen, read: readScreen, widget: widgetScreen, search: searchScreen, subject: subjectScreen, course: courseScreen, dates: datesScreen, marks: marksScreen, review: reviewScreen, quiz: quizScreen, mix: mixScreen, settings: settingsScreen };
+const TITLES = { '': 'Lessons', library: 'Lessons', search: 'Search', dates: 'By date', marks: 'Marks', settings: 'Settings' };
 let current = '';
 let cameFrom = null; // the lesson last on screen, so its list can show it again
 const places = new Map(); // how far down each page was, for coming back to it
@@ -1011,7 +1263,9 @@ function render() {
   if (args[0] && ['lesson', 'read', 'quiz', 'review'].includes(name)) cameFrom = args[0];
   const moved = current !== location.hash;
   const back = ['subject', 'course', 'dates'].includes(name) && moved && cameFrom ? cameFrom : null;
-  document.body.dataset.screen = name || 'home';
+  document.body.dataset.screen = name === 'mix' ? 'quiz' : name || 'home';
+  if (name !== 'read') reading = null;
+  if (moved) closeSheets();
   const title = TITLES[name];
   $('#title').textContent = title ?? '';
   $('#title').hidden = !title;
@@ -1032,7 +1286,9 @@ function render() {
 }
 // Redraw, but never under someone's hands or a running frame.
 function redraw(change) {
-  if (['read', 'widget', 'review', 'quiz'].includes(document.body.dataset.screen)) return;
+  if (document.body.dataset.screen === 'read') return sendMarks();
+  if (['widget', 'review', 'quiz'].includes(document.body.dataset.screen)) return;
+  if (document.querySelector('dialog.marksheet')) return;
   if (/TEXTAREA|INPUT/.test(document.activeElement?.tagName) && change?.source !== 'remote') return;
   render();
 }
@@ -1061,7 +1317,7 @@ addEventListener('hashchange', () => {
     if (here.hash !== target) return step(target);
   }
   if (!location.hash.startsWith('#/review')) session = null;
-  if (!location.hash.startsWith('#/quiz')) quiz = null;
+  if (!/^#\/(quiz|mix)(\/|$)/.test(location.hash)) quiz = null;
   render();
 });
 onChange(store, (change) => {

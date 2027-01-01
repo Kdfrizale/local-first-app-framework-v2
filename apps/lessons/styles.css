@@ -319,3 +319,27 @@ iframe.reader { flex: 1; min-height: 0; height: 100%; border-width: 1px 0 0; bor
 .sheet footer { display: none; }
 .toast { bottom: calc(5rem + env(safe-area-inset-bottom)); }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
+
+/* Marking while reading: a bar for the selected words, a sheet for one mark. */
+.markbar { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgb(0 0 0 / 0.18); }
+.markbar[hidden] { display: none; }
+.markbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-height: 52px; max-width: 9rem; width: 100%; justify-self: center; padding: 0.25rem 0.1rem; font-size: 0.75rem; font-weight: 600; line-height: 1.15; }
+.dot { flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: rgb(255 196 0); }
+.dot.wrong { background: rgb(232 64 64); }
+.dot.confusing { background: rgb(240 130 10); }
+.dot.deeper { background: rgb(60 120 255); }
+.dot.note { background: transparent; border: 2px solid var(--muted); }
+.marksheet blockquote { margin: 0; padding-left: 0.75rem; border-left: 3px solid var(--line); color: var(--muted); max-height: 8.5rem; overflow: auto; overflow-wrap: anywhere; }
+.marksheet .chip { display: inline-flex; align-items: center; gap: 0.4rem; }
+.marksheet .row-panel button:last-child { margin-left: auto; }
+.reply { background: var(--soft); border-radius: 10px; padding: 0.5rem 0.65rem; }
+.markrow { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.55rem 0.85rem; }
+main .markrow a { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.markrow .kind { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; }
+.markrow .kind em { font-style: normal; font-weight: 500; color: var(--muted); }
+.markrow q { quotes: "“" "”"; color: var(--muted); }
+.markrow .note { white-space: pre-line; }
+.markrow small { color: var(--muted); }
+.markrow > button { min-width: 40px; padding: 0.2rem 0.5rem; }
+main h4 { margin: 0.9rem 0 0.4rem; font-size: 0.85rem; }
+main h4 a { color: var(--c, var(--accent)); text-decoration: none; }

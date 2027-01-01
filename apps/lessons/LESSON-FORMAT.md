@@ -239,3 +239,33 @@ update its `glance` too.
 `lessons/data/review/*.json` shows which cards are forgotten often (`lapses`) or were
 switched off with "Stop asking this card" (`off`). Both are hints that a card needs
 rewriting or a topic needs another lesson.
+
+## Flags from the reader
+
+While reading, the person can select words and flag them **wrong**, **confusing** or
+**go deeper**, with a note. Flags and highlights sync to `lessons/data/marks/00.json`.
+When asked to fix flags:
+
+1. List the open ones, from a fresh copy of the app repository:
+
+       node <app repo>/scripts/flags.mjs <data repo>
+
+2. For each, open the lesson file and find the passage. It is the text as rendered,
+   so tags such as `<b>` or `<code>` may sit inside it in the HTML. The note is the
+   person's request about that passage. With no note:
+   - **wrong**: check it against a source. Correct it, or say why it is right.
+   - **confusing**: explain it more clearly, with an example if that helps.
+   - **deeper**: add mechanism, numbers or a worked case at that spot.
+3. Edit the lesson (keep its ids, update `glance` if the content changed), then record
+   what you did, in a sentence the person will read in the app:
+
+       node <app repo>/scripts/flags.mjs <data repo> done <flag id> "Added how the index page splits."
+
+4. Check the lessons, and commit the lesson and `lessons/flags-done.json` together.
+
+Never edit `lessons/data/`: the app writes it. Highlights ask for nothing.
+
+Without the script: each line of the marks file is one record, `{ field: [value, time] }`.
+A flag has `kind` other than `highlight`. Skip records whose `_deleted` value is true.
+It is open unless `lessons/flags-done.json` (`{ "<id>": { "at": ISO date, "reply": text } }`)
+or its own `closed` time is at or after its `reopened` time.

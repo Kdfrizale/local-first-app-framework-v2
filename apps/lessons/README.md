@@ -15,6 +15,12 @@ their own, quizzes when you choose to take them, and spaced review of the facts.
   it done, quizzes you or opens the full lesson.
 - **Categories and sequences** come from the lesson files (`subject`, `course`,
   `order`), so there are no folders to manage.
+- **Marks.** Select words while reading to highlight them, add a note, or flag
+  them wrong, confusing or go deeper. "Flags and highlights" on home lists them.
+  Ask your AI to fix the open flags ([how](LESSON-FORMAT.md#flags-from-the-reader));
+  what it did shows beside each one.
+- **Mixed quiz** draws ten questions from the lessons you have read, brings recent
+  misses back and rests what you just got right. Answer order changes each time.
 - **Review** is opt-in per lesson, with a toggle beside Quiz while reading. Cards are scheduled with FSRS-5 at 90% target
   recall; a forgotten card returns in the same session. Undo the last answer, or
   stop asking a card for good.

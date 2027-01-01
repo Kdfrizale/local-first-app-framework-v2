@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { checkLesson, readManifest, replaceManifest } from '../apps/lessons/lib/lesson-format.js';
 import { schedule, recall, DAY } from '../apps/lessons/lib/fsrs.js';
@@ -16,6 +20,11 @@ import { glanceOf, subjectOf, PICTURES } from '../apps/lessons/lib/glance.js';
 import { sequences, placeOf, checkSequences, isDone } from '../apps/lessons/lib/sequence.js';
 import { stepsBack, under } from '../apps/lessons/lib/trail.js';
 import { categories, pageOf, keepGoing } from '../apps/lessons/lib/hub.js';
+import { anchors } from '../apps/lessons/lib/anchor.js';
+import { RESOLVED, readResolved, flagState, picked } from '../apps/lessons/lib/marks.js';
+import { pickQuestions, answered, rest, optionOrder } from '../apps/lessons/lib/mixed.js';
+import { serializeShard } from '../framework/lib/merge.js';
+import { writeRegister } from '../framework/lib/crdt.js';
 
 const example = readFileSync(new URL('../apps/lessons/example.lesson.html', import.meta.url), 'utf8');
 const manifest = readManifest(example);
@@ -287,4 +296,117 @@ test('the framed page carries the link bridge', () => {
   const page = frameDoc('<body><script>1</script></body>', { y: 40 });
   assert.match(page, /openLesson/);
   assert.match(page, /"y":40/);
+});
+
+// ---- marks and mixed quizzes ----
+const find = anchors();
+
+test('a marked passage is found again after the lesson changes around it', () => {
+  const before = 'Intro.\n  A queue holds work.\n  A queue holds work until a worker is free. End.';
+  const start = before.lastIndexOf('A queue');
+  const mark = find.describe(before, start, start + 'A queue holds work'.length);
+  assert.equal(mark.quote, 'A queue holds work');
+  const after = `New opening paragraph.\n${before.replace('Intro.', 'A longer intro.')}`;
+  const [a, b] = find.locate(after, mark);
+  assert.equal(after.slice(a, b), 'A queue holds work');
+  assert.equal(a, after.lastIndexOf('A queue'), 'the neighbours pick the right copy');
+  assert.equal(find.locate('Nothing like it here.', mark), null);
+  assert.equal(find.describe('a    b', 1, 4), null, 'only space is not a passage');
+  const across = find.describe('one\n\n  two', 0, 10);
+  assert.equal(across.quote, 'one two');
+  assert.deepEqual(find.locate('one two', across), [0, 7]);
+});
+
+test('a flag stays open until it is fixed, and can be reopened', () => {
+  const flag = { id: 'f', kind: 'wrong', made: 1 };
+  const done = readResolved('{"f":{"at":"2027-01-02T10:00:00Z","reply":"Corrected."}}');
+  assert.equal(flagState(flag).open, true);
+  assert.deepEqual(flagState(flag, done), { open: false, reply: 'Corrected.' });
+  assert.equal(flagState({ ...flag, reopened: Date.parse('2027-01-03') }, done).open, true);
+  assert.equal(flagState({ ...flag, closed: 5 }).open, false);
+  assert.equal(flagState({ ...flag, kind: 'highlight' }).open, false, 'a highlight asks for nothing');
+  assert.deepEqual(readResolved('not json'), {});
+  assert.deepEqual(readResolved('[1]'), {});
+  assert.equal(picked({ quote: '  ' }), null);
+  assert.equal(picked({ quote: 'x'.repeat(5000) }).quote.length, 600);
+});
+
+test('the file of finished flags comes down with the lessons', async () => {
+  const store = memoryStore(config);
+  await store.setMeta('settings', { repo: 'me/data' });
+  const repo = { 'lessons/lessons/a.lesson.html': example };
+  const gh = () => ({
+    listTree: async () => Object.entries(repo).map(([path, text]) => ({ path, sha: `${path}:${text.length}` })),
+    getBlob: async (sha) => repo[sha.split(':')[0]],
+  });
+  await store.setMeta('sync', { repo: 'me/data', tree: 't1' });
+  await pullLessons(store, gh);
+  assert.equal((await cached(store)).resolved, null);
+  repo[RESOLVED] = '{"f":{"at":"2027-01-02T10:00:00Z","reply":"Done."}}';
+  await store.setMeta('sync', { repo: 'me/data', tree: 't2' });
+  assert.deepEqual(await pullLessons(store, gh), { added: 0, updated: 0, removed: 0 });
+  assert.equal(readResolved((await cached(store)).resolved.text).f.reply, 'Done.');
+});
+
+test('the flags script lists what the app saved and records what was done', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flags-'));
+  mkdirSync(join(dir, 'lessons/data/marks'), { recursive: true });
+  mkdirSync(join(dir, 'lessons/lessons'), { recursive: true });
+  writeFileSync(join(dir, 'lessons/lessons/a.lesson.html'), example);
+  const record = (kind, extra = {}) => Object.fromEntries(Object.entries({ lesson: 'how-memory-fades', kind, quote: `the ${kind} words`, note: 'why?', made: 1, ...extra }).map(([k, v]) => [k, writeRegister(undefined, v, '000000001.0000.dev')]));
+  writeFileSync(join(dir, 'lessons/data/marks/00.json'), serializeShard({ one: record('deeper'), two: record('highlight'), three: record('wrong', { _deleted: true }) }, 1));
+  const script = fileURLToPath(new URL('../scripts/flags.mjs', import.meta.url));
+  const run = (...args) => execFileSync(process.execPath, [script, dir, ...args], { encoding: 'utf8', stdio: 'pipe' });
+  const listed = run();
+  assert.match(listed, /^1 open flag\n/);
+  assert.match(listed, /file: lessons\/lessons\/a\.lesson\.html/);
+  assert.match(listed, /the deeper words/);
+  run('done', 'one', 'Added a worked case.');
+  assert.match(run(), /^0 open flags/);
+  assert.equal(JSON.parse(readFileSync(join(dir, RESOLVED), 'utf8')).one.reply, 'Added a worked case.');
+  assert.throws(() => run('done', 'nope', 'x'));
+  writeFileSync(join(dir, RESOLVED), '{ broken');
+  assert.throws(() => run('done', 'one', 'x'), 'a file it cannot read is not overwritten');
+});
+
+test('a mixed quiz brings back misses, then new questions, and rests what you know', () => {
+  const now = Date.UTC(2027, 0, 20);
+  const day = 86_400_000;
+  const lesson = (id) => ({ id, manifest: { questions: ['q1', 'q2', 'q3'].map((q) => ({ id: q })) } });
+  const lessons = ['a', 'b', 'c', 'd'].map(lesson);
+  const key = (x) => `${x.lessonId}~${x.q.id}`;
+  const fresh = pickQuestions({ lessons, asked: new Map(), now, count: 4 });
+  assert.equal(new Set(fresh.map((x) => x.lessonId)).size, 4, 'one a lesson while that fills it');
+  assert.equal(pickQuestions({ lessons, asked: new Map(), now, count: 10 }).length, 10);
+  const asked = new Map([
+    ['a~q1', { last: now - 2 * day, score: 0, streak: 0 }],
+    ['b~q1', { last: now - 2 * day, score: 1, streak: 1 }],
+    ['c~q1', { last: now - 30 * day, score: 1, streak: 1 }],
+  ]);
+  const picked = pickQuestions({ lessons, asked, now, count: 10 }).map(key);
+  assert.ok(picked.includes('a~q1'), 'a miss comes back');
+  assert.ok(!picked.includes('b~q1'), 'just answered right: resting');
+  const all = pickQuestions({ lessons, asked, now, count: 12 }).map(key);
+  assert.equal(new Set(all).size, 12, 'resting ones still fill a short pool, each once');
+  assert.equal(answered({ streak: 2 }, 1, now).streak, 3);
+  assert.equal(answered({ streak: 2 }, 0.5, now).streak, 0);
+  assert.equal(rest(1), 7 * day);
+  assert.equal(rest(20), 180 * day);
+});
+
+test('answer order changes, unless an option depends on its place', () => {
+  const q = { options: ['a', 'b', 'c', 'd'], why: 'Because.' };
+  let i = 0;
+  const random = () => [0, 0, 0][i++ % 3];
+  assert.notDeepEqual(optionOrder(q, random), [0, 1, 2, 3]);
+  assert.deepEqual([...optionOrder(q)].sort(), [0, 1, 2, 3]);
+  assert.deepEqual(optionOrder({ options: ['x', 'y', 'All of the above'] }), [0, 1, 2]);
+  assert.deepEqual(optionOrder({ options: ['x', 'y', 'Both of these'] }), [0, 1, 2]);
+  assert.deepEqual(optionOrder({ options: ['x', 'y'], why: 'The second option leaks.' }), [0, 1]);
+});
+
+test('only the reader gets the marking script', () => {
+  assert.ok(frameDoc(example, { marks: true }).includes('::highlight(lm-'));
+  assert.ok(!frameDoc(example).includes('::highlight(lm-'));
+  assert.ok(!widgetFile(example, 'forgetting-curve').includes('::highlight(lm-'));
 });
