@@ -57,8 +57,7 @@ A lesson is finished only when it has all of these, and the validator passes:
   "questions": [
     { "id": "q1", "type": "choice", "q": "…?", "options": ["…", "…", "…"], "answer": 1, "why": "…" },
     { "id": "q2", "type": "written", "q": "…?", "model": "…" }
-  ],
-  "drill": ["A follow-up question worth asking later."]
+  ]
 }
 </script>
 <style>/* the lesson's own look, light and dark */</style>

@@ -207,7 +207,6 @@ main a.backc { color: var(--c); font-weight: 700; font-size: 0.9rem; text-decora
 .nums dd { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
 .glance > .pic { margin-top: 1.1rem; }
 .glance details.group h4 { margin: 0.8rem 0 0.4rem; font-size: 0.85rem; color: var(--muted); }
-.glance details.group > textarea { margin-bottom: 0.6rem; }
 main a.practise { display: inline-flex; align-items: center; min-height: 40px; color: var(--c); font-weight: 600; text-decoration: none; }
 .row-panel { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .row-panel > div { flex: 1; min-width: 0; }
@@ -245,7 +244,6 @@ details.fact { border-top: 1px solid var(--line); margin: 0; }
 details.fact summary { font-weight: 500; }
 details.fact.off summary { color: var(--muted); text-decoration: line-through; }
 details p { white-space: pre-line; }
-.drill { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 textarea { resize: vertical; }
 
 /* Review and quiz: nothing but the question, with the buttons under your thumb. */

@@ -538,12 +538,6 @@ function lessonScreen(id) {
     keepStorage();
     if (message) toast(message, 'Undo', () => setStatus(store, id, was));
   };
-  const notes = h('textarea', { rows: 3, id: 'notes', placeholder: 'Your own words stick better than the lesson’s.', 'aria-label': 'My notes' });
-  notes.value = l.notes;
-  let timer;
-  const keep = () => { clearTimeout(timer); if (notes.value !== (lesson(store, id)?.notes ?? '')) mark(store, id, { notes: notes.value }); };
-  notes.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(keep, 500); });
-  notes.addEventListener('blur', keep);
   const on = l.status === 'reviewing';
   const facts = cards.map((c) => {
     const key = stateKey(id, c.id);
@@ -556,6 +550,14 @@ function lessonScreen(id) {
     ? `Write the next lesson in my "${m.course}" sequence for the Lessons app: ${planned}`
     : `Add the next lesson to my "${m.course}" sequence in the Lessons app, after "${m.title}".`);
   const home = upLink(`‹ ${where(l)}`, pageOf(found, l), 'backc');
+  const more = [
+    cards.length && l.status !== 'archived' ? h('div', { class: 'row-panel keep' },
+      h('div', {}, h('strong', {}, 'Keep it in review'), h('p', { class: 'muted' }, on ? 'Cards come back just before you would forget.' : 'Off. Nothing will remind you.')),
+      meter(l, review),
+      h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(on), 'aria-label': 'Keep it in review', onclick: () => status(on ? 'new' : 'reviewing') }, h('span', {}))) : null,
+    place && !place.next ? button(planned ? `Copy a request for “${planned}”` : 'Copy a request for the next lesson', ask, 'wide') : null,
+    l.status !== 'archived' ? button('Archive lesson', () => status('archived', 'Archived. It will not ask for review.'), 'wide quiet') : null,
+  ].filter(Boolean);
   return [
     h('div', { class: 'glance', style: tint(l) }, ...[
       h('div', { class: 'ltop' }, home, h('span', {}, l.when ? dayLabel(l.when.at) : '')),
@@ -576,16 +578,7 @@ function lessonScreen(id) {
         h('div', { class: 'facts-list' }, ...facts),
       ].filter(Boolean), 'group') : null,
       g.examples.length ? fold(`${id}:examples`, `In real systems · ${g.examples.length}`, [h('div', { class: 'examples' }, ...g.examples.map((e) => h('div', {}, h('b', {}, e.who), e.what, e.result ? h('em', {}, e.result) : null)))], 'group') : null,
-      fold(`${id}:more`, 'Notes and more', [
-        notes,
-        cards.length && l.status !== 'archived' ? h('div', { class: 'row-panel keep' },
-          h('div', {}, h('strong', {}, 'Keep it in review'), h('p', { class: 'muted' }, on ? 'Cards come back just before you would forget.' : 'Off. Nothing will remind you.')),
-          meter(l, review),
-          h('button', { type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(on), 'aria-label': 'Keep it in review', onclick: () => status(on ? 'new' : 'reviewing') }, h('span', {}))) : null,
-        ...(m.drill?.length ? [h('h4', {}, 'Questions to ask your AI next'), ...m.drill.map((d) => h('p', { class: 'drill' }, h('span', {}, d), button('Copy', () => copy(`${m.title}, drill-down: ${d}`), 'small')))] : []),
-        place && !place.next ? button(planned ? `Copy a request for “${planned}”` : 'Copy a request for the next lesson', ask, 'wide') : null,
-        l.status !== 'archived' ? button('Archive lesson', () => status('archived', 'Archived. It will not ask for review.'), 'wide quiet') : null,
-      ].filter(Boolean), 'group'),
+      more.length ? fold(`${id}:more`, 'More', more, 'group') : null,
     ].filter(Boolean)),
     dock(l, place),
   ];
