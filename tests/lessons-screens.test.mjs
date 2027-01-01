@@ -432,3 +432,14 @@ test('the words of each lesson are kept on the device, so search is read once', 
   assert.match(text, /cyanoacrylate/);
   assert.match(text, /Friction holds a hitch/);
 });
+
+test('leaving a review while an answer is still saving keeps the answer and breaks nothing', async () => {
+  await app.go('#/review/knot-01');
+  await app.click('button', /I know it|Check/);
+  const before = (await app.records('log')).length;
+  app.$$('.grades button')[2].click();
+  app.window.location.hash = '#/'; // gone before the save lands
+  await app.tick(200);
+  assert.equal((await app.records('log')).length, before + 1);
+  assert.deepEqual(app.problems, []);
+});

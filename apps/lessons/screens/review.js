@@ -30,6 +30,9 @@ export function reviewScreen(only) {
   if (!session || session.only !== (only ?? null) || (!session.items.length && !session.history.length)) session = startSession(only);
   const box = h('div', { class: 'session' });
   const back = only ? `#/lesson/${part(only)}` : '#/';
+  // Saving takes a moment. If you have left by the time it is done, the answer is
+  // kept and there is no screen to move on.
+  const current = session;
 
   // Put the last answer back, and show that card again.
   const undo = async () => {
@@ -37,6 +40,7 @@ export function reviewScreen(only) {
     if (!step) return;
     keys = null;
     await undoGrade(store, step.undo);
+    if (session !== current) return;
     session.items = step.items;
     session.done = step.done;
     draw();
@@ -97,6 +101,7 @@ export function reviewScreen(only) {
         keys = null;
         const step = { rating, confidence, items: [...session.items], done: new Set(session.done) };
         step.undo = await grade(store, { key: item.key, rating, confidence });
+        if (session !== current) return;
         session.history.push(step);
         session.items.shift();
         // Forgotten cards come round again until recalled once.
@@ -121,12 +126,13 @@ export function reviewScreen(only) {
     }
     after.append(button('Stop asking this card', async () => {
       await skipCard(store, item.key, true);
+      if (session !== current) return;
       session.items = session.items.filter((i) => i.key !== item.key);
       session.total--;
       draw();
       toast('You will not be asked that again', 'Undo', async () => {
         await skipCard(store, item.key, false);
-        if (!session || !box.isConnected) return;
+        if (session !== current || !box.isConnected) return;
         session.items.unshift(item);
         session.total++;
         draw();
