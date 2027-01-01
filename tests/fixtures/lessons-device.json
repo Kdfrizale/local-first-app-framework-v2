@@ -1,0 +1,398 @@
+{
+ "records": [
+  {
+   "c": "asked",
+   "id": "q-01~q1",
+   "shard": "asked/03",
+   "f": {
+    "last": [
+     1798786963638,
+     "0mycnbc1i.0000.97y1vnpt"
+    ],
+    "score": [
+     1,
+     "0mycnbc1i.0000.97y1vnpt"
+    ],
+    "streak": [
+     1,
+     "0mycnbc1i.0000.97y1vnpt"
+    ]
+   }
+  },
+  {
+   "c": "asked",
+   "id": "q-01~q2",
+   "shard": "asked/02",
+   "f": {
+    "last": [
+     1798786963763,
+     "0mycnbc50.0000.97y1vnpt"
+    ],
+    "score": [
+     0,
+     "0mycnbc50.0000.97y1vnpt"
+    ],
+    "streak": [
+     0,
+     "0mycnbc50.0000.97y1vnpt"
+    ]
+   }
+  },
+  {
+   "c": "attempts",
+   "id": "b51430bd-abac-4ecc-9a63-6fc60cb39cdf",
+   "shard": "attempts/02",
+   "f": {
+    "lesson": [
+     "q-01",
+     "0mycnbc51.0000.97y1vnpt"
+    ],
+    "at": [
+     1798786963763,
+     "0mycnbc51.0000.97y1vnpt"
+    ],
+    "right": [
+     1,
+     "0mycnbc51.0000.97y1vnpt"
+    ],
+    "total": [
+     2,
+     "0mycnbc51.0000.97y1vnpt"
+    ],
+    "mixed": [
+     false,
+     "0mycnbc51.0000.97y1vnpt"
+    ]
+   }
+  },
+  {
+   "c": "lessons",
+   "id": "q-01",
+   "shard": "lessons/02",
+   "f": {
+    "done": [
+     true,
+     "0mycnbbz7.0000.97y1vnpt"
+    ],
+    "status": [
+     "reviewing",
+     "0mycnbc79.0000.97y1vnpt"
+    ],
+    "since": [
+     1798786963844,
+     "0mycnbc79.0000.97y1vnpt"
+    ],
+    "read": [
+     1798786964010,
+     "0mycnbccw.0000.97y1vnpt"
+    ]
+   }
+  },
+  {
+   "c": "log",
+   "id": "aa68104d-bcb6-41bf-8c22-df98292945a2",
+   "shard": "log/0d",
+   "f": {
+    "key": [
+     "q-01~q:q2",
+     "0mycnbc52.0000.97y1vnpt"
+    ],
+    "rating": [
+     1,
+     "0mycnbc52.0000.97y1vnpt"
+    ],
+    "at": [
+     1798786963765,
+     "0mycnbc52.0000.97y1vnpt"
+    ],
+    "first": [
+     true,
+     "0mycnbc52.0000.97y1vnpt"
+    ]
+   }
+  },
+  {
+   "c": "log",
+   "id": "de8b5cea-b139-4b94-9799-c6cef4cdde96",
+   "shard": "log/04",
+   "f": {
+    "key": [
+     "q-01~q:q2",
+     "0mycnbcaq.0000.97y1vnpt"
+    ],
+    "rating": [
+     3,
+     "0mycnbcaq.0000.97y1vnpt"
+    ],
+    "at": [
+     1798786963968,
+     "0mycnbcaq.0000.97y1vnpt"
+    ],
+    "first": [
+     false,
+     "0mycnbcaq.0000.97y1vnpt"
+    ],
+    "confidence": [
+     "sure",
+     "0mycnbcaq.0000.97y1vnpt"
+    ]
+   }
+  },
+  {
+   "c": "marks",
+   "id": "61f3648e-3900-4e71-b84a-2fa4c07514fc",
+   "shard": "marks/00",
+   "f": {
+    "lesson": [
+     "q-01",
+     "0mycnbcet.0000.97y1vnpt"
+    ],
+    "title": [
+     "Queues fill up",
+     "0mycnbcet.0000.97y1vnpt"
+    ],
+    "kind": [
+     "confusing",
+     "0mycnbcet.0000.97y1vnpt"
+    ],
+    "note": [
+     "why does it grow?",
+     "0mycnbcid.0000.97y1vnpt",
+     {
+      "seen": {
+       "97y1vnpt": "0mycnbcet.0000.97y1vnpt"
+      }
+     }
+    ],
+    "made": [
+     1798786964117,
+     "0mycnbcet.0000.97y1vnpt"
+    ],
+    "quote": [
+     "A queue near capacity",
+     "0mycnbcet.0000.97y1vnpt"
+    ],
+    "prefix": [
+     "",
+     "0mycnbcet.0000.97y1vnpt"
+    ],
+    "suffix": [
+     " grows",
+     "0mycnbcet.0000.97y1vnpt"
+    ],
+    "heading": [
+     "Intro",
+     "0mycnbcet.0000.97y1vnpt"
+    ],
+    "section": [
+     "intro",
+     "0mycnbcet.0000.97y1vnpt"
+    ],
+    "widget": [
+     "",
+     "0mycnbcet.0000.97y1vnpt"
+    ]
+   }
+  },
+  {
+   "c": "marks",
+   "id": "a757023a-8a8a-47d2-9c3c-e6be6e69e7b3",
+   "shard": "marks/00",
+   "f": {
+    "lesson": [
+     "q-01",
+     "0mycnbcs5.0000.97y1vnpt"
+    ],
+    "title": [
+     "Queues fill up",
+     "0mycnbcs5.0000.97y1vnpt"
+    ],
+    "kind": [
+     "t-efc25690",
+     "0mycnbcs5.0000.97y1vnpt"
+    ],
+    "note": [
+     "",
+     "0mycnbcs5.0000.97y1vnpt"
+    ],
+    "made": [
+     1798786964596,
+     "0mycnbcs5.0000.97y1vnpt"
+    ],
+    "quote": [
+     "Backpressure helps",
+     "0mycnbcs5.0000.97y1vnpt"
+    ],
+    "prefix": [
+     "",
+     "0mycnbcs5.0000.97y1vnpt"
+    ],
+    "suffix": [
+     "",
+     "0mycnbcs5.0000.97y1vnpt"
+    ],
+    "heading": [
+     "",
+     "0mycnbcs5.0000.97y1vnpt"
+    ],
+    "section": [
+     "",
+     "0mycnbcs5.0000.97y1vnpt"
+    ],
+    "widget": [
+     "",
+     "0mycnbcs5.0000.97y1vnpt"
+    ]
+   }
+  },
+  {
+   "c": "prefs",
+   "id": "prefs",
+   "shard": "prefs/00",
+   "f": {
+    "pins": [
+     [
+      "Making"
+     ],
+     "0mycnbbww.0000.97y1vnpt"
+    ]
+   }
+  },
+  {
+   "c": "review",
+   "id": "q-01~q:q2",
+   "shard": "review/08",
+   "f": {
+    "s": [
+     0.5668,
+     "0mycnbcap.0000.97y1vnpt",
+     {
+      "seen": {
+       "97y1vnpt": "0mycnbc51.0001.97y1vnpt"
+      }
+     }
+    ],
+    "d": [
+     7.1766,
+     "0mycnbcap.0000.97y1vnpt",
+     {
+      "seen": {
+       "97y1vnpt": "0mycnbc51.0001.97y1vnpt"
+      }
+     }
+    ],
+    "last": [
+     1798786963968,
+     "0mycnbcap.0000.97y1vnpt",
+     {
+      "seen": {
+       "97y1vnpt": "0mycnbc51.0001.97y1vnpt"
+      }
+     }
+    ],
+    "due": [
+     1798873363968,
+     "0mycnbcap.0000.97y1vnpt",
+     {
+      "seen": {
+       "97y1vnpt": "0mycnbc51.0001.97y1vnpt"
+      }
+     }
+    ],
+    "reps": [
+     2,
+     "0mycnbcap.0000.97y1vnpt",
+     {
+      "seen": {
+       "97y1vnpt": "0mycnbc51.0001.97y1vnpt"
+      }
+     }
+    ],
+    "lapses": [
+     0,
+     "0mycnbc51.0001.97y1vnpt"
+    ]
+   }
+  },
+  {
+   "c": "tags",
+   "id": "t-efc25690",
+   "shard": "tags/00",
+   "f": {
+    "name": [
+     "Example please",
+     "0mycnbcn0.0000.97y1vnpt",
+     {
+      "seen": {
+       "97y1vnpt": "0mycnbclu.0000.97y1vnpt"
+      }
+     }
+    ],
+    "color": [
+     "#10a37f",
+     "0mycnbclu.0000.97y1vnpt"
+    ],
+    "ask": [
+     "",
+     "0mycnbclu.0000.97y1vnpt"
+    ],
+    "off": [
+     false,
+     "0mycnbclu.0000.97y1vnpt"
+    ],
+    "made": [
+     1798786964370,
+     "0mycnbclu.0000.97y1vnpt"
+    ]
+   }
+  }
+ ],
+ "meta": {
+  "clock": "0mycnbcs5.0000.97y1vnpt",
+  "device": "97y1vnpt",
+  "files": {
+   "repo": "me/data",
+   "tree": "81954bb38ea012651bbd1e9af26c92613bffe6c8",
+   "entries": {
+    "lessons/lessons/q-01.lesson.html": {
+     "sha": "5a6319638a2fcfbe4241f1b9fd778896433bf9a1",
+     "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Queues fill up</title>\n<script type=\"application/json\" id=\"lesson-manifest\">{\n \"format\": 1,\n \"id\": \"q-01\",\n \"title\": \"Queues fill up\",\n \"subject\": \"Computing\",\n \"course\": \"Queues\",\n \"order\": 1,\n \"created\": \"2026-12-01T09:00-05:00\",\n \"summary\": \"What Queues fill up is about.\",\n \"tags\": [\n  \"queues\"\n ],\n \"glance\": {\n  \"idea\": \"The one idea of Queues fill up.\",\n  \"topics\": [\n   \"One\",\n   \"Two\"\n  ],\n  \"stats\": [\n   {\n    \"value\": \"42\",\n    \"label\": \"a number worth knowing\"\n   }\n  ],\n  \"picture\": {\n   \"type\": \"flow\",\n   \"nodes\": [\n    {\n     \"label\": \"In\"\n    },\n    {\n     \"label\": \"Out\"\n    }\n   ]\n  },\n  \"parts\": [\n   {\n    \"title\": \"First part\",\n    \"gist\": \"The gist of Queues fill up.\",\n    \"points\": [\n     \"A point with `code`.\"\n    ],\n    \"widgets\": [\n     \"knob\"\n    ]\n   }\n  ],\n  \"examples\": [\n   {\n    \"who\": \"A bakery\",\n    \"what\": \"used it\",\n    \"result\": \"and it worked\"\n   }\n  ]\n },\n \"widgets\": [\n  {\n   \"id\": \"knob\",\n   \"title\": \"Queues fill up knob\",\n   \"about\": \"turn it and watch\",\n   \"tags\": [\n    \"slider\"\n   ]\n  }\n ],\n \"cards\": [\n  {\n   \"id\": \"c1\",\n   \"kind\": \"fact\",\n   \"front\": \"What is the key fact of Queues fill up?\",\n   \"back\": \"The key fact of Queues fill up.\"\n  },\n  {\n   \"id\": \"c2\",\n   \"kind\": \"number\",\n   \"front\": \"How many in Queues fill up?\",\n   \"back\": \"About 100.\",\n   \"answer\": 100,\n   \"unit\": \"things\"\n  }\n ],\n \"questions\": [\n  {\n   \"id\": \"q1\",\n   \"type\": \"choice\",\n   \"q\": \"Pick the right one for Queues fill up\",\n   \"options\": [\n    \"right\",\n    \"wrong\",\n    \"also wrong\"\n   ],\n   \"answer\": 0,\n   \"why\": \"Because it is right.\"\n  },\n  {\n   \"id\": \"q2\",\n   \"type\": \"written\",\n   \"q\": \"Explain Queues fill up\",\n   \"model\": \"A model answer for Queues fill up.\"\n  }\n ]\n}</script></head><body><h1>Queues fill up</h1>\n<section id=\"intro\"><h2>Intro</h2><p>A queue near capacity grows without bound. Backpressure helps.</p><div data-widget=\"knob\"><input type=\"range\" aria-label=\"knob\"><output id=\"out\">0</output></div></section>\n<p>See <span data-lesson=\"q-02\">the next one</span>.</p>\n<script>document.title += '';</script></body></html>"
+    },
+    "lessons/lessons/q-02.lesson.html": {
+     "sha": "a0947ccdc6ce4689e39e2a05e1cc9c8c623390b2",
+     "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Retries and jitter</title>\n<script type=\"application/json\" id=\"lesson-manifest\">{\n \"format\": 1,\n \"id\": \"q-02\",\n \"title\": \"Retries and jitter\",\n \"subject\": \"Computing\",\n \"course\": \"Queues\",\n \"order\": 2,\n \"created\": \"2026-12-02T09:00-05:00\",\n \"upcoming\": [\n  \"Circuit breakers\"\n ],\n \"summary\": \"What Retries and jitter is about.\",\n \"tags\": [\n  \"queues\"\n ],\n \"glance\": {\n  \"idea\": \"The one idea of Retries and jitter.\",\n  \"topics\": [\n   \"One\",\n   \"Two\"\n  ],\n  \"stats\": [\n   {\n    \"value\": \"42\",\n    \"label\": \"a number worth knowing\"\n   }\n  ],\n  \"picture\": {\n   \"type\": \"flow\",\n   \"nodes\": [\n    {\n     \"label\": \"In\"\n    },\n    {\n     \"label\": \"Out\"\n    }\n   ]\n  },\n  \"parts\": [\n   {\n    \"title\": \"First part\",\n    \"gist\": \"The gist of Retries and jitter.\",\n    \"points\": [\n     \"A point with `code`.\"\n    ],\n    \"widgets\": [\n     \"knob\"\n    ]\n   }\n  ],\n  \"examples\": [\n   {\n    \"who\": \"A bakery\",\n    \"what\": \"used it\",\n    \"result\": \"and it worked\"\n   }\n  ]\n },\n \"widgets\": [\n  {\n   \"id\": \"knob\",\n   \"title\": \"Retries and jitter knob\",\n   \"about\": \"turn it and watch\",\n   \"tags\": [\n    \"slider\"\n   ]\n  }\n ],\n \"cards\": [\n  {\n   \"id\": \"c1\",\n   \"kind\": \"fact\",\n   \"front\": \"What is the key fact of Retries and jitter?\",\n   \"back\": \"The key fact of Retries and jitter.\"\n  },\n  {\n   \"id\": \"c2\",\n   \"kind\": \"number\",\n   \"front\": \"How many in Retries and jitter?\",\n   \"back\": \"About 100.\",\n   \"answer\": 100,\n   \"unit\": \"things\"\n  }\n ],\n \"questions\": [\n  {\n   \"id\": \"q1\",\n   \"type\": \"choice\",\n   \"q\": \"Pick the right one for Retries and jitter\",\n   \"options\": [\n    \"right\",\n    \"wrong\",\n    \"also wrong\"\n   ],\n   \"answer\": 0,\n   \"why\": \"Because it is right.\"\n  },\n  {\n   \"id\": \"q2\",\n   \"type\": \"written\",\n   \"q\": \"Explain Retries and jitter\",\n   \"model\": \"A model answer for Retries and jitter.\"\n  }\n ]\n}</script></head><body><h1>Retries and jitter</h1>\n<section id=\"intro\"><h2>Intro</h2><p>A thundering herd of retries; add jitter.</p><div data-widget=\"knob\"><input type=\"range\" aria-label=\"knob\"><output id=\"out\">0</output></div></section>\n\n<script>document.title += '';</script></body></html>"
+    },
+    "lessons/lessons/net-01.lesson.html": {
+     "sha": "bd6b96f9f07d1be1926e8961423e01ce5af01642",
+     "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>A map of the network</title>\n<script type=\"application/json\" id=\"lesson-manifest\">{\n \"format\": 1,\n \"id\": \"net-01\",\n \"title\": \"A map of the network\",\n \"subject\": \"Computing\",\n \"course\": \"Networking\",\n \"order\": 1,\n \"created\": \"2026-12-03T09:00-05:00\",\n \"summary\": \"What A map of the network is about.\",\n \"tags\": [\n  \"networking\"\n ],\n \"glance\": {\n  \"idea\": \"The one idea of A map of the network.\",\n  \"topics\": [\n   \"One\",\n   \"Two\"\n  ],\n  \"stats\": [\n   {\n    \"value\": \"42\",\n    \"label\": \"a number worth knowing\"\n   }\n  ],\n  \"picture\": {\n   \"type\": \"flow\",\n   \"nodes\": [\n    {\n     \"label\": \"In\"\n    },\n    {\n     \"label\": \"Out\"\n    }\n   ]\n  },\n  \"parts\": [\n   {\n    \"title\": \"First part\",\n    \"gist\": \"The gist of A map of the network.\",\n    \"points\": [\n     \"A point with `code`.\"\n    ],\n    \"widgets\": [\n     \"knob\"\n    ]\n   }\n  ],\n  \"examples\": [\n   {\n    \"who\": \"A bakery\",\n    \"what\": \"used it\",\n    \"result\": \"and it worked\"\n   }\n  ]\n },\n \"widgets\": [\n  {\n   \"id\": \"knob\",\n   \"title\": \"A map of the network knob\",\n   \"about\": \"turn it and watch\",\n   \"tags\": [\n    \"slider\"\n   ]\n  }\n ],\n \"cards\": [\n  {\n   \"id\": \"c1\",\n   \"kind\": \"fact\",\n   \"front\": \"What is the key fact of A map of the network?\",\n   \"back\": \"The key fact of A map of the network.\"\n  },\n  {\n   \"id\": \"c2\",\n   \"kind\": \"number\",\n   \"front\": \"How many in A map of the network?\",\n   \"back\": \"About 100.\",\n   \"answer\": 100,\n   \"unit\": \"things\"\n  }\n ],\n \"questions\": [\n  {\n   \"id\": \"q1\",\n   \"type\": \"choice\",\n   \"q\": \"Pick the right one for A map of the network\",\n   \"options\": [\n    \"right\",\n    \"wrong\",\n    \"also wrong\"\n   ],\n   \"answer\": 0,\n   \"why\": \"Because it is right.\"\n  },\n  {\n   \"id\": \"q2\",\n   \"type\": \"written\",\n   \"q\": \"Explain A map of the network\",\n   \"model\": \"A model answer for A map of the network.\"\n  }\n ]\n}</script></head><body><h1>A map of the network</h1>\n<section id=\"intro\"><h2>Intro</h2><p>Words about A map of the network.</p><div data-widget=\"knob\"><input type=\"range\" aria-label=\"knob\"><output id=\"out\">0</output></div></section>\n\n<script>document.title += '';</script></body></html>"
+    },
+    "lessons/lessons/knot-01.lesson.html": {
+     "sha": "81c705beacc3c24d491e0254dd3a241b585a7e2e",
+     "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Why rope holds</title>\n<script type=\"application/json\" id=\"lesson-manifest\">{\n \"format\": 1,\n \"id\": \"knot-01\",\n \"title\": \"Why rope holds\",\n \"subject\": \"Making\",\n \"course\": \"Knots\",\n \"created\": \"2026-12-04T09:00-05:00\",\n \"summary\": \"What Why rope holds is about.\",\n \"tags\": [\n  \"knots\"\n ],\n \"glance\": {\n  \"idea\": \"The one idea of Why rope holds.\",\n  \"topics\": [\n   \"One\",\n   \"Two\"\n  ],\n  \"stats\": [\n   {\n    \"value\": \"42\",\n    \"label\": \"a number worth knowing\"\n   }\n  ],\n  \"picture\": {\n   \"type\": \"flow\",\n   \"nodes\": [\n    {\n     \"label\": \"In\"\n    },\n    {\n     \"label\": \"Out\"\n    }\n   ]\n  },\n  \"parts\": [\n   {\n    \"title\": \"First part\",\n    \"gist\": \"The gist of Why rope holds.\",\n    \"points\": [\n     \"A point with `code`.\"\n    ],\n    \"widgets\": [\n     \"knob\"\n    ]\n   }\n  ],\n  \"examples\": [\n   {\n    \"who\": \"A bakery\",\n    \"what\": \"used it\",\n    \"result\": \"and it worked\"\n   }\n  ]\n },\n \"widgets\": [\n  {\n   \"id\": \"knob\",\n   \"title\": \"Why rope holds knob\",\n   \"about\": \"turn it and watch\",\n   \"tags\": [\n    \"slider\"\n   ]\n  }\n ],\n \"cards\": [\n  {\n   \"id\": \"c1\",\n   \"kind\": \"fact\",\n   \"front\": \"What is the key fact of Why rope holds?\",\n   \"back\": \"The key fact of Why rope holds.\"\n  },\n  {\n   \"id\": \"c2\",\n   \"kind\": \"number\",\n   \"front\": \"How many in Why rope holds?\",\n   \"back\": \"About 100.\",\n   \"answer\": 100,\n   \"unit\": \"things\"\n  }\n ],\n \"questions\": [\n  {\n   \"id\": \"q1\",\n   \"type\": \"choice\",\n   \"q\": \"Pick the right one for Why rope holds\",\n   \"options\": [\n    \"right\",\n    \"wrong\",\n    \"also wrong\"\n   ],\n   \"answer\": 0,\n   \"why\": \"Because it is right.\"\n  },\n  {\n   \"id\": \"q2\",\n   \"type\": \"written\",\n   \"q\": \"Explain Why rope holds\",\n   \"model\": \"A model answer for Why rope holds.\"\n  }\n ]\n}</script></head><body><h1>Why rope holds</h1>\n<section id=\"intro\"><h2>Intro</h2><p>Friction holds a hitch.</p><div data-widget=\"knob\"><input type=\"range\" aria-label=\"knob\"><output id=\"out\">0</output></div></section>\n\n<script>document.title += '';</script></body></html>"
+    }
+   },
+   "resolved": null,
+   "sample": null,
+   "checked": 1798786964731
+  },
+  "schema": 1
+ },
+ "local": {},
+ "repo": {
+  "lessons/lessons/q-01.lesson.html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Queues fill up</title>\n<script type=\"application/json\" id=\"lesson-manifest\">{\n \"format\": 1,\n \"id\": \"q-01\",\n \"title\": \"Queues fill up\",\n \"subject\": \"Computing\",\n \"course\": \"Queues\",\n \"order\": 1,\n \"created\": \"2026-12-01T09:00-05:00\",\n \"summary\": \"What Queues fill up is about.\",\n \"tags\": [\n  \"queues\"\n ],\n \"glance\": {\n  \"idea\": \"The one idea of Queues fill up.\",\n  \"topics\": [\n   \"One\",\n   \"Two\"\n  ],\n  \"stats\": [\n   {\n    \"value\": \"42\",\n    \"label\": \"a number worth knowing\"\n   }\n  ],\n  \"picture\": {\n   \"type\": \"flow\",\n   \"nodes\": [\n    {\n     \"label\": \"In\"\n    },\n    {\n     \"label\": \"Out\"\n    }\n   ]\n  },\n  \"parts\": [\n   {\n    \"title\": \"First part\",\n    \"gist\": \"The gist of Queues fill up.\",\n    \"points\": [\n     \"A point with `code`.\"\n    ],\n    \"widgets\": [\n     \"knob\"\n    ]\n   }\n  ],\n  \"examples\": [\n   {\n    \"who\": \"A bakery\",\n    \"what\": \"used it\",\n    \"result\": \"and it worked\"\n   }\n  ]\n },\n \"widgets\": [\n  {\n   \"id\": \"knob\",\n   \"title\": \"Queues fill up knob\",\n   \"about\": \"turn it and watch\",\n   \"tags\": [\n    \"slider\"\n   ]\n  }\n ],\n \"cards\": [\n  {\n   \"id\": \"c1\",\n   \"kind\": \"fact\",\n   \"front\": \"What is the key fact of Queues fill up?\",\n   \"back\": \"The key fact of Queues fill up.\"\n  },\n  {\n   \"id\": \"c2\",\n   \"kind\": \"number\",\n   \"front\": \"How many in Queues fill up?\",\n   \"back\": \"About 100.\",\n   \"answer\": 100,\n   \"unit\": \"things\"\n  }\n ],\n \"questions\": [\n  {\n   \"id\": \"q1\",\n   \"type\": \"choice\",\n   \"q\": \"Pick the right one for Queues fill up\",\n   \"options\": [\n    \"right\",\n    \"wrong\",\n    \"also wrong\"\n   ],\n   \"answer\": 0,\n   \"why\": \"Because it is right.\"\n  },\n  {\n   \"id\": \"q2\",\n   \"type\": \"written\",\n   \"q\": \"Explain Queues fill up\",\n   \"model\": \"A model answer for Queues fill up.\"\n  }\n ]\n}</script></head><body><h1>Queues fill up</h1>\n<section id=\"intro\"><h2>Intro</h2><p>A queue near capacity grows without bound. Backpressure helps.</p><div data-widget=\"knob\"><input type=\"range\" aria-label=\"knob\"><output id=\"out\">0</output></div></section>\n<p>See <span data-lesson=\"q-02\">the next one</span>.</p>\n<script>document.title += '';</script></body></html>",
+  "lessons/lessons/q-02.lesson.html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Retries and jitter</title>\n<script type=\"application/json\" id=\"lesson-manifest\">{\n \"format\": 1,\n \"id\": \"q-02\",\n \"title\": \"Retries and jitter\",\n \"subject\": \"Computing\",\n \"course\": \"Queues\",\n \"order\": 2,\n \"created\": \"2026-12-02T09:00-05:00\",\n \"upcoming\": [\n  \"Circuit breakers\"\n ],\n \"summary\": \"What Retries and jitter is about.\",\n \"tags\": [\n  \"queues\"\n ],\n \"glance\": {\n  \"idea\": \"The one idea of Retries and jitter.\",\n  \"topics\": [\n   \"One\",\n   \"Two\"\n  ],\n  \"stats\": [\n   {\n    \"value\": \"42\",\n    \"label\": \"a number worth knowing\"\n   }\n  ],\n  \"picture\": {\n   \"type\": \"flow\",\n   \"nodes\": [\n    {\n     \"label\": \"In\"\n    },\n    {\n     \"label\": \"Out\"\n    }\n   ]\n  },\n  \"parts\": [\n   {\n    \"title\": \"First part\",\n    \"gist\": \"The gist of Retries and jitter.\",\n    \"points\": [\n     \"A point with `code`.\"\n    ],\n    \"widgets\": [\n     \"knob\"\n    ]\n   }\n  ],\n  \"examples\": [\n   {\n    \"who\": \"A bakery\",\n    \"what\": \"used it\",\n    \"result\": \"and it worked\"\n   }\n  ]\n },\n \"widgets\": [\n  {\n   \"id\": \"knob\",\n   \"title\": \"Retries and jitter knob\",\n   \"about\": \"turn it and watch\",\n   \"tags\": [\n    \"slider\"\n   ]\n  }\n ],\n \"cards\": [\n  {\n   \"id\": \"c1\",\n   \"kind\": \"fact\",\n   \"front\": \"What is the key fact of Retries and jitter?\",\n   \"back\": \"The key fact of Retries and jitter.\"\n  },\n  {\n   \"id\": \"c2\",\n   \"kind\": \"number\",\n   \"front\": \"How many in Retries and jitter?\",\n   \"back\": \"About 100.\",\n   \"answer\": 100,\n   \"unit\": \"things\"\n  }\n ],\n \"questions\": [\n  {\n   \"id\": \"q1\",\n   \"type\": \"choice\",\n   \"q\": \"Pick the right one for Retries and jitter\",\n   \"options\": [\n    \"right\",\n    \"wrong\",\n    \"also wrong\"\n   ],\n   \"answer\": 0,\n   \"why\": \"Because it is right.\"\n  },\n  {\n   \"id\": \"q2\",\n   \"type\": \"written\",\n   \"q\": \"Explain Retries and jitter\",\n   \"model\": \"A model answer for Retries and jitter.\"\n  }\n ]\n}</script></head><body><h1>Retries and jitter</h1>\n<section id=\"intro\"><h2>Intro</h2><p>A thundering herd of retries; add jitter.</p><div data-widget=\"knob\"><input type=\"range\" aria-label=\"knob\"><output id=\"out\">0</output></div></section>\n\n<script>document.title += '';</script></body></html>",
+  "lessons/lessons/net-01.lesson.html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>A map of the network</title>\n<script type=\"application/json\" id=\"lesson-manifest\">{\n \"format\": 1,\n \"id\": \"net-01\",\n \"title\": \"A map of the network\",\n \"subject\": \"Computing\",\n \"course\": \"Networking\",\n \"order\": 1,\n \"created\": \"2026-12-03T09:00-05:00\",\n \"summary\": \"What A map of the network is about.\",\n \"tags\": [\n  \"networking\"\n ],\n \"glance\": {\n  \"idea\": \"The one idea of A map of the network.\",\n  \"topics\": [\n   \"One\",\n   \"Two\"\n  ],\n  \"stats\": [\n   {\n    \"value\": \"42\",\n    \"label\": \"a number worth knowing\"\n   }\n  ],\n  \"picture\": {\n   \"type\": \"flow\",\n   \"nodes\": [\n    {\n     \"label\": \"In\"\n    },\n    {\n     \"label\": \"Out\"\n    }\n   ]\n  },\n  \"parts\": [\n   {\n    \"title\": \"First part\",\n    \"gist\": \"The gist of A map of the network.\",\n    \"points\": [\n     \"A point with `code`.\"\n    ],\n    \"widgets\": [\n     \"knob\"\n    ]\n   }\n  ],\n  \"examples\": [\n   {\n    \"who\": \"A bakery\",\n    \"what\": \"used it\",\n    \"result\": \"and it worked\"\n   }\n  ]\n },\n \"widgets\": [\n  {\n   \"id\": \"knob\",\n   \"title\": \"A map of the network knob\",\n   \"about\": \"turn it and watch\",\n   \"tags\": [\n    \"slider\"\n   ]\n  }\n ],\n \"cards\": [\n  {\n   \"id\": \"c1\",\n   \"kind\": \"fact\",\n   \"front\": \"What is the key fact of A map of the network?\",\n   \"back\": \"The key fact of A map of the network.\"\n  },\n  {\n   \"id\": \"c2\",\n   \"kind\": \"number\",\n   \"front\": \"How many in A map of the network?\",\n   \"back\": \"About 100.\",\n   \"answer\": 100,\n   \"unit\": \"things\"\n  }\n ],\n \"questions\": [\n  {\n   \"id\": \"q1\",\n   \"type\": \"choice\",\n   \"q\": \"Pick the right one for A map of the network\",\n   \"options\": [\n    \"right\",\n    \"wrong\",\n    \"also wrong\"\n   ],\n   \"answer\": 0,\n   \"why\": \"Because it is right.\"\n  },\n  {\n   \"id\": \"q2\",\n   \"type\": \"written\",\n   \"q\": \"Explain A map of the network\",\n   \"model\": \"A model answer for A map of the network.\"\n  }\n ]\n}</script></head><body><h1>A map of the network</h1>\n<section id=\"intro\"><h2>Intro</h2><p>Words about A map of the network.</p><div data-widget=\"knob\"><input type=\"range\" aria-label=\"knob\"><output id=\"out\">0</output></div></section>\n\n<script>document.title += '';</script></body></html>",
+  "lessons/lessons/knot-01.lesson.html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Why rope holds</title>\n<script type=\"application/json\" id=\"lesson-manifest\">{\n \"format\": 1,\n \"id\": \"knot-01\",\n \"title\": \"Why rope holds\",\n \"subject\": \"Making\",\n \"course\": \"Knots\",\n \"created\": \"2026-12-04T09:00-05:00\",\n \"summary\": \"What Why rope holds is about.\",\n \"tags\": [\n  \"knots\"\n ],\n \"glance\": {\n  \"idea\": \"The one idea of Why rope holds.\",\n  \"topics\": [\n   \"One\",\n   \"Two\"\n  ],\n  \"stats\": [\n   {\n    \"value\": \"42\",\n    \"label\": \"a number worth knowing\"\n   }\n  ],\n  \"picture\": {\n   \"type\": \"flow\",\n   \"nodes\": [\n    {\n     \"label\": \"In\"\n    },\n    {\n     \"label\": \"Out\"\n    }\n   ]\n  },\n  \"parts\": [\n   {\n    \"title\": \"First part\",\n    \"gist\": \"The gist of Why rope holds.\",\n    \"points\": [\n     \"A point with `code`.\"\n    ],\n    \"widgets\": [\n     \"knob\"\n    ]\n   }\n  ],\n  \"examples\": [\n   {\n    \"who\": \"A bakery\",\n    \"what\": \"used it\",\n    \"result\": \"and it worked\"\n   }\n  ]\n },\n \"widgets\": [\n  {\n   \"id\": \"knob\",\n   \"title\": \"Why rope holds knob\",\n   \"about\": \"turn it and watch\",\n   \"tags\": [\n    \"slider\"\n   ]\n  }\n ],\n \"cards\": [\n  {\n   \"id\": \"c1\",\n   \"kind\": \"fact\",\n   \"front\": \"What is the key fact of Why rope holds?\",\n   \"back\": \"The key fact of Why rope holds.\"\n  },\n  {\n   \"id\": \"c2\",\n   \"kind\": \"number\",\n   \"front\": \"How many in Why rope holds?\",\n   \"back\": \"About 100.\",\n   \"answer\": 100,\n   \"unit\": \"things\"\n  }\n ],\n \"questions\": [\n  {\n   \"id\": \"q1\",\n   \"type\": \"choice\",\n   \"q\": \"Pick the right one for Why rope holds\",\n   \"options\": [\n    \"right\",\n    \"wrong\",\n    \"also wrong\"\n   ],\n   \"answer\": 0,\n   \"why\": \"Because it is right.\"\n  },\n  {\n   \"id\": \"q2\",\n   \"type\": \"written\",\n   \"q\": \"Explain Why rope holds\",\n   \"model\": \"A model answer for Why rope holds.\"\n  }\n ]\n}</script></head><body><h1>Why rope holds</h1>\n<section id=\"intro\"><h2>Intro</h2><p>Friction holds a hitch.</p><div data-widget=\"knob\"><input type=\"range\" aria-label=\"knob\"><output id=\"out\">0</output></div></section>\n\n<script>document.title += '';</script></body></html>",
+  "lessons/data/asked/02.json": "{\"format\":1,\"schema\":1,\"records\":{\n\"q-01~q2\":{\"last\":[1798786963763,\"0mycnbc50.0000.97y1vnpt\"],\"score\":[0,\"0mycnbc50.0000.97y1vnpt\"],\"streak\":[0,\"0mycnbc50.0000.97y1vnpt\"]}\n}}\n",
+  "lessons/data/asked/03.json": "{\"format\":1,\"schema\":1,\"records\":{\n\"q-01~q1\":{\"last\":[1798786963638,\"0mycnbc1i.0000.97y1vnpt\"],\"score\":[1,\"0mycnbc1i.0000.97y1vnpt\"],\"streak\":[1,\"0mycnbc1i.0000.97y1vnpt\"]}\n}}\n",
+  "lessons/data/attempts/02.json": "{\"format\":1,\"schema\":1,\"records\":{\n\"b51430bd-abac-4ecc-9a63-6fc60cb39cdf\":{\"at\":[1798786963763,\"0mycnbc51.0000.97y1vnpt\"],\"lesson\":[\"q-01\",\"0mycnbc51.0000.97y1vnpt\"],\"mixed\":[false,\"0mycnbc51.0000.97y1vnpt\"],\"right\":[1,\"0mycnbc51.0000.97y1vnpt\"],\"total\":[2,\"0mycnbc51.0000.97y1vnpt\"]}\n}}\n",
+  "lessons/data/lessons/02.json": "{\"format\":1,\"schema\":1,\"records\":{\n\"q-01\":{\"done\":[true,\"0mycnbbz7.0000.97y1vnpt\"],\"read\":[1798786964010,\"0mycnbccw.0000.97y1vnpt\"],\"since\":[1798786963844,\"0mycnbc79.0000.97y1vnpt\"],\"status\":[\"reviewing\",\"0mycnbc79.0000.97y1vnpt\"]}\n}}\n",
+  "lessons/data/log/04.json": "{\"format\":1,\"schema\":1,\"records\":{\n\"de8b5cea-b139-4b94-9799-c6cef4cdde96\":{\"at\":[1798786963968,\"0mycnbcaq.0000.97y1vnpt\"],\"confidence\":[\"sure\",\"0mycnbcaq.0000.97y1vnpt\"],\"first\":[false,\"0mycnbcaq.0000.97y1vnpt\"],\"key\":[\"q-01~q:q2\",\"0mycnbcaq.0000.97y1vnpt\"],\"rating\":[3,\"0mycnbcaq.0000.97y1vnpt\"]}\n}}\n",
+  "lessons/data/log/0d.json": "{\"format\":1,\"schema\":1,\"records\":{\n\"aa68104d-bcb6-41bf-8c22-df98292945a2\":{\"at\":[1798786963765,\"0mycnbc52.0000.97y1vnpt\"],\"first\":[true,\"0mycnbc52.0000.97y1vnpt\"],\"key\":[\"q-01~q:q2\",\"0mycnbc52.0000.97y1vnpt\"],\"rating\":[1,\"0mycnbc52.0000.97y1vnpt\"]}\n}}\n",
+  "lessons/data/marks/00.json": "{\"format\":1,\"schema\":1,\"records\":{\n\"61f3648e-3900-4e71-b84a-2fa4c07514fc\":{\"heading\":[\"Intro\",\"0mycnbcet.0000.97y1vnpt\"],\"kind\":[\"confusing\",\"0mycnbcet.0000.97y1vnpt\"],\"lesson\":[\"q-01\",\"0mycnbcet.0000.97y1vnpt\"],\"made\":[1798786964117,\"0mycnbcet.0000.97y1vnpt\"],\"note\":[\"why does it grow?\",\"0mycnbcid.0000.97y1vnpt\",{\"seen\":{\"97y1vnpt\":\"0mycnbcet.0000.97y1vnpt\"}}],\"prefix\":[\"\",\"0mycnbcet.0000.97y1vnpt\"],\"quote\":[\"A queue near capacity\",\"0mycnbcet.0000.97y1vnpt\"],\"section\":[\"intro\",\"0mycnbcet.0000.97y1vnpt\"],\"suffix\":[\" grows\",\"0mycnbcet.0000.97y1vnpt\"],\"title\":[\"Queues fill up\",\"0mycnbcet.0000.97y1vnpt\"],\"widget\":[\"\",\"0mycnbcet.0000.97y1vnpt\"]},\n\"a757023a-8a8a-47d2-9c3c-e6be6e69e7b3\":{\"heading\":[\"\",\"0mycnbcs5.0000.97y1vnpt\"],\"kind\":[\"t-efc25690\",\"0mycnbcs5.0000.97y1vnpt\"],\"lesson\":[\"q-01\",\"0mycnbcs5.0000.97y1vnpt\"],\"made\":[1798786964596,\"0mycnbcs5.0000.97y1vnpt\"],\"note\":[\"\",\"0mycnbcs5.0000.97y1vnpt\"],\"prefix\":[\"\",\"0mycnbcs5.0000.97y1vnpt\"],\"quote\":[\"Backpressure helps\",\"0mycnbcs5.0000.97y1vnpt\"],\"section\":[\"\",\"0mycnbcs5.0000.97y1vnpt\"],\"suffix\":[\"\",\"0mycnbcs5.0000.97y1vnpt\"],\"title\":[\"Queues fill up\",\"0mycnbcs5.0000.97y1vnpt\"],\"widget\":[\"\",\"0mycnbcs5.0000.97y1vnpt\"]}\n}}\n",
+  "lessons/data/prefs/00.json": "{\"format\":1,\"schema\":1,\"records\":{\n\"prefs\":{\"pins\":[[\"Making\"],\"0mycnbbww.0000.97y1vnpt\"]}\n}}\n",
+  "lessons/data/review/08.json": "{\"format\":1,\"schema\":1,\"records\":{\n\"q-01~q:q2\":{\"d\":[7.1766,\"0mycnbcap.0000.97y1vnpt\",{\"seen\":{\"97y1vnpt\":\"0mycnbc51.0001.97y1vnpt\"}}],\"due\":[1798873363968,\"0mycnbcap.0000.97y1vnpt\",{\"seen\":{\"97y1vnpt\":\"0mycnbc51.0001.97y1vnpt\"}}],\"lapses\":[0,\"0mycnbc51.0001.97y1vnpt\"],\"last\":[1798786963968,\"0mycnbcap.0000.97y1vnpt\",{\"seen\":{\"97y1vnpt\":\"0mycnbc51.0001.97y1vnpt\"}}],\"reps\":[2,\"0mycnbcap.0000.97y1vnpt\",{\"seen\":{\"97y1vnpt\":\"0mycnbc51.0001.97y1vnpt\"}}],\"s\":[0.5668,\"0mycnbcap.0000.97y1vnpt\",{\"seen\":{\"97y1vnpt\":\"0mycnbc51.0001.97y1vnpt\"}}]}\n}}\n",
+  "lessons/data/tags/00.json": "{\"format\":1,\"schema\":1,\"records\":{\n\"t-efc25690\":{\"ask\":[\"\",\"0mycnbclu.0000.97y1vnpt\"],\"color\":[\"#10a37f\",\"0mycnbclu.0000.97y1vnpt\"],\"made\":[1798786964370,\"0mycnbclu.0000.97y1vnpt\"],\"name\":[\"Example please\",\"0mycnbcn0.0000.97y1vnpt\",{\"seen\":{\"97y1vnpt\":\"0mycnbclu.0000.97y1vnpt\"}}],\"off\":[false,\"0mycnbclu.0000.97y1vnpt\"]}\n}}\n",
+  "lessons/meta.json": "{\"app\":\"lessons\",\"schema\":1}\n"
+ }
+}

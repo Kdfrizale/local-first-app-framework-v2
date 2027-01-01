@@ -30,3 +30,17 @@ their own, quizzes when you choose to take them, and spaced review of the facts.
 
 Not built: push reminders, grading of written answers (you grade yourself),
 editing lessons inside the app.
+
+## Changing the app
+
+`app.js` starts it and picks the screen; `screens/` holds one file per screen;
+`lib/` holds the logic with no screen of its own.
+
+- `npm test` drives every screen, sync, offline use and updating from old data in
+  a simulated page (`tests/lessons-*.test.mjs`). Run it before every change ships.
+- `npm run test:lessons:e2e` repeats the main flows in Chromium at phone,
+  unfolded-Fold and desktop widths, including hold-and-drag and the service worker.
+- Both run on GitHub before anything is published; a failure stops the publish.
+- `node tests/lessons-speed.mjs` times start-up and search with 380 lessons.
+- `tests/fixtures/lessons-device.json` is data written by an earlier version. If a
+  change cannot read it, it cannot read real devices either.

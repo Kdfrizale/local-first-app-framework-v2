@@ -6,11 +6,18 @@ import { RESOLVED } from './marks.js';
 
 export const FOLDER = 'lessons/lessons/';
 const KEY = 'files';
+// A few bytes saying what the offline copy holds, so that asking "anything new?"
+// after each sync does not read megabytes of lessons.
+const STAMP = 'files-stamp';
 const LESSON = /\.html?$/i;
 
 export async function cached(store) {
   return { repo: null, tree: null, entries: {}, resolved: null, sample: null, checked: 0, ...(await store.getMeta(KEY)) };
 }
+
+/** When the offline copy last changed, if it came from a sync. */
+export const lastChecked = async (store) => (await store.getMeta(STAMP))?.checked;
+const stamp = (store, { repo, tree, checked }) => store.setMeta(STAMP, { repo, tree, checked });
 
 /** What to show: the synced files, or the sample lesson while there are none. */
 export const shownEntries = (cache) =>
@@ -29,9 +36,14 @@ export async function pullLessons(store, makeClient, { force = false } = {}) {
   const settings = await store.getMeta('settings');
   const sync = await store.getMeta('sync');
   if (!settings || !sync?.tree || sync.repo !== settings.repo) return null;
+  const held = await store.getMeta(STAMP);
+  if (!force && held?.repo === settings.repo && held.tree === sync.tree) return null;
   const have = await cached(store);
   const same = have.repo === settings.repo;
-  if (same && have.tree === sync.tree && !force) return null;
+  if (same && have.tree === sync.tree && !force) {
+    await stamp(store, have); // a copy saved before there were stamps
+    return null;
+  }
 
   const gh = makeClient(settings);
   const tree = await gh.listTree(sync.tree);
@@ -58,7 +70,9 @@ export async function pullLessons(store, makeClient, { force = false } = {}) {
       entries[f.path] = { sha: f.sha, html: texts[i], ...(seen && { seen }) };
     });
   }
-  await store.setMeta(KEY, { ...have, repo: settings.repo, tree: sync.tree, entries, resolved, checked: Date.now() });
+  const next = { ...have, repo: settings.repo, tree: sync.tree, entries, resolved, checked: Date.now() };
+  await store.setMeta(KEY, next);
+  await stamp(store, next);
   return {
     added: wanted.filter((f) => !old[f.path]).length,
     updated: wanted.filter((f) => old[f.path]).length,

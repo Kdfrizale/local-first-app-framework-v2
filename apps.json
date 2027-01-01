@@ -1,5 +1,5 @@
 {
-  "notApps": ["site/library"],
+  "notApps": [],
   "sections": [
     { "id": "games", "title": "Games", "note": "Play solo or run game night" },
     { "id": "learn", "title": "Learn & make", "note": "Get better at something" },

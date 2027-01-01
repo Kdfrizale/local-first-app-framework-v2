@@ -10,6 +10,13 @@ const listed = (manifest) => (Array.isArray(manifest.related) ? manifest.related
 
 /** Every id a lesson points at, listed or mentioned. */
 export const pointsAt = ({ manifest, html }) => [...new Set([...listed(manifest), ...mentioned(html)])].filter((id) => id !== manifest.id);
+// Every lesson page asks for every lesson's links, so each file is read once.
+const known = new WeakMap(); // manifest -> { html, ids }
+function linksFrom(l) {
+  let found = known.get(l.manifest);
+  if (found?.html !== l.html) known.set(l.manifest, (found = { html: l.html, ids: pointsAt(l) }));
+  return found.ids;
+}
 
 /**
  * Related lessons by id: what each one lists first, then what it mentions, then
@@ -17,9 +24,9 @@ export const pointsAt = ({ manifest, html }) => [...new Set([...listed(manifest)
  * `all` is [{ id, manifest, html }].
  */
 export function relatedTo(all) {
-  const out = new Map(all.map((l) => [l.id, pointsAt(l)]));
+  const out = new Map(all.map((l) => [l.id, [...linksFrom(l)]]));
   for (const l of all) {
-    for (const id of pointsAt(l)) {
+    for (const id of linksFrom(l)) {
       const back = out.get(id);
       if (back && !back.includes(l.id)) back.push(l.id);
     }

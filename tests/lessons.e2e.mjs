@@ -1,0 +1,150 @@
+// Lessons in a real browser, on a phone, an unfolded Fold and a desktop: layout,
+// touch and mouse marking, the service worker, offline use and updating. The
+// screens themselves are covered without a browser by tests/lessons-*.test.mjs.
+import assert from 'node:assert/strict';
+import { appendFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fakeGitHub } from './fake-github.mjs';
+import { browser, server, problems, device, connect, closeSheet, step, fastTiming, dist, until } from './harness.mjs';
+import { publish } from './lessons-sample.mjs';
+
+fastTiming('lessons');
+
+const SIZES = {
+  phone: { viewport: { width: 412, height: 870 } },
+  fold: { viewport: { width: 825, height: 900 } },
+  desktop: { viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
+};
+
+const fits = async (page, where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways`);
+const go = async (page, hash) => { await page.evaluate((h) => { location.hash = h; }, hash); };
+const reader = (page) => page.frameLocator('iframe.reader');
+
+/** Hold on the first word of the lesson's words and drag to the end of the line. */
+async function select(d, touch) {
+  const line = reader(d.page).locator('#intro p');
+  await line.waitFor();
+  const box = await line.boundingBox();
+  const from = { x: box.x + 4, y: box.y + 10 };
+  const to = { x: box.x + Math.min(box.width - 4, 220), y: box.y + 10 };
+  if (touch) {
+    const cdp = await d.context.newCDPSession(d.page);
+    const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    await send('touchStart', [from]);
+    await d.page.waitForTimeout(700);
+    for (let i = 1; i <= 5; i++) await send('touchMove', [{ x: from.x + ((to.x - from.x) * i) / 5, y: from.y }]);
+    await send('touchEnd', []);
+  } else {
+    await d.page.mouse.move(from.x, from.y);
+    await d.page.mouse.down();
+    await d.page.mouse.move(to.x, to.y, { steps: 8 });
+    await d.page.mouse.up();
+  }
+  await d.page.locator('.tagmenu:not([hidden])').waitFor();
+}
+
+for (const [name, options] of Object.entries(SIZES)) {
+  const github = publish(fakeGitHub());
+  const d = await device(name, github, { app: 'lessons', options });
+  const { page, context } = d;
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+  await step(`${name}: connect and see the lessons`, async () => {
+    await connect(d);
+    await closeSheet(d);
+    await page.locator('.tile').first().waitFor();
+    assert.equal(await page.locator('.tile').count(), 2);
+    await fits(page, 'home');
+  });
+
+  await step(`${name}: category, course, lesson, widget`, async () => {
+    await page.click('.tile:has-text("Computing")');
+    await page.click('a.row:has-text("Queues")');
+    await page.click('a.row:has-text("Queues fill up")');
+    await page.click('.part .head');
+    await page.click('button:has-text("Queues fill up knob")');
+    await page.frameLocator('iframe.auto').locator('[data-widget=knob] input').waitFor();
+    await until(async () => (await page.locator('iframe.auto').boundingBox()).height > 20, 'the widget frame is sized');
+    await fits(page, 'lesson');
+  });
+
+  await step(`${name}: search`, async () => {
+    await go(page, '#/search');
+    await page.fill('#q', 'friction hitch');
+    await page.locator('#view a:has-text("Why rope holds")').first().waitFor();
+    await fits(page, 'search');
+  });
+
+  await step(`${name}: read, hold and drag, drop-down on screen, copy, tag, edit tags`, async () => {
+    await go(page, '#/read/q-01');
+    await select(d, name !== 'desktop');
+    const menu = await page.locator('.tagmenu').boundingBox();
+    const view = page.viewportSize();
+    assert.ok(menu.x >= 0 && menu.y >= 0 && menu.x + menu.width <= view.width && menu.y + menu.height <= view.height, 'the menu is on screen');
+    await page.click('.tagmenu button:has-text("Copy")');
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /A queue/);
+    await select(d, name !== 'desktop');
+    await page.click('.tagmenu button:has-text("Confusing")');
+    await select(d, name !== 'desktop');
+    await page.click('.tagmenu button:has-text("Edit tags")');
+    const dialog = page.locator('dialog[aria-label="Your tags"]');
+    await dialog.getByRole('button', { name: '+ New tag' }).click();
+    await dialog.getByLabel('Tag name').last().fill('Example please');
+    await dialog.getByRole('button', { name: 'Done' }).click();
+    await go(page, '#/marks');
+    await page.locator('.markrow:has-text("A queue")').waitFor();
+    await fits(page, 'marks');
+  });
+
+  await step(`${name}: quiz and review`, async () => {
+    await go(page, '#/quiz/net-01');
+    await page.click('.choices button:text-is("right")');
+    await page.click('.dock button');
+    await page.click('button:has-text("Compare with a model answer")');
+    await page.click('button:has-text("Missed it")');
+    await page.locator('.finish').waitFor();
+    await page.click('button:has-text("in review")');
+    await go(page, '#/review');
+    await page.locator('.focusbar').waitFor();
+    await page.locator('button:has-text("I know it"), button:has-text("Check")').first().click();
+    await page.click('.grades button:has-text("Good")');
+    await fits(page, 'review');
+  });
+
+  await step(`${name}: synced to the data repository`, async () => {
+    await go(page, '#/');
+    await page.click('#sync');
+    await page.click('dialog[aria-label=Sync] button:has-text("Sync now")');
+    await until(() => Object.keys(github.files()).some((p) => p.startsWith('lessons/data/marks/')), 'marks pushed');
+    await closeSheet(d);
+  });
+
+  await step(`${name}: works offline, even reloaded`, async () => {
+    await d.setOffline(true);
+    await page.reload();
+    await page.locator('.tile').first().waitFor();
+    await go(page, '#/read/knot-01');
+    await reader(page).locator('h1:has-text("Why rope holds")').waitFor();
+    await d.setOffline(false);
+  });
+
+  await step(`${name}: updating the app keeps progress and marks`, async () => {
+    appendFileSync(join(dist, 'lessons', 'sw.js'), `\n// update for ${name}\n`);
+    await go(page, '#/');
+    await page.reload();
+    await page.evaluate(() => { window.beforeUpdate = true; });
+    await page.click('.toast button:has-text("Update")');
+    await page.waitForFunction(() => !window.beforeUpdate);
+    await page.locator('.tile').first().waitFor();
+    await page.locator('a.row:has-text("Flags and notes")').waitFor();
+    await page.locator('summary:has-text("In review")').waitFor();
+  });
+
+  await context.close();
+}
+
+assert.deepEqual(problems, []);
+await browser.close();
+server.close();
+console.log('lessons e2e ok');
+process.exit(0);

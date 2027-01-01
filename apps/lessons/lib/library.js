@@ -8,31 +8,40 @@ import { lessonDate } from './dates.js';
 export const DEFAULT_PREFS = { retention: 0.9, newPerDay: 10, maxPerDay: 40 };
 
 let files = [];
+let byId = new Map();
 let problems = [];
 
 /** Read the lesson files: { path: { html, seen? } }. Broken ones are listed, not shown. */
 export function useFiles(entries) {
+  // A file that has not changed is not checked again.
+  const before = new Map(files.map((f) => [f.path, f]));
   files = [];
   problems = [];
   const seen = new Set();
   for (const path of Object.keys(entries).sort()) {
-    const { html, seen: arrived } = entries[path];
-    const { manifest, errors } = checkLesson(html);
+    const { html, sha, seen: arrived } = entries[path];
+    const same = before.get(path);
+    const { manifest, errors } = same?.html === html ? { manifest: same.manifest, errors: [] } : checkLesson(html);
     if (errors.length) problems.push({ path, errors });
     else if (seen.has(manifest.id)) problems.push({ path, errors: [`Another file already uses the id "${manifest.id}".`] });
     else {
       seen.add(manifest.id);
-      files.push({ id: manifest.id, path, html, manifest, when: lessonDate(manifest.created, arrived) });
+      files.push({ id: manifest.id, path, html, sha, manifest, when: lessonDate(manifest.created, arrived) });
     }
   }
+  byId = new Map(files.map((f) => [f.id, f]));
 }
 export const fileProblems = () => problems;
 
-export const lessons = (store) => files.map((file) => {
+const joined = (store, file) => {
   const row = store.get('lessons', file.id) ?? {};
   return { ...file, status: row.status ?? 'new', added: row.since, read: row.read, done: row.done, notes: row.notes ?? '' };
-});
-export const lesson = (store, id) => lessons(store).find((l) => l.id === id);
+};
+export const lessons = (store) => files.map((file) => joined(store, file));
+export const lesson = (store, id) => {
+  const file = byId.get(id);
+  return file && joined(store, file);
+};
 
 export const states = (store) => new Map(store.all('review').map((r) => [r.id, r]));
 export const prefs = (store) => ({ ...DEFAULT_PREFS, ...(store.get('prefs', 'prefs') ?? {}) });

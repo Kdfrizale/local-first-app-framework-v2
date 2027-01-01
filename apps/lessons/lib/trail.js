@@ -2,7 +2,7 @@
 // entry remembers what lies under it, so a control that goes "up" can walk back
 // to a screen already there instead of piling another one on top.
 
-const screenOf = (hash) => hash.replace(/^#\/?/, '').split('/')[0].replace('library', '');
+const screenOf = (hash) => hash.replace(/^#\/?/, '').split('/')[0];
 
 /**
  * How many entries to step back to reach `target`, given the hashes under the
