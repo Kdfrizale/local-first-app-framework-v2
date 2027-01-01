@@ -14,8 +14,10 @@ export default {
     // One record per answer, for history.
     log: { shards: 16 },
     attempts: { shards: 4 },
-    // Highlights and flags, in one file so an AI agent can read it (FLAGS in LESSON-FORMAT.md).
+    // What you marked and the tags you mark it with, each in one file so an AI
+    // agent can read them (see LESSON-FORMAT.md).
     marks: { shards: 1 },
+    tags: { shards: 1 },
     // When each quiz question was last asked, so quizzes do not repeat themselves.
     asked: { shards: 4 },
     prefs: { shards: 1 },

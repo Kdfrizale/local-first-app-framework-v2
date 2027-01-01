@@ -6,7 +6,8 @@
 // it needs has to live inside it.
 
 export function anchors() {
-  const MAX = 600; // longest passage kept
+  const MAX = 20000; // longest passage kept: a whole lesson, near enough
+  const END = 120; // how much of each end finds a long passage that was edited inside
   const AROUND = 32;
 
   /** Runs of white space as one space, with where each kept character came from. */
@@ -53,7 +54,13 @@ export function anchors() {
       while (after < suffix.length && text[at + quote.length + after] === suffix[after]) after++;
       if (!best || score + after > best.score) best = { at, score: score + after };
     }
-    return best ? [from[best.at], from[best.at + quote.length - 1] + 1] : null;
+    if (best) return [from[best.at], from[best.at + quote.length - 1] + 1];
+    // A long passage that changed somewhere inside: go by how it starts and ends.
+    if (quote.length < END * 3) return null;
+    const head = text.indexOf(quote.slice(0, END));
+    const tail = head < 0 ? -1 : text.indexOf(quote.slice(-END), head);
+    if (tail < 0 || tail - head > quote.length * 2) return null;
+    return [from[head], from[tail + END - 1] + 1];
   };
 
   return { squash, describe, locate, MAX };

@@ -21,7 +21,7 @@ import { sequences, placeOf, checkSequences, isDone } from '../apps/lessons/lib/
 import { stepsBack, under } from '../apps/lessons/lib/trail.js';
 import { categories, pageOf, keepGoing } from '../apps/lessons/lib/hub.js';
 import { anchors } from '../apps/lessons/lib/anchor.js';
-import { RESOLVED, readResolved, flagState, picked } from '../apps/lessons/lib/marks.js';
+import { RESOLVED, readResolved, flagState, picked, tagMap, tagOf, menuTags, spot } from '../apps/lessons/lib/marks.js';
 import { pickQuestions, answered, rest, optionOrder } from '../apps/lessons/lib/mixed.js';
 import { serializeShard } from '../framework/lib/merge.js';
 import { writeRegister } from '../framework/lib/crdt.js';
@@ -312,6 +312,11 @@ test('a marked passage is found again after the lesson changes around it', () =>
   assert.equal(a, after.lastIndexOf('A queue'), 'the neighbours pick the right copy');
   assert.equal(find.locate('Nothing like it here.', mark), null);
   assert.equal(find.describe('a    b', 1, 4), null, 'only space is not a passage');
+  const long = Array.from({ length: 200 }, (_, i) => `word${i}`).join(' ');
+  const whole = find.describe(long, 0, long.length);
+  assert.equal(whole.quote, long, 'a very long passage is kept whole');
+  const edited = long.replace('word100 ', 'a changed middle ');
+  assert.deepEqual(find.locate(edited, whole), [0, edited.length], 'and found by its ends after an edit inside');
   const across = find.describe('one\n\n  two', 0, 10);
   assert.equal(across.quote, 'one two');
   assert.deepEqual(find.locate('one two', across), [0, 7]);
@@ -328,7 +333,28 @@ test('a flag stays open until it is fixed, and can be reopened', () => {
   assert.deepEqual(readResolved('not json'), {});
   assert.deepEqual(readResolved('[1]'), {});
   assert.equal(picked({ quote: '  ' }), null);
-  assert.equal(picked({ quote: 'x'.repeat(5000) }).quote.length, 600);
+  assert.equal(picked({ quote: 'x'.repeat(50000) }).quote.length, 20000);
+  assert.equal(spot({ first: { top: 1 } }), null);
+});
+
+test('tags can be renamed, removed and added, and say which marks are flags', () => {
+  const start = tagMap();
+  assert.deepEqual(menuTags(start).map((t) => t.name), ['Note', 'Confusing', 'Go deeper']);
+  const wrong = { id: 'w', kind: 'wrong' };
+  assert.equal(flagState(wrong, {}, start).open, true, 'an old Wrong flag is still open');
+  assert.equal(tagOf(start, 'wrong').name, 'Wrong');
+  const mine = tagMap([
+    { id: 'confusing', name: 'Lost me' },
+    { id: 'deeper', off: true },
+    { id: 't-1', name: 'Quiz me', color: 'red;}', ask: 'Write a question on this.', made: 5 },
+    { id: 'highlight', ask: 'Do what the note says.' },
+  ]);
+  assert.deepEqual(menuTags(mine).map((t) => t.name), ['Note', 'Lost me', 'Quiz me']);
+  assert.equal(tagOf(mine, 'confusing').ask, 'Explain this more clearly.', 'a rename keeps the rest');
+  assert.equal(tagOf(mine, 'deeper').name, 'Go deeper', 'marks keep a removed tag’s name');
+  assert.match(tagOf(mine, 't-1').color, /^#[0-9a-f]{6}$/, 'a color that is not one is ignored');
+  assert.equal(flagState({ id: 'h', kind: 'highlight' }, {}, mine).open, true);
+  assert.equal(flagState({ id: 'u', kind: 'gone' }, {}, mine).open, false);
 });
 
 test('the file of finished flags comes down with the lessons', async () => {
@@ -354,15 +380,19 @@ test('the flags script lists what the app saved and records what was done', () =
   mkdirSync(join(dir, 'lessons/lessons'), { recursive: true });
   writeFileSync(join(dir, 'lessons/lessons/a.lesson.html'), example);
   const record = (kind, extra = {}) => Object.fromEntries(Object.entries({ lesson: 'how-memory-fades', kind, quote: `the ${kind} words`, note: 'why?', made: 1, ...extra }).map(([k, v]) => [k, writeRegister(undefined, v, '000000001.0000.dev')]));
-  writeFileSync(join(dir, 'lessons/data/marks/00.json'), serializeShard({ one: record('deeper'), two: record('highlight'), three: record('wrong', { _deleted: true }) }, 1));
+  writeFileSync(join(dir, 'lessons/data/marks/00.json'), serializeShard({ one: record('deeper'), two: record('highlight'), three: record('wrong', { _deleted: true }), four: record('t-1') }, 1));
+  mkdirSync(join(dir, 'lessons/data/tags'), { recursive: true });
+  const tag = Object.fromEntries(Object.entries({ name: 'Quiz me', ask: 'Write a question on this.' }).map(([k, v]) => [k, writeRegister(undefined, v, '000000001.0000.dev')]));
+  writeFileSync(join(dir, 'lessons/data/tags/00.json'), serializeShard({ 't-1': tag }, 1));
   const script = fileURLToPath(new URL('../scripts/flags.mjs', import.meta.url));
   const run = (...args) => execFileSync(process.execPath, [script, dir, ...args], { encoding: 'utf8', stdio: 'pipe' });
   const listed = run();
-  assert.match(listed, /^1 open flag\n/);
+  assert.match(listed, /^2 open flags\n/);
+  assert.match(listed, /tag: Quiz me\ndo: Write a question on this\./);
   assert.match(listed, /file: lessons\/lessons\/a\.lesson\.html/);
   assert.match(listed, /the deeper words/);
   run('done', 'one', 'Added a worked case.');
-  assert.match(run(), /^0 open flags/);
+  assert.match(run(), /^1 open flag\n/);
   assert.equal(JSON.parse(readFileSync(join(dir, RESOLVED), 'utf8')).one.reply, 'Added a worked case.');
   assert.throws(() => run('done', 'nope', 'x'));
   writeFileSync(join(dir, RESOLVED), '{ broken');
@@ -406,7 +436,7 @@ test('answer order changes, unless an option depends on its place', () => {
 });
 
 test('only the reader gets the marking script', () => {
-  assert.ok(frameDoc(example, { marks: true }).includes('::highlight(lm-'));
-  assert.ok(!frameDoc(example).includes('::highlight(lm-'));
-  assert.ok(!widgetFile(example, 'forgetting-curve').includes('::highlight(lm-'));
+  assert.ok(frameDoc(example, { marks: true }).includes('lm-handle'));
+  assert.ok(!frameDoc(example).includes('lm-handle'));
+  assert.ok(!widgetFile(example, 'forgetting-curve').includes('lm-handle'));
 });

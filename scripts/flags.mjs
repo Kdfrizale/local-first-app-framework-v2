@@ -1,34 +1,39 @@
 // Flags made while reading in the Lessons app, for an AI agent to act on.
 //   node scripts/flags.mjs <data repository>                      list open flags
-//   node scripts/flags.mjs <data repository> done <id> "<what you changed>"
-// It reads lessons/data/marks/ (never writes there) and records what was done
-// in lessons/flags-done.json, which the app reads at its next sync.
+//   node scripts/flags.mjs <data repository> done <id> "<what you did>"
+// A flag is a mark whose tag says what to do. It reads lessons/data/marks/ and
+// tags/ (never writes there) and records what was done in lessons/flags-done.json,
+// which the app reads at its next sync.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RESOLVED, KINDS, openFlags, readResolved } from '../apps/lessons/lib/marks.js';
+import { RESOLVED, tagMap, tagOf, openFlags, readResolved } from '../apps/lessons/lib/marks.js';
 import { readManifest } from '../apps/lessons/lib/lesson-format.js';
 
 const [root, command, id, reply] = process.argv.slice(2);
 const usage = () => {
-  console.log('Usage: node scripts/flags.mjs <data repository> [done <flag id> "<what you changed>"]');
+  console.log('Usage: node scripts/flags.mjs <data repository> [done <flag id> "<what you did>"]');
   process.exit(1);
 };
 if (!root || !existsSync(join(root, 'lessons'))) usage();
 
-const marks = [];
-const folder = join(root, 'lessons', 'data', 'marks');
-for (const name of existsSync(folder) ? readdirSync(folder).filter((n) => n.endsWith('.json')) : []) {
-  const { records } = JSON.parse(readFileSync(join(folder, name), 'utf8'));
-  for (const [key, cells] of Object.entries(records)) {
-    const mark = { id: key };
-    for (const [field, cell] of Object.entries(cells)) mark[field] = cell[0];
-    if (!mark._deleted) marks.push(mark);
+/** The records of one synced collection that have not been removed. */
+function records(collection) {
+  const folder = join(root, 'lessons', 'data', collection);
+  const out = [];
+  for (const name of existsSync(folder) ? readdirSync(folder).filter((n) => n.endsWith('.json')) : []) {
+    for (const [key, cells] of Object.entries(JSON.parse(readFileSync(join(folder, name), 'utf8')).records)) {
+      const row = { id: key };
+      for (const [field, cell] of Object.entries(cells)) row[field] = cell[0];
+      if (!row._deleted) out.push(row);
+    }
   }
+  return out;
 }
+const marks = records('marks');
+const tags = tagMap(records('tags'));
 
 const resolvedPath = join(root, RESOLVED);
 const text = existsSync(resolvedPath) ? readFileSync(resolvedPath, 'utf8') : '{}';
-const resolved = readResolved(text);
 // Writing over a file that does not parse would lose every earlier reply.
 try {
   JSON.parse(text);
@@ -36,6 +41,7 @@ try {
   console.error(`${RESOLVED} is not readable JSON. Fix it first.`);
   process.exit(1);
 }
+const resolved = readResolved(text);
 
 if (command === 'done') {
   if (!id || !reply?.trim()) usage();
@@ -55,10 +61,11 @@ else {
       files.set(readManifest(readFileSync(join(lessons, name), 'utf8')).id, `lessons/lessons/${name}`);
     } catch { /* not a lesson */ }
   }
-  const open = openFlags(marks, resolved);
+  const open = openFlags(marks, resolved, tags);
   console.log(`${open.length} open flag${open.length === 1 ? '' : 's'}`);
   for (const m of open) {
-    console.log(`\nid: ${m.id}\nasks: ${KINDS[m.kind].label}. ${KINDS[m.kind].ask}\nfile: ${files.get(m.lesson) ?? `(no lesson with id ${m.lesson})`}`);
+    const tag = tagOf(tags, m.kind);
+    console.log(`\nid: ${m.id}\ntag: ${tag.name}\ndo: ${tag.ask}\nfile: ${files.get(m.lesson) ?? `(no lesson with id ${m.lesson})`}`);
     if (m.heading) console.log(`under: ${m.heading}${m.section ? ` (#${m.section})` : ''}`);
     if (m.widget) console.log(`in widget: ${m.widget}`);
     console.log(`passage: ${JSON.stringify(m.quote)}\nbefore: ${JSON.stringify(m.prefix ?? '')}  after: ${JSON.stringify(m.suffix ?? '')}`);

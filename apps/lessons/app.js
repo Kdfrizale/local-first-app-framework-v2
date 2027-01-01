@@ -26,7 +26,7 @@ import { categories, hasPage, onlyCourse, categoryHash, courseHash, pageOf, keep
 import { stepsBack, under } from './lib/trail.js';
 import { picture } from './lib/pictures.js';
 import { locate } from './lib/anchor.js';
-import { KINDS, isFlag, readResolved, flagState, marksOf, openFlags, byMade, picked, askToFix } from './lib/marks.js';
+import { NOTE, COLORS, tagMap, tagOf, menuTags, isFlag, readResolved, flagState, marksOf, openFlags, byMade, picked, spot, askToFix } from './lib/marks.js';
 import { pickQuestions, answered, shuffle, optionOrder } from './lib/mixed.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -470,7 +470,7 @@ function related(l) {
 function marksFold(l) {
   const mine = marksOf(store.all('marks'), l.id);
   if (!mine.length) return null;
-  const open = openFlags(mine, resolved).length;
+  const open = openFlags(mine, resolved, tags()).length;
   const words = wordsOnce();
   return fold(`${l.id}:marks`, `Your marks · ${mine.length}${open ? ` (${plural(open, 'open flag')})` : ''}`, [group(...mine.map((m) => markRow(m, words)))], 'group');
 }
@@ -642,79 +642,115 @@ function reviewToggle(l) {
 }
 
 // ------------------------------------------------------------------ marks ----
-// Highlights and flags. The lesson frame says what is selected; the app keeps it.
-let reading = null; // { id, frame, bar, picked, focus } for the lesson on screen
+// A stretch of a lesson with one of your tags on it. The lesson frame says what
+// is selected; the app shows the menu and keeps the mark.
+let reading = null; // { id, frame, menu, picked, at, focus } for the lesson on screen
 
-const dot = (kind) => h('i', { class: `dot ${kind}`, 'aria-hidden': 'true' });
+const tags = () => tagMap(store.all('tags'));
+const dot = (color) => h('i', { class: 'dot', style: `background:${color}`, 'aria-hidden': 'true' });
 
 function sendMarks(focus) {
   if (!reading) return;
-  const shown = marksOf(store.all('marks'), reading.id).filter((m) => m.kind === 'highlight' || flagState(m, resolved).open || m.id === focus);
+  const all = tags();
+  const shown = marksOf(store.all('marks'), reading.id).filter((m) => !isFlag(m, all) || flagState(m, resolved, all).open || m.id === focus);
   reading.frame.contentWindow?.postMessage({
-    marks: shown.map(({ id, kind, quote, prefix, suffix, note }) => ({ id, kind, quote, prefix, suffix, note: !!note })),
+    // Notes stay here: the lesson's own scripts share that frame.
+    marks: shown.map(({ id, kind, quote, prefix, suffix, note }) => ({ id, quote, prefix, suffix, note: !!note, color: tagOf(all, kind).color, flag: isFlag({ kind }, all) })),
     focus,
   }, '*');
 }
-
-let hiding;
-function choose(selection) {
+const dropSelection = () => {
   if (!reading) return;
-  clearTimeout(hiding);
-  if (selection) {
-    reading.picked = selection;
-    reading.bar.hidden = false;
-    return;
-  }
-  // Tapping the bar can drop the selection first, so give the tap time to land.
-  const { bar } = reading;
-  hiding = setTimeout(() => (bar.hidden = true), 500);
+  reading.picked = null;
+  reading.menu.hidden = true;
+  reading.frame.contentWindow?.postMessage({ clearSelection: true }, '*');
+};
+
+/** Under the end of the selection, or above its start, and always on screen. */
+function placeMenu() {
+  const { menu, frame, at, picked: selection } = reading ?? {};
+  if (!selection || !at) return;
+  menu.hidden = false;
+  const inside = frame.getBoundingClientRect();
+  const height = menu.offsetHeight;
+  const width = menu.offsetWidth;
+  let top = inside.top + at.last.bottom + 30;
+  if (top + height > innerHeight - 8) top = inside.top + at.first.top - height - 12;
+  if (top < 8 || top + height > innerHeight - 8) top = innerHeight - height - 16;
+  menu.style.top = `${Math.max(8, top)}px`;
+  menu.style.left = `${Math.max(8, Math.min(inside.left + at.last.right - width / 2, document.documentElement.clientWidth - width - 8))}px`;
 }
 
-async function addMark(kind, write) {
+function choose(data) {
+  if (!reading) return;
+  reading.picked = picked(data);
+  reading.at = spot(data?.at);
+  reading.text = typeof data?.text === 'string' ? data.text.slice(0, 20000) : '';
+  reading.menu.hidden = true;
+  if (!reading.picked) return;
+  fillMenu();
+  placeMenu();
+}
+
+async function addMark(kind) {
   if (!reading?.picked) return;
-  const { id: lessonId, picked: selection, bar, frame } = reading;
-  reading.picked = null;
-  clearTimeout(hiding);
-  bar.hidden = true;
+  const { id: lessonId, picked: selection } = reading;
+  dropSelection();
   const id = await store.insert('marks', { lesson: lessonId, title: lesson(store, lessonId)?.manifest.title ?? '', kind, note: '', made: Date.now(), ...selection });
   keepStorage();
-  frame.contentWindow?.postMessage({ clearSelection: true }, '*');
   sendMarks();
-  if (write) return editMark(id, true);
-  if (kind === 'highlight') toast('Highlighted', 'Undo', async () => { await store.remove('marks', id); sendMarks(); });
-  else toast(`Flagged: ${KINDS[kind].label.toLowerCase()}`, 'Add note', () => editMark(id, true));
+  if (kind === NOTE) return editMark(id, true);
+  toast(tagOf(tags(), kind).name, 'Add note', () => editMark(id, true));
 }
 
-function markBar() {
-  const choice = (kind, text, write) => h('button', { type: 'button', onclick: () => addMark(kind, write) }, dot(write ? 'pen' : kind), text);
-  return h('div', { class: 'markbar', role: 'toolbar', 'aria-label': 'Mark the selected words', hidden: true },
-    choice('highlight', 'Highlight'), choice('highlight', 'Note', true),
-    ...['wrong', 'confusing', 'deeper'].map((kind) => choice(kind, KINDS[kind].label)));
+function fillMenu() {
+  const { menu, text } = reading;
+  menu.replaceChildren(
+    h('div', { class: 'list' }, ...menuTags(tags()).map((tag) => h('button', { type: 'button', class: 'item', onclick: () => addMark(tag.id) }, dot(tag.color), tag.name))),
+    h('div', { class: 'foot' },
+      button('Copy', () => { copy(text); dropSelection(); }),
+      button('Edit tags', () => { dropSelection(); editTags(); })));
 }
+const markMenu = () => h('div', { class: 'tagmenu', role: 'menu', 'aria-label': 'Tag the selected words', hidden: true });
 
-/** After a change to a mark: repaint the reader, or redraw the list. */
+/** After a change to a mark or tag: repaint the reader, or redraw the screen. */
 const marksChanged = () => (document.body.dataset.screen === 'read' ? sendMarks() : render());
 
 const closeSheets = () => document.querySelectorAll('dialog.marksheet').forEach((d) => d.close());
 
-/** One mark: what kind it is, your note, and what was done about it. */
+/** A sheet that saves as you go, with whatever closes it. */
+function openSheet(label, before, ...children) {
+  closeSheets();
+  const dialog = h('dialog', { class: 'sheet marksheet', 'aria-label': label }, ...children);
+  dialog.addEventListener('close', async () => {
+    await before?.();
+    dialog.remove();
+    marksChanged();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  return dialog;
+}
+
+/** One mark: its tag, your note, and what was done about it. */
 function editMark(id, typing) {
   const mark = store.get('marks', id);
   if (!mark) return;
-  closeSheets();
-  const state = flagState(mark, resolved);
+  const all = tags();
+  const state = flagState(mark, resolved, all);
   let kind = mark.kind;
   let gone = false;
+  let timer;
   const note = h('textarea', { rows: 4, 'aria-label': 'Note', placeholder: 'Add a note (optional)' });
   note.value = mark.note ?? '';
-  const kinds = Object.entries(KINDS).map(([value, k]) => h('button', { type: 'button', class: 'chip', onclick: () => { kind = value; press(); save(); } }, dot(value), k.label));
-  const press = () => kinds.forEach((b, i) => b.setAttribute('aria-pressed', String(Object.keys(KINDS)[i] === kind)));
-  press();
-  let timer;
+  const choices = [...new Set([...menuTags(all).map((t) => t.id), mark.kind])].map((x) => tagOf(all, x));
   const save = () => {
     clearTimeout(timer);
     if (!gone && store.get('marks', id)) return store.update('marks', id, { kind, note: note.value.trim() });
   };
+  const chips = choices.map((tag) => h('button', { type: 'button', class: 'chip', onclick: () => { kind = tag.id; press(); save(); } }, dot(tag.color), tag.name));
+  const press = () => chips.forEach((b, i) => b.setAttribute('aria-pressed', String(choices[i].id === kind)));
+  press();
   note.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(save, 500); });
   const finish = async (values) => {
     await save();
@@ -728,25 +764,56 @@ function editMark(id, typing) {
     dialog.close();
     toast('Removed', 'Undo', async () => { await store.restore('marks', id); marksChanged(); });
   };
-  const fixed = isFlag(mark) && !state.open;
-  const dialog = h('dialog', { class: 'sheet marksheet', 'aria-label': 'Your mark' },
+  const dialog = openSheet('Your mark', save,
     h('header', {}, h('strong', {}, mark.heading || 'Your mark'), button('Done', () => dialog.close(), 'small primary')),
     h('blockquote', {}, mark.quote),
-    h('div', { class: 'chips wrap' }, ...kinds),
+    h('div', { class: 'chips wrap' }, ...chips),
     note,
-    state.reply ? h('p', { class: 'reply' }, h('b', {}, 'What your AI did: '), state.reply) : null,
+    state.reply ? h('p', { class: 'reply' }, h('b', {}, 'What your AI did: '), state.reply) : h('span', {}),
     h('div', { class: 'row-panel' },
       button('Remove', remove, 'small quiet'),
-      fixed ? button('Reopen flag', () => finish({ reopened: Date.now() }), 'small')
-        : state.open ? button('Mark as fixed', () => finish({ closed: Date.now() }), 'small') : null));
-  dialog.addEventListener('close', async () => {
-    await save();
-    dialog.remove();
-    marksChanged();
-  });
-  document.body.append(dialog);
-  dialog.showModal();
+      !isFlag(mark, all) ? h('span', {})
+        : state.open ? button('Mark as fixed', () => finish({ closed: Date.now() }), 'small')
+          : button('Reopen flag', () => finish({ reopened: Date.now() }), 'small')));
   if (typing) note.focus();
+}
+
+const saveTag = (id, values) => store.writeMany('tags', [{ id, values }], { create: true });
+
+/** Name your tags, and say what your AI should do with each. */
+function editTags() {
+  const body = h('div', {});
+  const draw = (fresh) => {
+    const all = [...tags().values()];
+    const rows = all.filter((t) => !t.off).map((tag) => {
+      const off = h('button', { type: 'button', class: 'tagbtn', 'aria-label': `Remove ${tag.name}`, onclick: async () => { await saveTag(tag.id, { off: true }); draw(); } }, '✕');
+      const name = h('input', { type: 'text', maxlength: 24, 'aria-label': 'Tag name' });
+      name.value = tag.name;
+      name.addEventListener('input', () => { if (name.value.trim()) saveTag(tag.id, { name: name.value.trim() }); });
+      const ask = h('input', { type: 'text', class: 'ask', maxlength: 500, 'aria-label': 'What your AI should do', placeholder: 'What should your AI do? Blank: nothing' });
+      ask.value = tag.ask;
+      ask.addEventListener('input', () => saveTag(tag.id, { ask: ask.value.trim() }));
+      const color = h('button', { type: 'button', class: 'tagbtn', 'aria-label': 'Change color', onclick: async () => {
+        await saveTag(tag.id, { color: COLORS[(COLORS.indexOf(tag.color) + 1) % COLORS.length] });
+        draw();
+      } }, dot(tag.color));
+      return h('div', { class: 'tagrow' }, color, name, off, ask);
+    });
+    const add = button('+ New tag', async () => {
+      const id = `t-${crypto.randomUUID().slice(0, 8)}`;
+      await saveTag(id, { name: 'New tag', color: COLORS[all.length % COLORS.length], ask: '', off: false, made: Date.now() });
+      draw(id);
+    }, 'wide');
+    const gone = all.filter((t) => t.off);
+    body.replaceChildren(...[...rows, add,
+      gone.length ? h('div', { class: 'gone' }, h('span', {}, 'Not in the menu (old marks keep them):'), ...gone.map((t) => button(`+ ${t.name}`, async () => { await saveTag(t.id, { off: false }); draw(); }, 'small'))) : null,
+    ].filter(Boolean));
+    if (fresh) [...body.querySelectorAll('[aria-label="Tag name"]')].at(-1)?.select();
+  };
+  draw();
+  const dialog = openSheet('Your tags', null,
+    h('header', {}, h('strong', {}, 'Your tags'), button('Done', () => dialog.close(), 'small primary')),
+    body);
 }
 
 addEventListener('message', (event) => {
@@ -755,9 +822,13 @@ addEventListener('message', (event) => {
   if (data?.marksReady) {
     sendMarks(reading.focus);
     reading.focus = null;
-  } else if (data && typeof data === 'object' && 'picked' in data) choose(picked(data.picked));
-  else if (typeof data?.openMark === 'string' && store.get('marks', data.openMark)) editMark(data.openMark);
+  } else if (data && typeof data === 'object' && 'picked' in data) choose(data.picked);
+  else if (data?.moved) {
+    reading.at = spot(data.moved) ?? reading.at;
+    placeMenu();
+  } else if (typeof data?.openMark === 'string' && store.get('marks', data.openMark)) editMark(data.openMark);
 });
+addEventListener('resize', placeMenu);
 
 /** The words of a lesson as it stands, to say when a marked passage has changed. */
 function pageWords(html) {
@@ -769,12 +840,14 @@ function pageWords(html) {
 /** A mark in a list: tap to read it where it is. */
 function markRow(mark, words) {
   const l = lesson(store, mark.lesson);
-  const { reply } = flagState(mark, resolved);
+  const all = tags();
+  const tag = tagOf(all, mark.kind);
+  const { reply } = flagState(mark, resolved, all);
   // Words inside a widget are drawn by its script, so they cannot be checked here.
   const moved = l && !mark.widget && !locate(words(l), mark);
   return h('div', { class: 'markrow' },
     h('a', { href: l ? `#/read/${part(l.id)}/mark~${part(mark.id)}` : '#/marks' },
-      h('span', { class: 'kind' }, dot(mark.kind), KINDS[mark.kind]?.label ?? 'Mark', mark.heading ? h('em', {}, mark.heading) : null),
+      h('span', { class: 'kind' }, dot(tag.color), tag.name, mark.heading ? h('em', {}, mark.heading) : null),
       h('q', { class: 'clamp' }, mark.quote),
       mark.note ? h('span', { class: 'note' }, mark.note) : null,
       reply ? h('span', { class: 'reply' }, reply) : null,
@@ -801,32 +874,36 @@ function byLesson(list, words) {
 
 function sortedMarks() {
   const all = [...store.all('marks')].sort(byMade);
+  const known = tags();
+  const flags = openFlags(all, resolved, known);
   return {
-    flags: openFlags(all, resolved),
-    highlights: all.filter((m) => m.kind === 'highlight'),
-    fixed: all.filter((m) => isFlag(m) && !flagState(m, resolved).open),
+    flags,
+    notes: all.filter((m) => !isFlag(m, known)),
+    fixed: all.filter((m) => isFlag(m, known) && !flags.includes(m)),
   };
 }
 
 function marksScreen() {
-  const { flags, highlights, fixed } = sortedMarks();
+  const { flags, notes, fixed } = sortedMarks();
   const words = wordsOnce();
-  if (!flags.length && !highlights.length && !fixed.length) return [h('p', { class: 'empty' }, 'Nothing yet. While reading, select some words to highlight or flag them.')];
+  const edit = button('Edit tags', editTags, 'wide');
+  if (!flags.length && !notes.length && !fixed.length) return [h('p', { class: 'empty' }, 'Nothing yet. While reading, hold a word to select it, then pick a tag.'), edit];
   return [
     h('h3', {}, `Open flags · ${flags.length}`),
-    flags.length ? button('Copy what to ask your AI', () => copy(askToFix(connection?.repo)), 'primary wide') : h('p', { class: 'muted' }, 'Nothing waiting to be fixed.'),
+    flags.length ? button('Copy what to ask your AI', () => copy(askToFix(connection?.repo)), 'primary wide') : h('p', { class: 'muted' }, 'Nothing waiting for your AI.'),
     ...byLesson(flags, words),
-    ...(highlights.length ? [h('h3', {}, `Highlights and notes · ${highlights.length}`), ...byLesson(highlights, words)] : []),
+    ...(notes.length ? [h('h3', {}, `Notes and other tags · ${notes.length}`), ...byLesson(notes, words)] : []),
     fixed.length ? fold('fixed-flags', `Fixed · ${fixed.length}`, byLesson(fixed, words), 'quiet-fold') : null,
+    edit,
   ];
 }
 
 /** The way into your marks from home. */
 function marksLine() {
-  const { flags, highlights, fixed } = sortedMarks();
-  const sub = [flags.length && plural(flags.length, 'open flag'), highlights.length && plural(highlights.length, 'highlight'), fixed.length && `${fixed.length} fixed`].filter(Boolean).join(' · ');
+  const { flags, notes, fixed } = sortedMarks();
+  const sub = [flags.length && plural(flags.length, 'open flag'), notes.length && plural(notes.length, 'note'), fixed.length && `${fixed.length} fixed`].filter(Boolean).join(' · ');
   if (!sub) return null;
-  return group(h('a', { class: 'row', href: '#/marks' }, h('span', { class: 'tick' }, '⚑'), h('span', { class: 'txt' }, h('b', {}, 'Flags and highlights'), h('small', {}, sub))));
+  return group(h('a', { class: 'row', href: '#/marks' }, h('span', { class: 'tick' }, '⚑'), h('span', { class: 'txt' }, h('b', {}, 'Flags and notes'), h('small', {}, sub))));
 }
 
 function readScreen(id, anchor) {
@@ -835,15 +912,15 @@ function readScreen(id, anchor) {
   if (!l.read) mark(store, id, { read: Date.now() });
   const focus = anchor?.startsWith('mark~') ? anchor.slice(5) : null;
   const frame = lessonFrame(l, { anchor: focus ? undefined : anchor, y: returning && !focus ? spots.get(here.hash) : 0, marks: true }, 'reader', l.manifest.title);
-  const bar = markBar();
-  reading = { id, frame, bar, focus, picked: null };
+  const menu = markMenu();
+  reading = { id, frame, menu, focus, picked: null, at: null, text: '' };
   return [
     h('div', { class: 'bar', style: tint(l) }, upLink(`‹ ${l.manifest.course}`, pageOf(found, l), 'backc'), h('span', { class: 'space' }),
       reviewToggle(l),
       l.manifest.questions?.length ? button('Quiz', () => go(`#/quiz/${part(id)}`), 'small') : null),
     frame,
     turn(l),
-    bar,
+    menu,
   ];
 }
 
@@ -1232,6 +1309,10 @@ function settingsScreen() {
         connection ? button('Check for new lessons', check, 'primary') : scheduler ? button('Connect GitHub', () => $('#sync').click(), 'primary') : null,
         connection && scheduler ? button('Sync and GitHub connection', () => $('#sync').click()) : null,
         button('Copy what to ask your AI', () => copy(askForLesson())))),
+    h('h3', {}, 'Marking'),
+    h('section', { class: 'panel' },
+      h('p', {}, 'Hold a word while reading, drag to what you want, then pick a tag.'),
+      h('div', { class: 'stack' }, button('Edit tags', editTags))),
     h('h3', {}, 'Review'),
     h('section', { class: 'panel' },
       number('retention', 'Aim to remember', 0.8, 0.97, 0.01, (v) => `${Math.round(v * 100)}%`),

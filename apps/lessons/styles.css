@@ -320,15 +320,20 @@ iframe.reader { flex: 1; min-height: 0; height: 100%; border-width: 1px 0 0; bor
 .toast { bottom: calc(5rem + env(safe-area-inset-bottom)); }
 @keyframes rise { from { transform: translateY(8px); opacity: 0; } }
 
-/* Marking while reading: a bar for the selected words, a sheet for one mark. */
-.markbar { position: fixed; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 0.4rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -6px 18px rgb(0 0 0 / 0.18); }
-.markbar[hidden] { display: none; }
-.markbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-height: 52px; max-width: 9rem; width: 100%; justify-self: center; padding: 0.25rem 0.1rem; font-size: 0.75rem; font-weight: 600; line-height: 1.15; }
-.dot { flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: rgb(255 196 0); }
-.dot.wrong { background: rgb(232 64 64); }
-.dot.confusing { background: rgb(240 130 10); }
-.dot.deeper { background: rgb(60 120 255); }
-.dot.pen { background: transparent; border: 2px solid var(--muted); }
+/* Marking while reading: a small menu by the selection, a sheet for one mark. */
+.tagmenu { position: fixed; z-index: 4; width: 11rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgb(0 0 0 / 0.25); padding: 4px; }
+.tagmenu[hidden] { display: none; }
+.tagmenu .list { max-height: 216px; overflow-y: auto; }
+.tagmenu button { border: 0; background: transparent; }
+.tagmenu .item { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 42px; padding: 0 0.6rem; font-weight: 600; text-align: left; }
+.tagmenu .foot { display: flex; justify-content: space-between; border-top: 1px solid var(--line); margin-top: 3px; padding-top: 2px; }
+.tagmenu .foot button { min-height: 36px; padding: 0 0.6rem; font-size: 0.8rem; color: var(--muted); }
+.dot { flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 50%; }
+.tagrow { display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; gap: 6px; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); }
+.tagrow .ask { grid-column: 2 / 4; font-size: 0.85rem; }
+.tagrow .tagbtn { min-height: 40px; padding: 0; border: 0; background: transparent; color: var(--muted); }
+.tagrow .dot { width: 18px; height: 18px; }
+.gone { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
 .marksheet blockquote { margin: 0; padding-left: 0.75rem; border-left: 3px solid var(--line); color: var(--muted); max-height: 8.5rem; overflow: auto; overflow-wrap: anywhere; }
 .marksheet .chip { display: inline-flex; align-items: center; gap: 0.4rem; }
 .marksheet .row-panel button:last-child { margin-left: auto; }
