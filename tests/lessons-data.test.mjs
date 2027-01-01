@@ -125,11 +125,14 @@ test('the More sheet says how sync stands and when it last ran, even after a res
   const device = storage();
   let app = await boot({ github, device });
   const row = () => app.$('dialog.menusheet .row.sync').textContent;
+  assert.equal(app.$('#sync').hidden, true, 'nothing about sync in the header');
   await app.click('#more');
   assert.match(row(), /On this device.*sync is off/);
   await app.click('dialog.menusheet header button');
   await app.connect();
   await until(() => app.$('.tile'), 'lessons');
+  assert.equal(app.$('#sync').hidden, true, 'and still nothing once synced');
+  assert.match(readFileSync(new URL('../apps/lessons/index.html', import.meta.url), 'utf8'), /id="sync"[^>]* hidden>/, 'hidden before any script runs');
   await app.click('#more');
   assert.match(row(), /Synced.*Last synced just now/);
   await app.click('dialog.menusheet .row.sync');

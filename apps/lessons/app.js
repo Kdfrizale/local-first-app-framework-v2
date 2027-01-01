@@ -36,6 +36,7 @@ let scheduler = null;
 if (preview || store.temporary) {
   $('#sync').textContent = store.temporary ? 'Preview · not saved' : 'Preview';
   $('#sync').disabled = true;
+  $('#sync').hidden = false; // work that is not kept has to be said
 } else {
   const engine = createSyncEngine(store);
   scheduler = createScheduler(store, engine);

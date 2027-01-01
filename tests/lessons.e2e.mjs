@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fakeGitHub } from './fake-github.mjs';
-import { browser, server, problems, device, connect, closeSheet, step, fastTiming, dist, until } from './harness.mjs';
+import { browser, server, problems, device, closeSheet, step, fastTiming, dist, until } from './harness.mjs';
 import { publish, lessonFile } from './lessons-sample.mjs';
 
 fastTiming('lessons');
@@ -19,8 +19,7 @@ const SIZES = {
 const fits = async (page, where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways`);
 const go = async (page, hash) => { await page.evaluate((h) => { location.hash = h; }, hash); };
 const reader = (page) => page.frameLocator('iframe.reader');
-// The sync pill hides itself once everything is synced, so a click on it races the
-// sync. Settings has the way to the same sheet that is always there.
+// The way to the sync sheet.
 const openSync = async (page) => {
   await go(page, '#/settings');
   await page.click('#view button:has-text("Sync and GitHub connection")');
@@ -67,7 +66,10 @@ for (const [name, options] of Object.entries(SIZES)) {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 
   await run(d, `${name}: connect and see the lessons`, async () => {
-    await connect(d);
+    await page.click('#view button:has-text("Connect GitHub")');
+    await page.fill('input[name=repo]', 'me/data');
+    await page.fill('input[name=token]', 'good-token');
+    await page.click('dialog[aria-label=Sync] button[type=submit]');
     await closeSheet(d);
     await page.locator('.tile').first().waitFor();
     assert.equal(await page.locator('.tile').count(), 2);
@@ -161,20 +163,9 @@ for (const [name, options] of Object.entries(SIZES)) {
   await run(d, `${name}: the header sheets sit on screen`, async () => {
     await go(page, '#/');
     await fits(page, 'home header');
-    if (name === 'phone') {
-      // A folded screen, with changes still waiting to sync: the title stays whole.
-      const size = page.viewportSize();
-      await page.setViewportSize({ width: 360, height: size.height });
-      const whole = await page.evaluate(() => {
-        const pill = document.querySelector('#sync');
-        pill.dataset.tone = 'warn';
-        pill.lastElementChild.textContent = 'Saved · will sync';
-        const title = document.querySelector('#title');
-        return title.scrollWidth <= title.clientWidth;
-      });
-      assert.ok(whole, 'the title is not cut off');
-      await page.setViewportSize(size);
-    }
+    // Sync status is only in the More sheet, whatever state it is in.
+    await page.evaluate(() => { document.querySelector('#sync').dataset.tone = 'warn'; });
+    assert.equal(await page.locator('#sync').isVisible(), false, 'no sync status in the header');
     for (const button of ['#practice', '#more']) {
       await page.click(button);
       const sheet = page.locator('dialog.menusheet');

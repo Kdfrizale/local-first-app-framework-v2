@@ -21,7 +21,8 @@
   <header class="top">
     <button type="button" id="back" class="back" hidden>‹ Home</button>
     <h1 id="title">Lessons</h1>
-    <button type="button" id="sync" class="pill" aria-label="Sync status and settings"></button>
+    <!-- Never on show: sync status lives in the More sheet. This opens the sync sheet. -->
+    <button type="button" id="sync" aria-label="Sync status and settings" hidden></button>
     <span id="tools" class="tools">
       <a href="#/search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></a>
       <button type="button" id="practice" aria-label="Practice"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="14" height="12" rx="2.5"/><path d="M7 4.5h11.500a2.500 2.500 0 0 1 2.500 2.500v9"/></svg><span class="badge" hidden></span></button>

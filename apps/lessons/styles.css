@@ -26,7 +26,7 @@ main p { margin: 0 0 0.7rem; }
 main a { color: var(--accent); }
 code { font: 0.9em var(--mono); background: var(--soft); padding: 0.05em 0.3em; border-radius: 5px; overflow-wrap: anywhere; }
 .back { border: 0; background: transparent; padding-left: 0; color: var(--accent); font-weight: 600; margin-right: auto; }
-.pill { font-size: 0.8rem; min-height: 36px; padding: 0.25rem 0.75rem; }
+#sync { margin-left: auto; font-size: 0.8rem; min-height: 36px; padding: 0.25rem 0.75rem; }
 
 
 button { transition: transform 0.06s; }
@@ -63,10 +63,8 @@ button:active, a.row:active, a.tile:active, .cards a:active { transform: scale(0
 .chip { flex: none; border-radius: 999px; font-size: 0.85rem; font-weight: 500; min-height: 36px; padding: 0.2rem 0.85rem; }
 .chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
 
-/* Header: search and settings on the home screen. The sync pill speaks up only
-   when there is something to say. */
+/* Header: search, practice and more on the home screen */
 .top { gap: 0.5rem; }
-.pill[data-tone="ok"], .pill[data-tone="busy"] { display: none; }
 .tools { display: inline-flex; gap: 0.25rem; margin-left: auto; }
 .tools a, .tools button { position: relative; display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; background: transparent; color: var(--muted); border-radius: 12px; }
 .tools .dots { stroke-width: 3.2; }
@@ -78,11 +76,6 @@ button:active, a.row:active, a.tile:active, .cards a:active { transform: scale(0
 body[data-screen="home"] main > .sec:first-child, body[data-screen="home"] main > .sechead:first-child > .sec { margin-top: 0.25rem; }
 .tools [hidden] { display: none; }
 .top h1 { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-/* On the narrowest screens the sync state is just its dot, so the title stays whole.
-   Only "Needs attention" keeps its words. */
-@media (max-width: 420px) {
-  body[data-screen="home"] .pill:not([data-tone="bad"]) span:not(.dot) { display: none; }
-}
 
 /* The sheets behind the header: practice, and everything else */
 .menusheet[open] { align-content: start; }
