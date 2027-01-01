@@ -60,11 +60,28 @@ export function readResolved(text) {
  */
 export function flagState(mark, resolved = {}, tags = tagMap()) {
   const done = resolved[mark.id];
-  const theirs = done ? Date.parse(done.at) || 1 : 0;
-  const closedAt = Math.max(theirs, mark.closed ?? 0);
+  const closedAt = Math.max(resolvedAt(mark, resolved), mark.closed ?? 0);
   const open = isFlag(mark, tags) && !(closedAt && closedAt >= (mark.reopened ?? 0));
   return { open, reply: typeof done?.reply === 'string' ? done.reply : '' };
 }
+
+/**
+ * A note written on two devices at once is kept twice by sync. Show every
+ * version as one note, so editing it never silently drops one.
+ */
+export function bothNotes(shown, others = []) {
+  const out = [];
+  for (const text of [shown, ...others].map((t) => String(t ?? '').trim())) {
+    if (text && !out.some((kept) => kept.includes(text))) out.push(text);
+  }
+  return out.join('\n\n');
+}
+
+// Closing and reopening are compared by time, and devices' clocks differ. Whoever
+// acts on what they can see must win, so the new time is always past the old one.
+const resolvedAt = (mark, resolved) => (resolved[mark.id] ? Date.parse(resolved[mark.id].at) || 1 : 0);
+export const closing = (mark, now = Date.now()) => ({ closed: Math.max(now, (mark.reopened ?? 0) + 1) });
+export const reopening = (mark, resolved = {}, now = Date.now()) => ({ reopened: Math.max(now, (mark.closed ?? 0) + 1, resolvedAt(mark, resolved) + 1) });
 
 /** Marks in reading order as far as it is known: oldest first. */
 export const byMade = (a, b) => (a.made ?? 0) - (b.made ?? 0) || a.id.localeCompare(b.id);

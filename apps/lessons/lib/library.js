@@ -48,6 +48,17 @@ export const prefs = (store) => ({ ...DEFAULT_PREFS, ...(store.get('prefs', 'pre
 export const savePrefs = (store, values) =>
   store.writeMany('prefs', [{ id: 'prefs', values }], { create: true });
 
+// Each pin is its own field, so pins made on two devices both stay. `pins` is the
+// list earlier versions saved, and still counts where a pin has no field.
+export function pinned(values) {
+  const out = new Set(values.pins ?? []);
+  for (const [field, on] of Object.entries(values)) {
+    if (field.startsWith('pin:')) on ? out.add(field.slice(4)) : out.delete(field.slice(4));
+  }
+  return out;
+}
+export const setPin = (store, key, on) => savePrefs(store, { [`pin:${key}`]: on });
+
 /** Remember something about a lesson: status, notes, when it was read. */
 export const mark = (store, id, values) => store.writeMany('lessons', [{ id, values }], { create: true });
 export const setStatus = (store, id, status) =>

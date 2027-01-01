@@ -3,7 +3,7 @@
 import { byNewest, dayLabel } from '../lib/dates.js';
 import { FOLDER, keepLocal } from '../lib/files.js';
 import { categoryHash, courseHash, hasPage, keepGoing, onlyCourse } from '../lib/hub.js';
-import { lessons, prefs, savePrefs, states } from '../lib/library.js';
+import { lessons, pinned, prefs, setPin, states } from '../lib/library.js';
 import { strength } from '../lib/review.js';
 import { h } from '../lib/ui.js';
 import { loadLessons } from './loading.js';
@@ -40,20 +40,18 @@ function sortByName(value) {
   try { localStorage.setItem('lessons-sort', value ? 'az' : 'used'); } catch { /* remembered until closed */ }
 }
 
-const pins = () => new Set(prefs(store).pins ?? []);
+const pins = () => pinned(prefs(store));
 const pinKey = (x) => (x.subject ? `${x.subject}\n${x.name}` : x.name);
 /** Pinned first, then by name or by what was used last. */
 function ordered(list, byName = alphabetical) {
-  const pinned = pins();
-  return [...list].sort((a, b) => pinned.has(pinKey(b)) - pinned.has(pinKey(a))
+  const first = pins();
+  return [...list].sort((a, b) => first.has(pinKey(b)) - first.has(pinKey(a))
     || (byName ? 0 : b.used - a.used) || a.name.localeCompare(b.name));
 }
 function pinButton(x) {
-  const pinned = pins();
-  const on = pinned.has(pinKey(x));
+  const on = pins().has(pinKey(x));
   return h('button', { type: 'button', class: 'pin', 'aria-pressed': String(on), onclick: async () => {
-    on ? pinned.delete(pinKey(x)) : pinned.add(pinKey(x));
-    await savePrefs(store, { pins: [...pinned] });
+    await setPin(store, pinKey(x), !on);
     render();
   } }, on ? '★ Pinned' : '☆ Pin');
 }
@@ -101,13 +99,13 @@ function recent(live, latest) {
 }
 
 function tiles(latest) {
-  const pinned = pins();
+  const starred = pins();
   return [
     h('div', { class: 'sechead' },
       h('h3', { class: 'sec' }, plural(found.size, 'category', 'categories')),
       found.size > 1 ? button(alphabetical ? 'A to Z ⇅' : 'Recently used ⇅', () => { sortByName(!alphabetical); render(); }, 'more') : null),
     h('div', { class: 'tiles' }, ...ordered(found.values()).map((c) => h('a', { class: 'tile', href: categoryHash(c.name), style: tint(c.name) },
-      h('b', {}, `${pinned.has(c.name) ? '★ ' : ''}${c.name}`),
+      h('b', {}, `${starred.has(c.name) ? '★ ' : ''}${c.name}`),
       h('span', { class: 'sub' }, h('small', {}, plural(c.total, 'lesson')), holdsNew(c, latest)),
       fill(c)))),
   ];

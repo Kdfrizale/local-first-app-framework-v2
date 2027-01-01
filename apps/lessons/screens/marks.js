@@ -2,7 +2,7 @@
 
 import { locate } from '../lib/anchor.js';
 import { lesson } from '../lib/library.js';
-import { COLORS, askToFix, byMade, flagState, isFlag, menuTags, openFlags, tagOf } from '../lib/marks.js';
+import { COLORS, askToFix, bothNotes, byMade, closing, flagState, isFlag, menuTags, openFlags, reopening, tagOf } from '../lib/marks.js';
 import { h, toast } from '../lib/ui.js';
 import { group } from './home.js';
 import { dot, sendMarks, tags } from './read.js';
@@ -27,6 +27,8 @@ function openSheet(label, before, ...children) {
   return dialog;
 }
 
+export const noteOf = (mark) => bothNotes(mark.note, store.conflicts('marks', mark.id).note);
+
 /** One mark: its tag, your note, and what was done about it. */
 export function editMark(id, typing) {
   const mark = store.get('marks', id);
@@ -37,11 +39,36 @@ export function editMark(id, typing) {
   let gone = false;
   let timer;
   const note = h('textarea', { rows: 4, 'aria-label': 'Note', placeholder: 'Add a note (optional)' });
-  note.value = mark.note ?? '';
+  // Only what you change here is saved: the rest may have moved on, on another
+  // device, while this was open.
+  let shownKind = mark.kind;
+  let shownNote = noteOf(mark);
+  note.value = shownNote;
   const choices = [...new Set([...menuTags(all).map((t) => t.id), mark.kind])].map((x) => tagOf(all, x));
+  const write = async () => {
+    const now = !gone && store.get('marks', id);
+    if (!now) return;
+    const values = {};
+    if (kind !== shownKind) values.kind = shownKind = kind;
+    const typed = note.value.trim();
+    if (typed !== shownNote) {
+      const theirs = noteOf(now);
+      // Rewritten elsewhere as you typed: yours first, theirs kept below it.
+      values.note = theirs === shownNote ? typed : bothNotes(typed, [theirs]);
+      if (values.note !== typed) {
+        const caret = [note.selectionStart, note.selectionEnd];
+        note.value = values.note;
+        note.setSelectionRange(...caret);
+      }
+      shownNote = values.note;
+    }
+    if (Object.keys(values).length) await store.update('marks', id, values);
+  };
+  let saving = Promise.resolve();
   const save = () => {
     clearTimeout(timer);
-    if (!gone && store.get('marks', id)) return store.update('marks', id, { kind, note: note.value.trim() });
+    saving = saving.then(write);
+    return saving;
   };
   const chips = choices.map((tag) => h('button', { type: 'button', class: 'chip', onclick: () => { kind = tag.id; press(); save(); } }, dot(tag.color), tag.name));
   const press = () => chips.forEach((b, i) => b.setAttribute('aria-pressed', String(choices[i].id === kind)));
@@ -49,7 +76,7 @@ export function editMark(id, typing) {
   note.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(save, 500); });
   const finish = async (values) => {
     await save();
-    await store.update('marks', id, values);
+    await store.update('marks', id, values(store.get('marks', id) ?? mark));
     dialog.close();
   };
   const remove = async () => {
@@ -68,8 +95,8 @@ export function editMark(id, typing) {
     h('div', { class: 'row-panel' },
       button('Remove', remove, 'small quiet'),
       !isFlag(mark, all) ? h('span', {})
-        : state.open ? button('Mark as fixed', () => finish({ closed: Date.now() }), 'small')
-          : button('Reopen flag', () => finish({ reopened: Date.now() }), 'small')));
+        : state.open ? button('Mark as fixed', () => finish((m) => closing(m)), 'small')
+          : button('Reopen flag', () => finish((m) => reopening(m, resolved)), 'small')));
   if (typing) note.focus();
 }
 
@@ -130,7 +157,7 @@ export function markRow(mark, words) {
     h('a', { href: l ? `#/read/${part(l.id)}/mark~${part(mark.id)}` : '#/marks' },
       h('span', { class: 'kind' }, dot(tag.color), tag.name, mark.heading ? h('em', {}, mark.heading) : null),
       h('q', { class: 'clamp' }, mark.quote),
-      mark.note ? h('span', { class: 'note' }, mark.note) : null,
+      noteOf(mark) ? h('span', { class: 'note' }, noteOf(mark)) : null,
       reply ? h('span', { class: 'reply' }, reply) : null,
       moved ? h('small', {}, reply ? 'The passage has been rewritten.' : 'The lesson has changed and this passage is gone.') : null),
     h('button', { type: 'button', class: 'small', 'aria-label': 'Edit this mark', onclick: () => editMark(mark.id) }, '⋯'));

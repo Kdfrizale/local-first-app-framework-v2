@@ -6,7 +6,8 @@
 // which the app reads at its next sync.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { RESOLVED, tagMap, tagOf, openFlags, readResolved } from '../apps/lessons/lib/marks.js';
+import { RESOLVED, tagMap, tagOf, openFlags, readResolved, bothNotes } from '../apps/lessons/lib/marks.js';
+import { alternatives } from '../framework/lib/crdt.js';
 import { readManifest } from '../apps/lessons/lib/lesson-format.js';
 
 const [root, command, id, reply] = process.argv.slice(2);
@@ -24,6 +25,7 @@ function records(collection) {
     for (const [key, cells] of Object.entries(JSON.parse(readFileSync(join(folder, name), 'utf8')).records)) {
       const row = { id: key };
       for (const [field, cell] of Object.entries(cells)) row[field] = cell[0];
+      if (cells.note) row.note = bothNotes(cells.note[0], alternatives(cells.note));
       if (!row._deleted) out.push(row);
     }
   }

@@ -8,7 +8,7 @@ import { lessonCards } from '../lib/review.js';
 import { placeOf } from '../lib/sequence.js';
 import { h, toast } from '../lib/ui.js';
 import { setDone } from './lesson.js';
-import { editMark, editTags } from './marks.js';
+import { editMark, editTags, noteOf } from './marks.js';
 import { missingLesson, spotOn, step, upLink } from './nav.js';
 import { button, copy, done, found, go, lessonFrame, part, paths, resolved, spots, store, tint } from './shared.js';
 
@@ -75,7 +75,7 @@ export function sendMarks(focus) {
   const shown = marksOf(store.all('marks'), reading.id).filter((m) => !isFlag(m, all) || flagState(m, resolved, all).open || m.id === focus);
   reading.frame.contentWindow?.postMessage({
     // Notes stay here: the lesson's own scripts share that frame.
-    marks: shown.map(({ id, kind, quote, prefix, suffix, note }) => ({ id, quote, prefix, suffix, note: !!note, color: tagOf(all, kind).color, flag: isFlag({ kind }, all) })),
+    marks: shown.map((m) => ({ id: m.id, quote: m.quote, prefix: m.prefix, suffix: m.suffix, note: !!noteOf(m), color: tagOf(all, m.kind).color, flag: isFlag({ kind: m.kind }, all) })),
     focus,
   }, '*');
 }
