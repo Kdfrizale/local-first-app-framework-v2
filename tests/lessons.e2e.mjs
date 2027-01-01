@@ -19,6 +19,12 @@ const SIZES = {
 const fits = async (page, where) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${where} scrolls sideways`);
 const go = async (page, hash) => { await page.evaluate((h) => { location.hash = h; }, hash); };
 const reader = (page) => page.frameLocator('iframe.reader');
+// The sync pill hides itself once everything is synced, so a click on it races the
+// sync. Settings has the way to the same sheet that is always there.
+const openSync = async (page) => {
+  await go(page, '#/settings');
+  await page.click('#view button:has-text("Sync and GitHub connection")');
+};
 
 /** Hold on the first word of the lesson's words and drag to the end of the line. */
 async function select(d, touch) {
@@ -110,8 +116,7 @@ for (const [name, options] of Object.entries(SIZES)) {
   await run(d, `${name}: done at the end, not on opening, and it reopens where you stopped`, async () => {
     const long = publish(github, { 'long-01': lessonFile({ id: 'long-01', title: 'A long one', subject: 'Making', course: 'Length', created: '2026-12-05T09:00-05:00', body: '<p>More to read.</p>'.repeat(200) }) });
     assert.ok(long);
-    await go(page, '#/');
-    await page.click('#sync');
+    await openSync(page);
     await page.click('dialog[aria-label=Sync] button:has-text("Sync now")');
     await closeSheet(d);
     await go(page, '#/lesson/long-01');
@@ -172,8 +177,7 @@ for (const [name, options] of Object.entries(SIZES)) {
   });
 
   await run(d, `${name}: synced to the data repository`, async () => {
-    await go(page, '#/');
-    await page.click('#sync');
+    await openSync(page);
     await page.click('dialog[aria-label=Sync] button:has-text("Sync now")');
     await until(() => Object.keys(github.files()).some((p) => p.startsWith('lessons/data/marks/')), 'marks pushed');
     await closeSheet(d);
