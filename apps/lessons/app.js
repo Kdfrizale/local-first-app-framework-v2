@@ -686,7 +686,7 @@ async function addMark(kind, write) {
 }
 
 function markBar() {
-  const choice = (kind, text, write) => h('button', { type: 'button', onclick: () => addMark(kind, write) }, dot(write ? 'note' : kind), text);
+  const choice = (kind, text, write) => h('button', { type: 'button', onclick: () => addMark(kind, write) }, dot(write ? 'pen' : kind), text);
   return h('div', { class: 'markbar', role: 'toolbar', 'aria-label': 'Mark the selected words', hidden: true },
     choice('highlight', 'Highlight'), choice('highlight', 'Note', true),
     ...['wrong', 'confusing', 'deeper'].map((kind) => choice(kind, KINDS[kind].label)));

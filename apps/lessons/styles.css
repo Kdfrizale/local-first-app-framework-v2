@@ -328,7 +328,7 @@ iframe.reader { flex: 1; min-height: 0; height: 100%; border-width: 1px 0 0; bor
 .dot.wrong { background: rgb(232 64 64); }
 .dot.confusing { background: rgb(240 130 10); }
 .dot.deeper { background: rgb(60 120 255); }
-.dot.note { background: transparent; border: 2px solid var(--muted); }
+.dot.pen { background: transparent; border: 2px solid var(--muted); }
 .marksheet blockquote { margin: 0; padding-left: 0.75rem; border-left: 3px solid var(--line); color: var(--muted); max-height: 8.5rem; overflow: auto; overflow-wrap: anywhere; }
 .marksheet .chip { display: inline-flex; align-items: center; gap: 0.4rem; }
 .marksheet .row-panel button:last-child { margin-left: auto; }
